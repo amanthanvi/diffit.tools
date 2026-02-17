@@ -5,9 +5,6 @@ import { ThemeProvider } from "@/providers/theme-provider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-// All pages are client-side; skip static prerendering (framer-motion accesses document at init)
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Diffit - Smart Text Comparison Tool",
   description:

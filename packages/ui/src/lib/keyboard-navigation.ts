@@ -20,7 +20,9 @@ export class KeyboardNavigationManager {
   private activeElement: HTMLElement | null = null;
 
   constructor() {
-    this.init();
+    if (typeof document !== 'undefined') {
+      this.init();
+    }
   }
 
   private init() {

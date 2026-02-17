@@ -461,7 +461,7 @@ export default function FolderDiffPage() {
             <Card className="lg:col-span-1">
               <div className="p-4 border-b">
                 <h3 className="font-semibold mb-2">File Structure</h3>
-                <Tabs value={state.filter} onValueChange={(v) => setState(prev => ({ ...prev, filter: v as any }))}>
+                <Tabs value={state.filter} onValueChange={(v: string) => setState(prev => ({ ...prev, filter: v as typeof prev.filter }))}>
                   <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="all">All</TabsTrigger>
                     <TabsTrigger value="modified">Modified</TabsTrigger>
