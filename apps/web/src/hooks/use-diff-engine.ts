@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { diffLines } from 'diff';
+import type { DiffInsights } from '@diffit/ui';
 
 export interface DiffOptions {
   algorithm?: 'myers' | 'patience' | 'histogram';
@@ -25,15 +27,6 @@ export interface DiffHunk {
   header: string;
 }
 
-export interface DiffInsights {
-  additions: number;
-  deletions: number;
-  modifications: number;
-  similarity: number;
-  hunks: number;
-  changeIntensity: number[];
-}
-
 export interface DiffResult {
   hunks: DiffHunk[];
   insights: DiffInsights;
@@ -49,11 +42,6 @@ export function useDiffEngine() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const workerRef = useRef<Worker | null>(null);
-  const messageIdRef = useRef(0);
-  const pendingMessagesRef = useRef<Map<string, {
-    resolve: (value: any) => void;
-    reject: (error: Error) => void;
-  }>>(new Map());
 
   // Initialize worker
   useEffect(() => {
@@ -88,160 +76,120 @@ export function useDiffEngine() {
   }, []);
 
   /**
-   * JavaScript fallback diff implementation
+   * Diff implementation using Myers algorithm via 'diff' package
    */
   const jsDiff = useCallback((left: string, right: string, options?: DiffOptions): DiffResult => {
-    const leftLines = left.split('\n');
-    const rightLines = right.split('\n');
-    
-    // Apply options
-    let processedLeft = leftLines;
-    let processedRight = rightLines;
-    
-    if (options?.ignoreWhitespace) {
-      processedLeft = leftLines.map(line => line.trim());
-      processedRight = rightLines.map(line => line.trim());
-    }
-    
-    if (options?.ignoreCase) {
-      processedLeft = processedLeft.map(line => line.toLowerCase());
-      processedRight = processedRight.map(line => line.toLowerCase());
-    }
-    
+    // Pre-process for case-insensitive comparison (diffLines doesn't support ignoreCase)
+    const processedLeft = options?.ignoreCase ? left.toLowerCase() : left;
+    const processedRight = options?.ignoreCase ? right.toLowerCase() : right;
+
+    // Keep original lines for display when using case-insensitive mode
+    const origLeftLines = left.split('\n');
+    const origRightLines = right.split('\n');
+
+    const parts = diffLines(processedLeft, processedRight, {
+      ignoreWhitespace: options?.ignoreWhitespace,
+    });
+
+    // Build flat change list with correct line numbers
     const changes: DiffChange[] = [];
-    const maxLen = Math.max(processedLeft.length, processedRight.length);
+    let oldLine = 1;
+    let newLine = 1;
     let additions = 0;
     let deletions = 0;
-    let modifications = 0;
-    
-    for (let i = 0; i < maxLen; i++) {
-      if (i < processedLeft.length && i < processedRight.length) {
-        if (processedLeft[i] === processedRight[i]) {
-          changes.push({
-            type: 'unchanged',
-            oldLineNumber: i + 1,
-            newLineNumber: i + 1,
-            content: leftLines[i], // Use original content
-          });
-        } else {
-          // Show as removed + added for clarity
-          changes.push({
-            type: 'removed',
-            oldLineNumber: i + 1,
-            content: leftLines[i],
-          });
-          changes.push({
-            type: 'added',
-            newLineNumber: i + 1,
-            content: rightLines[i],
-          });
-          deletions++;
+
+    for (const part of parts) {
+      const lineCount = part.value.replace(/\n$/, '').split('\n').length;
+      for (let j = 0; j < lineCount; j++) {
+        if (part.added) {
+          const content = origRightLines[newLine - 1] ?? '';
+          changes.push({ type: 'added', newLineNumber: newLine, content });
+          newLine++;
           additions++;
+        } else if (part.removed) {
+          const content = origLeftLines[oldLine - 1] ?? '';
+          changes.push({ type: 'removed', oldLineNumber: oldLine, content });
+          oldLine++;
+          deletions++;
+        } else {
+          const content = origLeftLines[oldLine - 1] ?? '';
+          changes.push({ type: 'unchanged', oldLineNumber: oldLine, newLineNumber: newLine, content });
+          oldLine++;
+          newLine++;
         }
-      } else if (i < processedLeft.length) {
-        changes.push({
-          type: 'removed',
-          oldLineNumber: i + 1,
-          content: leftLines[i],
-        });
-        deletions++;
-      } else {
-        changes.push({
-          type: 'added',
-          newLineNumber: i + 1,
-          content: rightLines[i],
-        });
-        additions++;
       }
     }
-    
-    // Group changes into hunks
+
+    // Group into hunks with context
+    const ctx = options?.contextLines ?? 3;
     const hunks: DiffHunk[] = [];
-    let currentHunk: DiffHunk | null = null;
-    let hunkChanges: DiffChange[] = [];
-    
-    for (let i = 0; i < changes.length; i++) {
-      const change = changes[i];
-      
-      if (change.type !== 'unchanged') {
-        if (!currentHunk) {
-          const oldStart = change.oldLineNumber || 1;
-          const newStart = change.newLineNumber || 1;
-          currentHunk = {
-            oldStart,
-            oldLines: 0,
-            newStart,
-            newLines: 0,
-            changes: [],
-            header: '',
-          };
-        }
-        hunkChanges.push(change);
-      } else {
-        // Add context lines
-        const contextLines = options?.contextLines ?? 3;
-        if (currentHunk && hunkChanges.length > 0) {
-          // Add leading context
-          const startContext = Math.max(0, i - contextLines);
-          for (let j = startContext; j < i; j++) {
-            if (changes[j].type === 'unchanged') {
-              hunkChanges.unshift(changes[j]);
-            }
+    let i = 0;
+
+    while (i < changes.length) {
+      // Skip to next changed line
+      while (i < changes.length && changes[i].type === 'unchanged') i++;
+      if (i >= changes.length) break;
+
+      // Include leading context
+      const hunkStart = Math.max(0, i - ctx);
+      const hunkChanges: DiffChange[] = [];
+
+      // Add leading context lines
+      for (let j = hunkStart; j < i; j++) {
+        hunkChanges.push(changes[j]);
+      }
+
+      // Add changed lines and bridging context (merge hunks within 2*ctx gap)
+      while (i < changes.length) {
+        if (changes[i].type !== 'unchanged') {
+          hunkChanges.push(changes[i]);
+          i++;
+        } else {
+          // Count consecutive unchanged lines
+          const gapStart = i;
+          while (i < changes.length && changes[i].type === 'unchanged') i++;
+          const gapLen = i - gapStart;
+
+          if (i < changes.length && gapLen <= ctx * 2) {
+            // Small gap — merge into current hunk
+            for (let j = gapStart; j < i; j++) hunkChanges.push(changes[j]);
+          } else {
+            // Large gap or end of file — close hunk with trailing context
+            const trailEnd = Math.min(gapStart + ctx, changes.length);
+            for (let j = gapStart; j < trailEnd; j++) hunkChanges.push(changes[j]);
+            break;
           }
-          
-          // Add trailing context
-          const endContext = Math.min(changes.length, i + contextLines);
-          for (let j = i; j < endContext; j++) {
-            if (changes[j].type === 'unchanged') {
-              hunkChanges.push(changes[j]);
-            }
-          }
-          
-          // Calculate hunk dimensions
-          currentHunk.oldLines = hunkChanges.filter(c => c.oldLineNumber).length;
-          currentHunk.newLines = hunkChanges.filter(c => c.newLineNumber).length;
-          currentHunk.changes = hunkChanges;
-          currentHunk.header = `@@ -${currentHunk.oldStart},${currentHunk.oldLines} +${currentHunk.newStart},${currentHunk.newLines} @@`;
-          
-          hunks.push(currentHunk);
-          currentHunk = null;
-          hunkChanges = [];
         }
       }
-    }
-    
-    // Add remaining hunk if any
-    if (currentHunk && hunkChanges.length > 0) {
-      currentHunk.oldLines = hunkChanges.filter(c => c.oldLineNumber).length;
-      currentHunk.newLines = hunkChanges.filter(c => c.newLineNumber).length;
-      currentHunk.changes = hunkChanges;
-      currentHunk.header = `@@ -${currentHunk.oldStart},${currentHunk.oldLines} +${currentHunk.newStart},${currentHunk.newLines} @@`;
-      hunks.push(currentHunk);
-    }
-    
-    // If no hunks but there are changes, create a single hunk
-    if (hunks.length === 0 && (additions > 0 || deletions > 0)) {
+
+      if (hunkChanges.length === 0) continue;
+
+      const oldStart = hunkChanges[0].oldLineNumber ?? hunkChanges[0].newLineNumber ?? 1;
+      const newStart = hunkChanges[0].newLineNumber ?? hunkChanges[0].oldLineNumber ?? 1;
+      const oldLines = hunkChanges.filter(c => c.type === 'unchanged' || c.type === 'removed').length;
+      const newLines = hunkChanges.filter(c => c.type === 'unchanged' || c.type === 'added').length;
+
       hunks.push({
-        oldStart: 1,
-        oldLines: leftLines.length,
-        newStart: 1,
-        newLines: rightLines.length,
-        changes,
-        header: `@@ -1,${leftLines.length} +1,${rightLines.length} @@`,
+        oldStart,
+        oldLines,
+        newStart,
+        newLines,
+        changes: hunkChanges,
+        header: `@@ -${oldStart},${oldLines} +${newStart},${newLines} @@`,
       });
     }
-    
-    const similarity = maxLen > 0 
-      ? 1 - (additions + deletions) / (maxLen * 2)
-      : 1;
-    
+
+    const totalLines = Math.max(oldLine - 1, newLine - 1, 1);
+    const similarity = Math.round((1 - (additions + deletions) / (totalLines * 2)) * 100);
+
     return {
       hunks,
       insights: {
+        totalChanges: additions + deletions,
         additions,
         deletions,
-        modifications,
-        similarity,
+        modifications: 0,
+        similarity: Math.max(0, Math.min(100, similarity)),
         hunks: hunks.length,
         changeIntensity: hunks.map(h => {
           const changed = h.changes.filter(c => c.type !== 'unchanged').length;
@@ -275,6 +223,7 @@ export function useDiffEngine() {
       return {
         hunks: [],
         insights: {
+          totalChanges: 0,
           additions: 0,
           deletions: 0,
           modifications: 0,

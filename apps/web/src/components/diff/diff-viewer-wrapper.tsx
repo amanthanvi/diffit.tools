@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useEffect, useState, useCallback } from "react";
-import { 
-  DiffViewer as UIDiffViewer, 
-  VirtualizedDiffViewer,
+import {
   EnhancedDiffViewer,
   DiffInsightsPanel,
   DiffFilters,

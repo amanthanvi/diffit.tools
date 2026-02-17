@@ -5,13 +5,13 @@
   "description": "Diffit.tools v2.0 - Modern diff comparison platform",
   "author": "Diffit.tools Team",
   "license": "MIT",
-  "packageManager": "npm@10.0.0",
+  "packageManager": "pnpm@9.15.0",
   "engines": {
     "node": "20.x"
   },
   "scripts": {
     "build": "turbo run build",
-    "build:wasm": "cd packages/diff-engine && npm run build:wasm",
+    "build:wasm": "cd packages/diff-engine && pnpm run build:wasm",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "test": "turbo run test",
@@ -24,12 +24,6 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "turbo run build --filter=docs^... && changeset publish",
-    "db:push": "turbo run db:push",
-    "db:studio": "turbo run db:studio",
-    "db:generate": "turbo run db:generate",
-    "db:migrate": "turbo run db:migrate",
-    "db:seed": "turbo run db:seed",
     "prepare": "husky install"
   },
   "devDependencies": {
@@ -57,9 +51,5 @@
     "*.{json,md,css,scss}": [
       "prettier --write"
     ]
-  },
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ]
+  }
 }

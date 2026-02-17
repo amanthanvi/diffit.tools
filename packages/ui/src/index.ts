@@ -42,7 +42,7 @@ export * from './components/pwa-install-prompt';
 export * from './components/aria-live-region';
 export * from './components/accessibility-settings';
 export * from './components/file-browser';
-export * from './components/code-editor';
+// export * from './components/code-editor'; // Monaco is 2MB+; re-enable when code comparison tab is built
 export * from './components/theme-customizer';
 export * from './components/toolbar';
 

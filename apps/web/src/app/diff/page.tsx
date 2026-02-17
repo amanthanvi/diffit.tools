@@ -43,6 +43,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@diffit/ui";
 import { Badge } from "@diffit/ui";
 import { Card } from "@diffit/ui";
 import { Separator } from "@diffit/ui";
+import { diffLines } from "diff";
 import { cn } from "@/lib/utils";
 import { useDiffStore } from "@/stores/diff-store";
 import { useRecentDiffsStore } from "@/stores/recent-diffs-store";
@@ -69,7 +70,7 @@ function DiffPageContent() {
   const [showShareDialog, setShowShareDialog] = useState(false);
   
   const { setLeftContent, setRightContent, setSyntax, setDiffMode } = useDiffStore();
-  const { addRecentDiff } = useRecentDiffsStore();
+  const { addDiff } = useRecentDiffsStore();
   const searchParams = useSearchParams();
 
   // Handle shared diff data from URL
@@ -96,36 +97,33 @@ function DiffPageContent() {
     setRightContent(rightText);
   }, [leftText, rightText, setLeftContent, setRightContent]);
 
-  // Calculate diff statistics
+  // Calculate diff statistics using Myers algorithm
   useEffect(() => {
     if (showDiff && (leftText || rightText)) {
-      // Simple diff stats calculation (will be enhanced with WebAssembly)
-      const leftLines = String(leftText || '').split('\n');
-      const rightLines = String(rightText || '').split('\n');
-      const maxLines = Math.max(leftLines.length, rightLines.length);
+      const parts = diffLines(leftText || '', rightText || '');
       let additions = 0;
       let deletions = 0;
-      let modifications = 0;
-      
-      for (let i = 0; i < maxLines; i++) {
-        if (i >= leftLines.length) {
-          additions++;
-        } else if (i >= rightLines.length) {
-          deletions++;
-        } else if (leftLines[i] !== rightLines[i]) {
-          modifications++;
+      let totalLines = 0;
+
+      for (const part of parts) {
+        const count = part.count ?? part.value.split('\n').length;
+        if (part.added) {
+          additions += count;
+        } else if (part.removed) {
+          deletions += count;
         }
+        totalLines += count;
       }
-      
-      const totalChanges = additions + deletions + modifications;
-      const similarity = totalChanges === 0 ? 100 : 
-        Math.max(0, 100 - (totalChanges / maxLines * 100));
-      
+
+      const similarity = totalLines > 0
+        ? Math.round((1 - (additions + deletions) / totalLines) * 100)
+        : 100;
+
       setDiffStats({
         additions,
         deletions,
-        modifications,
-        similarity: Math.round(similarity)
+        modifications: 0,
+        similarity: Math.max(0, Math.min(100, similarity)),
       });
     }
   }, [showDiff, leftText, rightText]);
@@ -135,13 +133,13 @@ function DiffPageContent() {
     if (leftText || rightText) {
       setShowDiff(true);
       // Add to recent diffs
-      addRecentDiff({
-        id: Date.now().toString(),
+      addDiff({
         title: `Comparison ${new Date().toLocaleString()}`,
         leftContent: leftText,
         rightContent: rightText,
-        createdAt: new Date(),
-        type: 'text'
+        leftLines: leftText.split('\n').length,
+        rightLines: rightText.split('\n').length,
+        syntax: 'text',
       });
     }
   };

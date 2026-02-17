@@ -59,7 +59,7 @@ export class ExportService {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${options.title || 'Diff Export'}</title>
+  <title>${this.escapeHtml(options.title || 'Diff Export')}</title>
   <style>
     * {
       margin: 0;
@@ -242,11 +242,11 @@ export class ExportService {
 
     return `
     <div class="header">
-      <h1 class="title">${data.metadata.title || 'Diff Comparison'}</h1>
-      ${data.metadata.description ? `<p class="description">${data.metadata.description}</p>` : ''}
+      <h1 class="title">${this.escapeHtml(data.metadata.title || 'Diff Comparison')}</h1>
+      ${data.metadata.description ? `<p class="description">${this.escapeHtml(data.metadata.description)}</p>` : ''}
       <div class="metadata">
-        ${data.metadata.leftFile ? `<div><strong>Left:</strong> ${data.metadata.leftFile}</div>` : ''}
-        ${data.metadata.rightFile ? `<div><strong>Right:</strong> ${data.metadata.rightFile}</div>` : ''}
+        ${data.metadata.leftFile ? `<div><strong>Left:</strong> ${this.escapeHtml(data.metadata.leftFile)}</div>` : ''}
+        ${data.metadata.rightFile ? `<div><strong>Right:</strong> ${this.escapeHtml(data.metadata.rightFile)}</div>` : ''}
         ${options.timestamp ? `<div><strong>Generated:</strong> ${new Date().toLocaleString()}</div>` : ''}
       </div>
     </div>`;

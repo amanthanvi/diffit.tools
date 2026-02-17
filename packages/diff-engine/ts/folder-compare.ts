@@ -1,4 +1,19 @@
-import type { FileNode, FileStatus } from '@diffit/ui';
+// Local type definitions — mirrors @diffit/ui types to avoid circular dependency
+type FileStatus = 'added' | 'removed' | 'modified' | 'unchanged' | 'moved';
+
+interface FileNode {
+  id: string;
+  name: string;
+  path: string;
+  type: 'file' | 'folder';
+  status?: FileStatus;
+  children?: FileNode[];
+  size?: number;
+  extension?: string;
+  additions?: number;
+  deletions?: number;
+  similarity?: number;
+}
 
 export interface FolderCompareOptions {
   ignorePatterns?: string[];
