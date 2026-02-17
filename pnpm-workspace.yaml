@@ -1,4 +1,6 @@
 packages:
-  - "apps/*"
-  - "packages/*"
-  - "infrastructure/*"
+  - "apps/web"
+  - "packages/ui"
+  - "packages/types"
+  - "packages/diff-engine"
+  - "packages/config"

@@ -113,6 +113,11 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
     }
   };
 
+  const escapeHtml = (text: string): string => {
+    return text.replace(/[&<>"']/g, m =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m] || m));
+  };
+
   const generateHTMLExport = () => {
     const timestamp = new Date().toISOString();
     return `<!DOCTYPE html>
@@ -120,8 +125,8 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
 <head>
   <title>Diff Export</title>
   <style>
-    body { 
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       margin: 40px;
       line-height: 1.6;
     }
@@ -129,12 +134,12 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
     .diff-container { display: flex; gap: 20px; }
     .diff-side { flex: 1; }
     .diff-side h3 { color: #374151; margin-bottom: 10px; }
-    pre { 
-      background: #f8f9fa; 
-      padding: 15px; 
-      border-radius: 6px; 
-      overflow-x: auto; 
-      white-space: pre-wrap; 
+    pre {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 6px;
+      overflow-x: auto;
+      white-space: pre-wrap;
       ${includeLineNumbers ? 'counter-reset: line-number;' : ''}
     }
     ${includeLineNumbers ? `
@@ -162,13 +167,13 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
     <div class="diff-side">
       <h3>Original</h3>
       <div class="${includeLineNumbers ? 'line-numbers' : ''}">
-        <pre>${leftContent || '(empty)'}</pre>
+        <pre>${escapeHtml(leftContent || '(empty)')}</pre>
       </div>
     </div>
     <div class="diff-side">
       <h3>Modified</h3>
       <div class="${includeLineNumbers ? 'line-numbers' : ''}">
-        <pre>${rightContent || '(empty)'}</pre>
+        <pre>${escapeHtml(rightContent || '(empty)')}</pre>
       </div>
     </div>
   </div>
