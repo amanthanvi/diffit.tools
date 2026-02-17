@@ -5,7 +5,7 @@ import { cn } from '../lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
 import { Button } from './button';
 import { FileTree, type FileNode } from './file-tree';
-import { EnhancedDiffViewer } from './enhanced-diff-viewer';
+import { EnhancedDiffViewer } from './enhanced-diff-viewer-simple';
 import { DiffInsightsPanel } from './diff-insights';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 import { Badge } from './badge';
