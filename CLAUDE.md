@@ -4,195 +4,93 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-diffit.tools is a high-performance web-based diff comparison utility built with Next.js 14 and WebAssembly. It provides secure, fast, and accessible text, file, and PDF comparison with advanced features including real-time validation, export capabilities, and comprehensive security measures. No user accounts are required - all data is stored locally in the browser.
+diffit.tools is a client-side text/code diff comparison tool built with Next.js 14 in a Turborepo monorepo. All processing happens in the browser — no backend, no database, no authentication. Uses the `diff` npm package (Myers algorithm) for accurate text comparison.
+
+**Live at:** https://diffit.tools
 
 ## Development Commands
 
-### Local Development
 ```bash
-# Install dependencies
-pnpm install
-
-# Start development server
-pnpm dev
-
-# Run specific app
-pnpm dev:web      # Main web app
-pnpm dev:docs     # Documentation
-pnpm dev:marketing # Marketing site
+pnpm install          # Install dependencies
+pnpm dev              # Start dev server (localhost:3000)
+pnpm build            # Build all packages + web app
+pnpm build --filter=web  # Build web app only
+pnpm lint             # ESLint
+pnpm typecheck        # TypeScript strict check
 ```
 
-### Building
-```bash
-# Build all packages and apps
-pnpm build
+## Architecture
 
-# Build WebAssembly modules
-pnpm build:wasm
+### Monorepo (Turborepo + pnpm workspaces)
 
-# Build specific app
-pnpm build --filter=web
+```
+apps/web              # Next.js 14 App Router — the only app
+packages/ui           # Radix UI + Tailwind component library (tsup)
+packages/types        # Shared Zod schemas + TypeScript types (tsup)
+packages/diff-engine  # JS diff stub (Rust WASM planned)
+packages/config       # Shared ESLint/TS configs
 ```
 
-### Database Operations (Async)
+**Not in workspace** (preserved for future backend):
+- `packages/api` — tRPC router (excluded from pnpm-workspace.yaml)
+- `packages/db` — Prisma schema (excluded; postinstall needs DATABASE_URL)
+
+### Key Patterns
+
+- **No SSR for pages with framer-motion**: Page files (`app/page.tsx`, `app/diff/page.tsx`) are thin server components that use `next/dynamic({ ssr: false })` to load client content. framer-motion accesses `document` at module init — must never run server-side.
+- **UI package barrel exports**: `packages/ui/src/index.ts` exports everything. Use `import type` (not `import`) for type-only imports from framer-motion or browser APIs to avoid poisoning the server bundle.
+- **`output: "standalone"`**: Next.js builds a standalone Node.js server. The `postbuild` script copies `public/` and `.next/static/` into the standalone directory.
+- **Diff algorithm**: `apps/web/src/hooks/use-diff-engine.ts` uses `diffLines()` from the `diff` package (Myers LCS). Case-insensitive mode pre-processes inputs and maps back to original content.
+
+### Data Storage
+
+All client-side via localStorage + Zustand:
+- `diffit:recentDiffs` — recent diff history
+- `diffit:preferences` — theme, view mode
+- `diffit:diffStore` — current diff state
+
+## Deployment (Railway)
+
+Deployed on Railway via GitHub integration (auto-deploys on push to `main`).
+
+**Config:** `railway.toml` at project root
+**DNS:** Cloudflare DNS-only (gray cloud) → Railway
+
 ```bash
-# Generate Prisma client
-pnpm db:generate
-
-# Push schema changes to database
-pnpm db:push
-
-# Run migrations
-pnpm db:migrate
-
-# Open Prisma Studio
-pnpm db:studio
-
-# Seed database (development only)
-pnpm db:seed
+railway status        # Check deployment
+railway logs          # View runtime logs
+railway logs --build  # View build logs
+railway variables     # List env vars
 ```
 
-### Testing & Quality
-```bash
-# Run tests
-pnpm test
-pnpm test:watch
+**Environment variables (Railway):**
+- `NODE_ENV=production`
+- `PORT=3000`
+- `HOSTNAME=0.0.0.0` (required — Next.js standalone must bind all interfaces)
 
-# Type checking
-pnpm typecheck
+**No other env vars needed.** No database, no API keys, no secrets.
 
-# Linting
-pnpm lint
+## SSR Safety Rules
 
-# Format code
-pnpm format
-```
+These cause `document is not defined` crashes during build or at runtime:
 
-## Architecture Overview
+1. **Never** `import { X } from 'framer-motion'` in a file that could be server-rendered. Use `import type` for types, or ensure the file is only loaded via `ssr: false` dynamic import.
+2. **Never** instantiate classes that access `document` at module scope. Guard with `typeof document !== 'undefined'` in constructors.
+3. **Never** add `export const dynamic = 'force-dynamic'` to the root layout — it prevents static prerendering of all pages. Use `ssr: false` dynamic imports on individual pages instead.
 
-### Monorepo Structure
-- **Turborepo** for build orchestration
-- **PNPM workspaces** for dependency management
-- **Shared packages** for code reuse
+## Build Notes
 
-### Apps
-- **web**: Main Next.js 14 application with App Router
-- **docs**: Documentation site using Nextra
-- **marketing**: High-performance landing page with Astro
-
-### Core Packages
-- **packages/ui**: Radix UI + Tailwind CSS component library
-- **packages/diff-engine**: WebAssembly diff algorithms (Rust)
-- **packages/api**: tRPC API layer
-- **packages/db**: Prisma ORM and database utilities
-- **packages/types**: Shared TypeScript types
-- **packages/config**: Shared configurations
-
-### Key Features
-1. **No Authentication Required**: All data stored locally in browser
-2. **High Performance**: WebAssembly diff engine handles millions of lines
-3. **Multiple View Modes**: Split, unified, and inline views
-4. **Export Options**: PDF, HTML, Markdown, JSON
-5. **Accessibility**: WCAG AA compliant
-6. **Dark Mode**: System-aware theme switching
-
-## Environment Configuration
-
-### Required Environment Variables
-```bash
-# Database
-DATABASE_URL=postgresql://...
-DIRECT_URL=postgresql://... # For migrations
-
-# Session
-SESSION_SECRET_KEY=your-secret-key-min-32-chars
-
-# Environment
-ENVIRONMENT=development
-NODE_ENV=development
-
-# Monitoring (optional)
-SENTRY_DSN=
-NEXT_PUBLIC_POSTHOG_KEY=
-```
-
-## Local Storage Architecture
-
-Since there's no authentication, the app uses localStorage for:
-- Recent diffs history
-- User preferences (theme, view mode)
-- Saved diffs with titles and descriptions
-
-Key storage keys:
-- `diffit:recentDiffs` - Array of recent diff metadata
-- `diffit:preferences` - User preferences object
-- `diffit:savedDiffs` - Map of saved diffs by ID
-
-## Development Guidelines
-
-### Code Style
-- Use TypeScript strict mode
-- Follow ESLint rules
-- Use Prettier for formatting
-- Prefer functional components
-- Use React hooks appropriately
-
-### Component Guidelines
-- Components in `packages/ui` should be generic and reusable
-- App-specific components stay in `apps/web/src/components`
-- Use Radix UI primitives for accessibility
-- Style with Tailwind CSS utilities
-
-### API Design
-- Use tRPC for type-safe APIs
-- Keep routers focused and small
-- Use Zod for input validation
-- Handle errors gracefully
-
-### Performance
-- Lazy load heavy components
-- Use React.memo where appropriate
-- Optimize images with next/image
-- Minimize bundle size
-
-### Testing
-- Write unit tests for utilities
-- Integration tests for API routes
-- E2E tests for critical flows
-- Aim for >80% coverage
-
-## Deployment
-
-### Vercel Deployment
-```bash
-# Deploy preview
-vercel
-
-# Deploy to production
-vercel --prod
-```
-
-### Environment Setup
-1. Set all required env vars in Vercel dashboard
-2. Configure domains
-3. Set up monitoring (optional)
+- `typescript.ignoreBuildErrors: false` — all type errors are real blockers
+- `eslint.ignoreDuringBuilds: true` — pre-existing import ordering issues (TODO: fix)
+- `@types/minimatch@6.0.0` is a stub package that breaks DTS builds. Explicit `"types"` arrays in tsconfig.json files prevent auto-discovery: `["node"]` for types/ui packages, `["node", "react", "react-dom"]` for web app.
+- UI package uses tsup (CJS + ESM + DTS). The `onSuccess` hook copies `globals.css` to dist.
 
 ## Troubleshooting
 
-### Common Issues
-1. **WASM not loading**: Ensure `pnpm build:wasm` was run
-2. **Database errors**: Check DATABASE_URL is correct
-3. **Type errors**: Run `pnpm typecheck` to diagnose
-
-### Debug Commands
-```bash
-# Check dependency graph
-pnpm ls
-
-# Clean all build artifacts
-pnpm clean
-
-# Reinstall dependencies
-rm -rf node_modules pnpm-lock.yaml
-pnpm install
-```
+| Problem | Fix |
+|---------|-----|
+| `document is not defined` at build | Check SSR Safety Rules above |
+| UI build fails `Could not resolve "react-window"` | A component imports the old `enhanced-diff-viewer.tsx` instead of `enhanced-diff-viewer-simple.tsx` |
+| Type errors from `@types/minimatch` | Add explicit `"types"` array to the package's tsconfig.json |
+| Railway deploy fails | Check `railway logs --build` for the failing package |
+| Pages show blank | Expected — content loads client-side via `ssr: false` dynamic imports |
