@@ -1,73 +1,73 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import { DiffViewer as UIDiffViewer, type DiffLine } from "@diffit/ui";
 
 export default function PrintPage() {
-  const params = useParams();
   const [data, setData] = useState<any>(null);
   const [lines, setLines] = useState<DiffLine[]>([]);
 
   useEffect(() => {
     try {
-      const payload = params?.payload as string;
-      if (payload) {
-        const decoded = JSON.parse(atob(payload));
-        setData(decoded);
-        
-        // Generate diff lines for display
-        const leftLines = (decoded.leftContent || '').split('\n');
-        const rightLines = (decoded.rightContent || '').split('\n');
-        const diffLines: DiffLine[] = [];
-        const maxLines = Math.max(leftLines.length, rightLines.length);
-        
-        for (let i = 0; i < maxLines; i++) {
-          const leftLine = i < leftLines.length ? leftLines[i] : undefined;
-          const rightLine = i < rightLines.length ? rightLines[i] : undefined;
-          
-          if (leftLine === undefined) {
-            diffLines.push({
-              type: 'added',
-              content: rightLine || '',
-              lineNumber: { new: i + 1 }
-            });
-          } else if (rightLine === undefined) {
-            diffLines.push({
-              type: 'removed',
-              content: leftLine,
-              lineNumber: { old: i + 1 }
-            });
-          } else if (leftLine !== rightLine) {
-            diffLines.push({
-              type: 'removed',
-              content: leftLine,
-              lineNumber: { old: i + 1 }
-            });
-            diffLines.push({
-              type: 'added',
-              content: rightLine,
-              lineNumber: { new: i + 1 }
-            });
-          } else {
-            diffLines.push({
-              type: 'unchanged',
-              content: leftLine,
-              lineNumber: { old: i + 1, new: i + 1 }
-            });
-          }
+      const payload = window.location.hash.startsWith("#")
+        ? window.location.hash.slice(1)
+        : new URLSearchParams(window.location.search).get("payload") || "";
+
+      if (!payload) return;
+
+      const decoded = JSON.parse(atob(decodeURIComponent(payload)));
+      setData(decoded);
+
+      const leftLines = (decoded.leftContent || "").split("\n");
+      const rightLines = (decoded.rightContent || "").split("\n");
+      const diffLines: DiffLine[] = [];
+      const maxLines = Math.max(leftLines.length, rightLines.length);
+
+      for (let i = 0; i < maxLines; i++) {
+        const leftLine = i < leftLines.length ? leftLines[i] : undefined;
+        const rightLine = i < rightLines.length ? rightLines[i] : undefined;
+
+        if (leftLine === undefined) {
+          diffLines.push({
+            type: "added",
+            content: rightLine || "",
+            lineNumber: { new: i + 1 },
+          });
+        } else if (rightLine === undefined) {
+          diffLines.push({
+            type: "removed",
+            content: leftLine,
+            lineNumber: { old: i + 1 },
+          });
+        } else if (leftLine !== rightLine) {
+          diffLines.push({
+            type: "removed",
+            content: leftLine,
+            lineNumber: { old: i + 1 },
+          });
+          diffLines.push({
+            type: "added",
+            content: rightLine,
+            lineNumber: { new: i + 1 },
+          });
+        } else {
+          diffLines.push({
+            type: "unchanged",
+            content: leftLine,
+            lineNumber: { old: i + 1, new: i + 1 },
+          });
         }
-        
-        setLines(diffLines);
       }
+
+      setLines(diffLines);
     } catch (error) {
-      console.error('Failed to parse print data:', error);
+      console.error("Failed to parse print data:", error);
     }
-  }, [params]);
+  }, []);
 
   if (!data) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex h-screen items-center justify-center">
         <p>Loading...</p>
       </div>
     );
@@ -130,12 +130,10 @@ export default function PrintPage() {
           margin: 0;
         }
       `}</style>
-      
+
       <div className="header">
         <h1>Diff Report</h1>
-        {data.includeTimestamp && (
-          <p>Generated: {data.timestamp}</p>
-        )}
+        {data.includeTimestamp && <p>Generated: {data.timestamp}</p>}
       </div>
 
       <div className="diff-content">
@@ -148,8 +146,8 @@ export default function PrintPage() {
         />
       </div>
 
-      <button 
-        className="no-print fixed bottom-4 right-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+      <button
+        className="no-print fixed bottom-4 right-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
         onClick={() => window.print()}
       >
         Print to PDF

@@ -40,7 +40,7 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
       timestamp: new Date().toISOString()
     };
     const encodedData = btoa(JSON.stringify(data));
-    const printWindow = window.open(`/print/${encodedData}`, '_blank');
+    const printWindow = window.open(`/print#${encodeURIComponent(encodedData)}`, '_blank');
     if (printWindow) {
       printWindow.addEventListener('load', () => {
         setTimeout(() => {
