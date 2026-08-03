@@ -22,11 +22,6 @@ export function SimpleFooter() {
             <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Resources</h3>
             <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
               <li>
-                <a href="/docs" className="hover:text-gray-900 dark:hover:text-gray-100">
-                  Documentation
-                </a>
-              </li>
-              <li>
                 <a
                   href="https://github.com/amanthanvi/diffit.tools"
                   className="hover:text-gray-900 dark:hover:text-gray-100"

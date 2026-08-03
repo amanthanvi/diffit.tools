@@ -3,174 +3,205 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 import { useRecentDiffsStore } from './recent-diffs-store';
 
+export type DiffMode = 'unified' | 'split';
+
+interface HistoryEntry {
+  leftContent: string;
+  rightContent: string;
+}
+
 interface DiffState {
   leftContent: string;
   rightContent: string;
   syntax: string;
-  diffMode: 'unified' | 'split';
-  history: Array<{ leftContent: string; rightContent: string }>;
+  diffMode: DiffMode;
+  history: HistoryEntry[];
   historyIndex: number;
   currentDiffId?: string;
-  title?: string;
-  description?: string;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 interface DiffActions {
   setLeftContent: (content: string) => void;
   setRightContent: (content: string) => void;
   setSyntax: (syntax: string) => void;
-  setDiffMode: (mode: 'unified' | 'split') => void;
-  setTitle: (title: string) => void;
-  setDescription: (description: string) => void;
+  setDiffMode: (mode: DiffMode) => void;
   undo: () => void;
   redo: () => void;
   clear: () => void;
-  saveDiff: () => string;
+  saveDiff: () => string | undefined;
   loadDiff: (id: string) => void;
-  canUndo: boolean;
-  canRedo: boolean;
 }
 
 const MAX_HISTORY = 50;
 
+/**
+ * Content updates apply immediately so typing stays responsive, but an undo
+ * step is only committed once typing pauses.
+ *
+ * Previously every keystroke pushed a history entry, so MAX_HISTORY was
+ * exhausted after 50 characters and undo moved one character at a time.
+ */
+const HISTORY_DEBOUNCE_MS = 500;
+let historyTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelPendingHistory() {
+  if (historyTimer) {
+    clearTimeout(historyTimer);
+    historyTimer = null;
+  }
+}
+
 export const useDiffStore = create<DiffState & DiffActions>()(
   persist(
-    (set, get) => ({
-      leftContent: '',
-      rightContent: '',
-      syntax: 'text',
-      diffMode: 'split',
-      history: [{ leftContent: '', rightContent: '' }],
-      historyIndex: 0,
-      canUndo: false,
-      canRedo: false,
-      currentDiffId: undefined,
-      title: undefined,
-      description: undefined,
+    (set, get) => {
+      const scheduleHistoryCommit = () => {
+        cancelPendingHistory();
+        historyTimer = setTimeout(() => {
+          historyTimer = null;
+          const state = get();
+          const current = state.history[state.historyIndex];
+          if (
+            current &&
+            current.leftContent === state.leftContent &&
+            current.rightContent === state.rightContent
+          ) {
+            return;
+          }
 
-      setLeftContent: (content: string) => {
-        const state = get();
-        const newHistory = state.history.slice(0, state.historyIndex + 1);
-        newHistory.push({ leftContent: content, rightContent: state.rightContent });
+          const history = state.history.slice(0, state.historyIndex + 1);
+          history.push({ leftContent: state.leftContent, rightContent: state.rightContent });
+          if (history.length > MAX_HISTORY) history.shift();
 
-        if (newHistory.length > MAX_HISTORY) {
-          newHistory.shift();
-        }
-
-        set({
-          leftContent: content,
-          history: newHistory,
-          historyIndex: newHistory.length - 1,
-          canUndo: newHistory.length > 1,
-          canRedo: false,
-        });
-      },
-
-      setRightContent: (content: string) => {
-        const state = get();
-        const newHistory = state.history.slice(0, state.historyIndex + 1);
-        newHistory.push({ leftContent: state.leftContent, rightContent: content });
-
-        if (newHistory.length > MAX_HISTORY) {
-          newHistory.shift();
-        }
-
-        set({
-          rightContent: content,
-          history: newHistory,
-          historyIndex: newHistory.length - 1,
-          canUndo: newHistory.length > 1,
-          canRedo: false,
-        });
-      },
-
-      setSyntax: (syntax: string) => set({ syntax }),
-
-      setDiffMode: (diffMode: 'unified' | 'split') => {
-        set({ diffMode });
-      },
-
-      setTitle: (title: string) => set({ title }),
-
-      setDescription: (description: string) => set({ description }),
-
-      undo: () => {
-        const state = get();
-        if (state.historyIndex > 0) {
-          const newIndex = state.historyIndex - 1;
-          const historyItem = state.history[newIndex];
           set({
-            leftContent: historyItem.leftContent,
-            rightContent: historyItem.rightContent,
-            historyIndex: newIndex,
-            canUndo: newIndex > 0,
+            history,
+            historyIndex: history.length - 1,
+            canUndo: history.length > 1,
+            canRedo: false,
+          });
+        }, HISTORY_DEBOUNCE_MS);
+      };
+
+      return {
+        leftContent: '',
+        rightContent: '',
+        syntax: 'text',
+        diffMode: 'split',
+        history: [{ leftContent: '', rightContent: '' }],
+        historyIndex: 0,
+        canUndo: false,
+        canRedo: false,
+        currentDiffId: undefined,
+
+        setLeftContent: (leftContent) => {
+          set({ leftContent });
+          scheduleHistoryCommit();
+        },
+
+        setRightContent: (rightContent) => {
+          set({ rightContent });
+          scheduleHistoryCommit();
+        },
+
+        setSyntax: (syntax) => set({ syntax }),
+        setDiffMode: (diffMode) => set({ diffMode }),
+
+        undo: () => {
+          // Without this, a queued commit would immediately overwrite the step
+          // we just moved back to.
+          cancelPendingHistory();
+          const state = get();
+          if (state.historyIndex <= 0) return;
+
+          const index = state.historyIndex - 1;
+          const entry = state.history[index];
+          set({
+            leftContent: entry.leftContent,
+            rightContent: entry.rightContent,
+            historyIndex: index,
+            canUndo: index > 0,
             canRedo: true,
           });
-        }
-      },
+        },
 
-      redo: () => {
-        const state = get();
-        if (state.historyIndex < state.history.length - 1) {
-          const newIndex = state.historyIndex + 1;
-          const historyItem = state.history[newIndex];
+        redo: () => {
+          cancelPendingHistory();
+          const state = get();
+          if (state.historyIndex >= state.history.length - 1) return;
+
+          const index = state.historyIndex + 1;
+          const entry = state.history[index];
           set({
-            leftContent: historyItem.leftContent,
-            rightContent: historyItem.rightContent,
-            historyIndex: newIndex,
+            leftContent: entry.leftContent,
+            rightContent: entry.rightContent,
+            historyIndex: index,
             canUndo: true,
-            canRedo: newIndex < state.history.length - 1,
+            canRedo: index < state.history.length - 1,
           });
-        }
-      },
+        },
 
-      clear: () => {
-        set({
-          leftContent: '',
-          rightContent: '',
-          history: [{ leftContent: '', rightContent: '' }],
-          historyIndex: 0,
-          canUndo: false,
-          canRedo: false,
-          currentDiffId: undefined,
-          title: undefined,
-          description: undefined,
-        });
-      },
+        clear: () => {
+          cancelPendingHistory();
+          set({
+            leftContent: '',
+            rightContent: '',
+            history: [{ leftContent: '', rightContent: '' }],
+            historyIndex: 0,
+            canUndo: false,
+            canRedo: false,
+            currentDiffId: undefined,
+          });
+        },
 
-      saveDiff: () => {
-        const state = get();
-        const diffId = useRecentDiffsStore.getState().addDiff({
-          title: state.title,
-          description: state.description,
-          leftContent: state.leftContent,
-          rightContent: state.rightContent,
-          leftLines: String(state.leftContent || '').split('\n').length,
-          rightLines: String(state.rightContent || '').split('\n').length,
-          syntax: state.syntax,
-        });
-        set({ currentDiffId: diffId });
-        return diffId;
-      },
+        /**
+         * Append the current comparison to the recent list, unless it is empty
+         * or identical to the newest entry — pressing Compare twice used to
+         * append a duplicate every time.
+         */
+        saveDiff: () => {
+          const state = get();
+          if (!state.leftContent && !state.rightContent) return undefined;
 
-      loadDiff: (id: string) => {
-        const diff = useRecentDiffsStore.getState().getDiff(id);
-        if (diff) {
+          const recents = useRecentDiffsStore.getState();
+          const newest = recents.recentDiffs[0];
+          if (
+            newest &&
+            newest.leftContent === state.leftContent &&
+            newest.rightContent === state.rightContent
+          ) {
+            return newest.id;
+          }
+
+          const id = recents.addDiff({
+            leftContent: state.leftContent,
+            rightContent: state.rightContent,
+            leftLines: state.leftContent.split('\n').length,
+            rightLines: state.rightContent.split('\n').length,
+            syntax: state.syntax,
+          });
+          set({ currentDiffId: id });
+          return id;
+        },
+
+        loadDiff: (id) => {
+          const diff = useRecentDiffsStore.getState().getDiff(id);
+          if (!diff) return;
+
+          cancelPendingHistory();
           set({
             leftContent: diff.leftContent,
             rightContent: diff.rightContent,
             syntax: diff.syntax,
-            title: diff.title,
-            description: diff.description,
             currentDiffId: id,
             history: [{ leftContent: diff.leftContent, rightContent: diff.rightContent }],
             historyIndex: 0,
             canUndo: false,
             canRedo: false,
           });
-        }
-      },
-    }),
+        },
+      };
+    },
     {
       name: 'diff-storage',
       storage: createJSONStorage(() => localStorage),
@@ -180,6 +211,18 @@ export const useDiffStore = create<DiffState & DiffActions>()(
         syntax: state.syntax,
         diffMode: state.diffMode,
       }),
+      /**
+       * Undo history is not persisted, so after a reload it would still hold
+       * the initial empty entry while the content had been restored — making
+       * the first undo jump to a blank pane. Seed it from what was restored.
+       */
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        state.history = [{ leftContent: state.leftContent, rightContent: state.rightContent }];
+        state.historyIndex = 0;
+        state.canUndo = false;
+        state.canRedo = false;
+      },
     }
   )
 );

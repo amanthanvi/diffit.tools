@@ -8,7 +8,6 @@ import { ThemeToggle } from '@/components/theme-toggle';
 const navigation = [
   { name: 'Home', href: '/' },
   { name: 'Diff', href: '/diff' },
-  { name: 'Docs', href: '/docs' },
 ];
 
 export function SimpleHeader() {

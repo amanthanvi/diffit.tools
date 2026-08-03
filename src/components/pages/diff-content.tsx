@@ -1,41 +1,20 @@
 'use client';
 
-import {
-  FileText,
-  Upload,
-  Settings,
-  Command,
-  Code2,
-  FileCode,
-  GitCompare,
-  Copy,
-  Check,
-  Maximize2,
-  Minimize2,
-  Type,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { useState, useCallback, useEffect, Suspense } from 'react';
+import { Command, Maximize2, Minimize2 } from 'lucide-react';
+import { Suspense, useCallback, useState } from 'react';
 
 import { CommandPalette } from '@/components/command-palette';
+import { DiffPane } from '@/components/diff/diff-pane';
 import { DiffToolbar } from '@/components/diff/diff-toolbar';
 import { DiffViewer } from '@/components/diff/diff-viewer-wrapper';
 import { ExportDialog } from '@/components/diff/export-dialog';
-import { FileUpload } from '@/components/diff/file-upload';
-import { SettingsDialog } from '@/components/diff/settings-dialog';
 import { ShareDialog } from '@/components/diff/share-dialog';
 import { SharedDiffLoader, type SharedDiffPayload } from '@/components/diff/shared-diff-loader';
 import { SimpleHeader } from '@/components/layout/simple-header';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { cn } from '@/lib/utils';
-import { useDiffStore } from '@/stores/diff-store';
-import { useRecentDiffsStore } from '@/stores/recent-diffs-store';
-
-type DiffMode = 'split' | 'unified';
+import { type DiffMode, useDiffStore } from '@/stores/diff-store';
 
 const DIFF_MODES: readonly DiffMode[] = ['split', 'unified'];
 
@@ -43,326 +22,111 @@ function isDiffMode(value: unknown): value is DiffMode {
   return DIFF_MODES.includes(value as DiffMode);
 }
 
-function DiffPageContent() {
-  const [leftText, setLeftText] = useState('');
-  const [rightText, setRightText] = useState('');
-  const [showDiff, setShowDiff] = useState(false);
-  const [activeTab, setActiveTab] = useState('text');
+export default function DiffContent() {
+  const {
+    leftContent,
+    rightContent,
+    setLeftContent,
+    setRightContent,
+    setSyntax,
+    setDiffMode,
+    clear,
+  } = useDiffStore();
+
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [showShareDialog, setShowShareDialog] = useState(false);
-
-  const { setLeftContent, setRightContent, setSyntax, setDiffMode } = useDiffStore();
-  const { addDiff } = useRecentDiffsStore();
 
   const handleSharedDiff = useCallback(
     (shared: SharedDiffPayload) => {
-      setLeftText(shared.left || '');
-      setRightText(shared.right || '');
+      setLeftContent(shared.left || '');
+      setRightContent(shared.right || '');
       if (shared.syntax) setSyntax(shared.syntax);
       if (isDiffMode(shared.mode)) setDiffMode(shared.mode);
-      setShowDiff(true);
     },
-    [setSyntax, setDiffMode]
+    [setLeftContent, setRightContent, setSyntax, setDiffMode]
   );
 
-  // Initialize diff store when text changes
-  useEffect(() => {
-    setLeftContent(leftText);
-    setRightContent(rightText);
-  }, [leftText, rightText, setLeftContent, setRightContent]);
-
-  const handleCompare = () => {
-    if (leftText || rightText) {
-      setShowDiff(true);
-      addDiff({
-        title: `Comparison ${new Date().toLocaleString()}`,
-        leftContent: leftText,
-        rightContent: rightText,
-        leftLines: leftText.split('\n').length,
-        rightLines: rightText.split('\n').length,
-        syntax: 'text',
-      });
-    }
-  };
-
-  const handleClear = () => {
-    setLeftText('');
-    setRightText('');
-    setShowDiff(false);
-  };
-
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleFileUpload = useCallback((side: 'left' | 'right', content: string) => {
-    if (side === 'left') {
-      setLeftText(content);
-    } else {
-      setRightText(content);
-    }
-  }, []);
-
-  // Keyboard shortcuts
+  // cmd+F is deliberately absent: it belongs to the browser's find-in-page.
   useHotkeys([
-    ['cmd+k', () => setShowCommandPalette(true)],
-    ['cmd+e', () => setShowExportDialog(true)],
-    ['cmd+s', () => setShowShareDialog(true)],
-    ['cmd+,', () => setShowSettingsDialog(true)],
-    ['cmd+enter', () => handleCompare()],
-    ['cmd+shift+c', () => handleClear()],
-    ['cmd+f', () => setIsFullscreen((prev) => !prev)],
+    ['mod+k', () => setShowCommandPalette(true)],
+    ['mod+e', () => setShowExportDialog(true)],
+    ['mod+shift+s', () => setShowShareDialog(true)],
+    ['mod+shift+backspace', () => clear()],
   ]);
 
+  const hasContent = Boolean(leftContent || rightContent);
+
   return (
-    <div
-      className={cn(
-        'min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950',
-        isFullscreen && 'fixed inset-0 z-50'
-      )}
-    >
+    <div className={cn('min-h-screen bg-background', isFullscreen && 'fixed inset-0 z-50')}>
       <Suspense fallback={null}>
         <SharedDiffLoader onLoad={handleSharedDiff} />
       </Suspense>
 
       {!isFullscreen && <SimpleHeader />}
 
-      {/* Animated background elements */}
-      <div className="fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-purple-300 opacity-20 blur-3xl dark:bg-purple-900" />
-        <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-blue-300 opacity-20 blur-3xl dark:bg-blue-900" />
-      </div>
-
       <div className={cn('container mx-auto px-4', isFullscreen ? 'h-screen py-4' : 'py-8')}>
-        {/* Modern Header with Stats */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl blur opacity-30" />
-                <h1 className="relative text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  Advanced Diff Tool
-                </h1>
-              </div>
-            </div>
+        <div className="mb-6 flex items-center justify-between" data-print-hide>
+          <h1 className="text-2xl font-semibold tracking-tight">Compare</h1>
 
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsFullscreen(!isFullscreen)}
-                className="hover:bg-gray-100 dark:hover:bg-gray-800"
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="h-4 w-4" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowCommandPalette(true)}
-                className="hover:bg-gray-100 dark:hover:bg-gray-800"
-              >
-                <Command className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowSettingsDialog(true)}
-                className="hover:bg-gray-100 dark:hover:bg-gray-800"
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
-              <Separator orientation="vertical" className="h-8 mx-2" />
-              <Button
-                onClick={handleCompare}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-purple-600/20"
-              >
-                <GitCompare className="mr-2 h-4 w-4" />
-                Compare
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleClear}
-                className="border-gray-300 dark:border-gray-700"
-              >
-                Clear
-              </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowCommandPalette(true)}
+              aria-label="Open command palette"
+            >
+              <Command className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsFullscreen((v) => !v)}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </Button>
+            <Button variant="outline" onClick={clear} disabled={!hasContent}>
+              Clear
+            </Button>
+          </div>
+        </div>
+
+        {/* Two panes. The diff below updates as you type — there is no Compare
+            step, because the previous one only revealed a diff that had
+            already been recomputed on every keystroke. */}
+        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2" data-print-hide>
+          <DiffPane
+            label="Original"
+            value={leftContent}
+            onChange={setLeftContent}
+            className="h-72"
+          />
+          <DiffPane
+            label="Modified"
+            value={rightContent}
+            onChange={setRightContent}
+            className="h-72"
+          />
+        </div>
+
+        {hasContent && (
+          <div className="overflow-hidden rounded-lg border">
+            <DiffToolbar
+              onExport={() => setShowExportDialog(true)}
+              onShare={() => setShowShareDialog(true)}
+            />
+            <div className="p-4">
+              <DiffViewer />
             </div>
           </div>
-        </motion.div>
-
-        {/* Input Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-md mx-auto bg-gray-100 dark:bg-gray-800">
-            <TabsTrigger value="text" className="gap-2">
-              <Type className="h-4 w-4" />
-              Text
-            </TabsTrigger>
-            <TabsTrigger value="file" className="gap-2">
-              <FileText className="h-4 w-4" />
-              File
-            </TabsTrigger>
-            <TabsTrigger value="code" className="gap-2">
-              <Code2 className="h-4 w-4" />
-              Code
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="text" className="mt-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.1 }}
-              >
-                <Card className="h-full border-gray-200 dark:border-gray-700 shadow-lg hover:shadow-xl transition-shadow">
-                  <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-gray-700 dark:text-gray-300">
-                        Original Text
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        <FileUpload onUpload={(content) => handleFileUpload('left', content)} />
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleCopy(leftText)}
-                          className="h-8 w-8"
-                        >
-                          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                  <textarea
-                    value={leftText}
-                    onChange={(e) => setLeftText(e.target.value)}
-                    className="w-full h-96 p-4 font-mono text-sm resize-none focus:outline-none bg-transparent text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500"
-                    placeholder="Paste or type your original text here..."
-                    spellCheck={false}
-                  />
-                </Card>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <Card className="h-full border-gray-200 dark:border-gray-700 shadow-lg hover:shadow-xl transition-shadow">
-                  <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-gray-700 dark:text-gray-300">
-                        Modified Text
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        <FileUpload onUpload={(content) => handleFileUpload('right', content)} />
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleCopy(rightText)}
-                          className="h-8 w-8"
-                        >
-                          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                  <textarea
-                    value={rightText}
-                    onChange={(e) => setRightText(e.target.value)}
-                    className="w-full h-96 p-4 font-mono text-sm resize-none focus:outline-none bg-transparent text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500"
-                    placeholder="Paste or type your modified text here..."
-                    spellCheck={false}
-                  />
-                </Card>
-              </motion.div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="file" className="mt-6">
-            <Card className="p-8 border-gray-200 dark:border-gray-700">
-              <div className="text-center">
-                <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                <h3 className="text-lg font-semibold mb-2">File Upload</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">
-                  Drag and drop files or click to browse
-                </p>
-                <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
-                  <FileUpload
-                    onUpload={(content) => handleFileUpload('left', content)}
-                    label="Upload Original"
-                  />
-                  <FileUpload
-                    onUpload={(content) => handleFileUpload('right', content)}
-                    label="Upload Modified"
-                  />
-                </div>
-              </div>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="code" className="mt-6">
-            <Card className="p-8 border-gray-200 dark:border-gray-700">
-              <div className="text-center">
-                <FileCode className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Code Comparison</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Advanced code diff with syntax highlighting coming soon!
-                </p>
-              </div>
-            </Card>
-          </TabsContent>
-        </Tabs>
-
-        {/* Diff Result */}
-        <AnimatePresence>
-          {showDiff && (leftText || rightText) && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Card className="border-gray-200 dark:border-gray-700 shadow-xl overflow-hidden">
-                <DiffToolbar
-                  onExport={() => setShowExportDialog(true)}
-                  onShare={() => setShowShareDialog(true)}
-                />
-                <div className="relative">
-                  <DiffViewer />
-                  {/* Gradient fade at bottom */}
-                  <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-white dark:from-gray-900 to-transparent pointer-events-none" />
-                </div>
-              </Card>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        )}
       </div>
 
-      {/* Dialogs */}
       <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
       <ExportDialog open={showExportDialog} onOpenChange={setShowExportDialog} />
-      <SettingsDialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog} />
       <ShareDialog open={showShareDialog} onOpenChange={setShowShareDialog} />
     </div>
   );
-}
-
-export default function DiffContent() {
-  return <DiffPageContent />;
 }

@@ -161,7 +161,18 @@ const CommandPalette = ({ open, onOpenChange, commands }: CommandPaletteProps) =
         {commands.map((group) => (
           <CommandGroup key={group.group} heading={group.group}>
             {group.items.map((item) => (
-              <CommandItem key={item.label} onSelect={item.onSelect}>
+              <CommandItem
+                key={item.label}
+                // cmdk filters on `keywords`, but they were declared and never
+                // forwarded — so searching "reset" matched nothing.
+                keywords={item.keywords}
+                onSelect={() => {
+                  // Nothing closed the dialog, so selecting "Go to Home"
+                  // navigated underneath a palette that stayed open.
+                  onOpenChange(false);
+                  item.onSelect();
+                }}
+              >
                 {item.label}
               </CommandItem>
             ))}

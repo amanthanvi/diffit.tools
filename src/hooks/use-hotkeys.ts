@@ -1,68 +1,47 @@
-import { useEffect, useCallback } from 'react';
+'use client';
 
-type KeyHandler = (event: KeyboardEvent) => void;
-type HotkeyDefinition = [string, KeyHandler];
+import { useEffect, useRef } from 'react';
 
-export function useHotkeys(hotkeys: HotkeyDefinition[] | string, handler?: KeyHandler) {
-  const handleKeyPress = useCallback(
-    (event: KeyboardEvent) => {
-      // Handle array format: [['cmd+k', handler1], ['cmd+e', handler2], ...]
-      if (Array.isArray(hotkeys)) {
-        for (const [keys, hotkeyHandler] of hotkeys) {
-          if (typeof keys === 'string') {
-            const keyArray = keys.split('+').map((key) => key.trim().toLowerCase());
+import { isApplePlatform, isTypingTarget, matchesCombo } from '@/lib/hotkeys';
 
-            const modifiers = {
-              ctrl: event.ctrlKey,
-              cmd: event.metaKey,
-              alt: event.altKey,
-              shift: event.shiftKey,
-            };
+export type Hotkey = [combo: string, handler: (event: KeyboardEvent) => void];
 
-            const isModifierCorrect = keyArray.every((key) => {
-              if (key in modifiers) {
-                return modifiers[key as keyof typeof modifiers];
-              }
-              return key === event.key.toLowerCase();
-            });
+/**
+ * Bind global keyboard shortcuts.
+ *
+ * Combos use `mod` for the platform's primary modifier (Cmd on Apple, Ctrl
+ * elsewhere). Matching is exact — a combo that does not name Shift will not
+ * fire when Shift is held.
+ *
+ * The handler list is held in a ref so the window listener is registered once.
+ * Previously the effect depended on the array itself, which callers build
+ * inline, so the listener was removed and re-added on every render.
+ */
+export function useHotkeys(hotkeys: Hotkey[]) {
+  const ref = useRef(hotkeys);
 
-            if (isModifierCorrect) {
-              event.preventDefault();
-              hotkeyHandler(event);
-              return;
-            }
-          }
-        }
-      }
-      // Handle single string format: 'cmd+k'
-      else if (typeof hotkeys === 'string' && handler) {
-        const keyArray = hotkeys.split('+').map((key) => key.trim().toLowerCase());
-
-        const modifiers = {
-          ctrl: event.ctrlKey,
-          cmd: event.metaKey,
-          alt: event.altKey,
-          shift: event.shiftKey,
-        };
-
-        const isModifierCorrect = keyArray.every((key) => {
-          if (key in modifiers) {
-            return modifiers[key as keyof typeof modifiers];
-          }
-          return key === event.key.toLowerCase();
-        });
-
-        if (isModifierCorrect) {
-          event.preventDefault();
-          handler(event);
-        }
-      }
-    },
-    [hotkeys, handler]
-  );
+  // Deliberately no dependency array: this runs after every render so the ref
+  // tracks the latest handlers, while the listener below is registered once.
+  useEffect(() => {
+    ref.current = hotkeys;
+  });
 
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [handleKeyPress]);
+    const isApple = isApplePlatform();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target)) return;
+
+      for (const [combo, handler] of ref.current) {
+        if (matchesCombo(combo, event, isApple)) {
+          event.preventDefault();
+          handler(event);
+          return;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 }
