@@ -1,10 +1,11 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Command } from "lucide-react";
-import { CommandPalette as UICommandPalette, Button } from "@diffit/ui";
-import { useHotkeys } from "@/hooks/use-hotkeys";
+import { CommandPalette as UICommandPalette, Button } from '@diffit/ui';
+import { Command } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+import { useHotkeys } from '@/hooks/use-hotkeys';
 
 interface CommandPaletteProps {
   open?: boolean;
@@ -14,52 +15,52 @@ interface CommandPaletteProps {
 export function CommandPalette({ open: propOpen, onOpenChange }: CommandPaletteProps = {}) {
   const [internalOpen, setInternalOpen] = useState(false);
   const router = useRouter();
-  
+
   const open = propOpen !== undefined ? propOpen : internalOpen;
   const setOpen = onOpenChange || setInternalOpen;
 
-  useHotkeys("cmd+k", () => setOpen(true));
-  useHotkeys("ctrl+k", () => setOpen(true));
+  useHotkeys('cmd+k', () => setOpen(true));
+  useHotkeys('ctrl+k', () => setOpen(true));
 
   const commands = [
     {
-      group: "Navigation",
+      group: 'Navigation',
       items: [
         {
-          label: "Go to Home",
-          keywords: ["home", "main"],
-          onSelect: () => router.push("/"),
+          label: 'Go to Home',
+          keywords: ['home', 'main'],
+          onSelect: () => router.push('/'),
         },
         {
-          label: "Go to Diff",
-          keywords: ["diff", "compare"],
-          onSelect: () => router.push("/diff"),
+          label: 'Go to Diff',
+          keywords: ['diff', 'compare'],
+          onSelect: () => router.push('/diff'),
         },
       ],
     },
     {
-      group: "Actions",
+      group: 'Actions',
       items: [
         {
-          label: "Create New Diff",
-          keywords: ["new", "create", "diff"],
-          onSelect: () => router.push("/diff"),
+          label: 'Create New Diff',
+          keywords: ['new', 'create', 'diff'],
+          onSelect: () => router.push('/diff'),
         },
         {
-          label: "Import File",
-          keywords: ["import", "upload", "file"],
+          label: 'Import File',
+          keywords: ['import', 'upload', 'file'],
           onSelect: () => {
-            const element = document.getElementById("file-upload-left");
+            const element = document.getElementById('file-upload-left');
             if (element instanceof HTMLElement) {
               element.click();
             }
           },
         },
         {
-          label: "Export Diff",
-          keywords: ["export", "download", "save"],
+          label: 'Export Diff',
+          keywords: ['export', 'download', 'save'],
           onSelect: () => {
-            const element = document.querySelector("[data-export-trigger]");
+            const element = document.querySelector('[data-export-trigger]');
             if (element instanceof HTMLElement) {
               element.click();
             }
@@ -68,12 +69,12 @@ export function CommandPalette({ open: propOpen, onOpenChange }: CommandPaletteP
       ],
     },
     {
-      group: "Help",
+      group: 'Help',
       items: [
         {
-          label: "View Documentation",
-          keywords: ["docs", "help", "guide"],
-          onSelect: () => router.push("/docs"),
+          label: 'View Documentation',
+          keywords: ['docs', 'help', 'guide'],
+          onSelect: () => router.push('/docs'),
         },
       ],
     },
@@ -92,20 +93,10 @@ export function CommandPalette({ open: propOpen, onOpenChange }: CommandPaletteP
           <span className="text-xs text-muted-foreground">⌘K</span>
         </Button>
 
-        <UICommandPalette
-          open={open}
-          onOpenChange={setOpen}
-          commands={commands}
-        />
+        <UICommandPalette open={open} onOpenChange={setOpen} commands={commands} />
       </>
     );
   }
 
-  return (
-    <UICommandPalette
-      open={open}
-      onOpenChange={setOpen}
-      commands={commands}
-    />
-  );
+  return <UICommandPalette open={open} onOpenChange={setOpen} commands={commands} />;
 }

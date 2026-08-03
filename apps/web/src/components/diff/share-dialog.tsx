@@ -1,7 +1,5 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { Copy, Link2, Mail, MessageSquare } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,10 +13,13 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-  useToast
-} from "@diffit/ui";
-import { useDiffStore } from "@/stores/diff-store";
-import { encodeSharePayload } from "@/lib/share-encoding";
+  useToast,
+} from '@diffit/ui';
+import { Copy, Mail, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
+
+import { encodeSharePayload } from '@/lib/share-encoding';
+import { useDiffStore } from '@/stores/diff-store';
 
 interface ShareDialogProps {
   open: boolean;
@@ -26,8 +27,8 @@ interface ShareDialogProps {
 }
 
 export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
-  const [shareUrl, setShareUrl] = useState("");
-  const [emails, setEmails] = useState("");
+  const [shareUrl, setShareUrl] = useState('');
+  const [emails, setEmails] = useState('');
   const { toast } = useToast();
   const { leftContent, rightContent, syntax, diffMode } = useDiffStore();
 
@@ -37,21 +38,21 @@ export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
       left: leftContent,
       right: rightContent,
       syntax,
-      mode: diffMode
+      mode: diffMode,
     };
-    
+
     const encodedData = encodeSharePayload(diffData);
     const url = `${window.location.origin}/diff?data=${encodedData}`;
-    
+
     // Check if URL is too long (> 2000 chars), warn user
     if (url.length > 2000) {
       toast({
-        title: "Large diff warning",
-        description: "This diff is large. Consider using the export feature for better sharing.",
-        variant: "default",
+        title: 'Large diff warning',
+        description: 'This diff is large. Consider using the export feature for better sharing.',
+        variant: 'default',
       });
     }
-    
+
     setShareUrl(url);
     return url;
   };
@@ -60,30 +61,30 @@ export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
     const url = shareUrl || (await generateShareLink());
     await navigator.clipboard.writeText(url);
     toast({
-      title: "Link copied",
-      description: "Share link has been copied to clipboard",
+      title: 'Link copied',
+      description: 'Share link has been copied to clipboard',
     });
   };
 
   const sendEmail = async () => {
     const url = shareUrl || (await generateShareLink());
-    const subject = "Diff Comparison - diffit.tools";
+    const subject = 'Diff Comparison - diffit.tools';
     const body = `I'd like to share this diff comparison with you:\n\n${url}\n\nView it online at diffit.tools`;
-    
+
     if (emails.trim()) {
       // Create mailto link
       const mailtoUrl = `mailto:${emails}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       window.open(mailtoUrl);
-      
+
       toast({
-        title: "Email client opened",
-        description: "Your email client should open with the diff link",
+        title: 'Email client opened',
+        description: 'Your email client should open with the diff link',
       });
     } else {
       toast({
-        title: "Email required",
-        description: "Please enter at least one email address",
-        variant: "destructive",
+        title: 'Email required',
+        description: 'Please enter at least one email address',
+        variant: 'destructive',
       });
     }
     onOpenChange(false);
@@ -94,9 +95,7 @@ export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Share Diff</DialogTitle>
-          <DialogDescription>
-            Share this diff with others via link or email
-          </DialogDescription>
+          <DialogDescription>Share this diff with others via link or email</DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="link" className="mt-4">

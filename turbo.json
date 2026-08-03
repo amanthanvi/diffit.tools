@@ -4,13 +4,7 @@
   "pipeline": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [
-        "dist/**",
-        ".next/**",
-        "!.next/cache/**",
-        "out/**",
-        "build/**"
-      ],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**", "build/**"],
       "env": ["NODE_ENV", "NEXT_PUBLIC_API_URL"]
     },
     "dev": {
@@ -21,7 +15,7 @@
       "dependsOn": ["^lint"]
     },
     "type-check": {
-      "dependsOn": ["^type-check"]
+      "dependsOn": ["^build"]
     },
     "test": {
       "dependsOn": ["build"],

@@ -1,13 +1,23 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@diffit/ui';
 import {
   Download,
   Share2,
   Settings,
-  Copy,
-  Save,
   Undo,
   Redo,
   Columns2,
@@ -19,58 +29,36 @@ import {
   ChevronRight,
   Search,
   Filter,
-  Eye,
-  EyeOff
-} from "lucide-react";
-import { 
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue,
-  Separator,
-  ToggleGroup,
-  ToggleGroupItem
-} from "@diffit/ui";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { useDiffStore } from "@/stores/diff-store";
-import { ExportDialog } from "@/components/diff/export-dialog";
-import { ShareDialog } from "@/components/diff/share-dialog";
-import { SettingsDialog } from "@/components/diff/settings-dialog";
+} from 'lucide-react';
+import { useState } from 'react';
+
+import { ExportDialog } from '@/components/diff/export-dialog';
+import { SettingsDialog } from '@/components/diff/settings-dialog';
+import { ShareDialog } from '@/components/diff/share-dialog';
+import { cn } from '@/lib/utils';
+import { useDiffStore } from '@/stores/diff-store';
 
 const syntaxOptions = [
-  { value: "text", label: "Plain Text" },
-  { value: "javascript", label: "JavaScript" },
-  { value: "typescript", label: "TypeScript" },
-  { value: "python", label: "Python" },
-  { value: "java", label: "Java" },
-  { value: "cpp", label: "C++" },
-  { value: "csharp", label: "C#" },
-  { value: "go", label: "Go" },
-  { value: "rust", label: "Rust" },
-  { value: "ruby", label: "Ruby" },
-  { value: "php", label: "PHP" },
-  { value: "swift", label: "Swift" },
-  { value: "kotlin", label: "Kotlin" },
-  { value: "sql", label: "SQL" },
-  { value: "html", label: "HTML" },
-  { value: "css", label: "CSS" },
-  { value: "json", label: "JSON" },
-  { value: "yaml", label: "YAML" },
-  { value: "markdown", label: "Markdown" },
-  { value: "xml", label: "XML" },
-];
-
-const diffModes = [
-  { value: "unified", label: "Unified" },
-  { value: "split", label: "Split" },
-  { value: "inline", label: "Inline" },
+  { value: 'text', label: 'Plain Text' },
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'python', label: 'Python' },
+  { value: 'java', label: 'Java' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'csharp', label: 'C#' },
+  { value: 'go', label: 'Go' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'ruby', label: 'Ruby' },
+  { value: 'php', label: 'PHP' },
+  { value: 'swift', label: 'Swift' },
+  { value: 'kotlin', label: 'Kotlin' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'html', label: 'HTML' },
+  { value: 'css', label: 'CSS' },
+  { value: 'json', label: 'JSON' },
+  { value: 'yaml', label: 'YAML' },
+  { value: 'markdown', label: 'Markdown' },
+  { value: 'xml', label: 'XML' },
 ];
 
 interface DiffToolbarProps {
@@ -81,14 +69,13 @@ interface DiffToolbarProps {
   onShare?: () => void;
 }
 
-export function DiffToolbar({ 
+export function DiffToolbar({
   diffMode: propDiffMode,
   onDiffModeChange,
-  onExport, 
-  onSettings, 
-  onShare 
+  onExport,
+  onSettings,
+  onShare,
 }: DiffToolbarProps = {}) {
-  const router = useRouter();
   const [exportOpen, setExportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -105,22 +92,10 @@ export function DiffToolbar({
     canRedo,
     undo,
     redo,
-    clear,
-    saveDiff,
   } = useDiffStore();
 
   const diffMode = propDiffMode || storeDiffMode;
   const setDiffMode = onDiffModeChange || setStoreDiffMode;
-
-  const handleSave = () => {
-    const diffId = saveDiff();
-    router.push(`/my-diffs?saved=${diffId}`);
-  };
-
-  const handleCopy = () => {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url);
-  };
 
   const handleExport = () => {
     if (onExport) {
@@ -160,9 +135,9 @@ export function DiffToolbar({
         <div className="flex items-center justify-between p-3">
           <div className="flex items-center gap-4">
             {/* View Mode Selector */}
-            <ToggleGroup 
-              type="single" 
-              value={diffMode} 
+            <ToggleGroup
+              type="single"
+              value={diffMode}
               onValueChange={(value) => {
                 if (value) {
                   setDiffMode(value as 'split' | 'unified' | 'inline');
@@ -170,24 +145,24 @@ export function DiffToolbar({
               }}
               className="bg-white dark:bg-gray-900 rounded-lg p-1 shadow-sm"
             >
-              <ToggleGroupItem 
-                value="split" 
+              <ToggleGroupItem
+                value="split"
                 aria-label="Split view"
                 className="data-[state=on]:bg-blue-100 dark:data-[state=on]:bg-blue-900 data-[state=on]:text-blue-700 dark:data-[state=on]:text-blue-300"
               >
                 <Columns2 className="h-4 w-4 mr-1" />
                 Split
               </ToggleGroupItem>
-              <ToggleGroupItem 
-                value="unified" 
+              <ToggleGroupItem
+                value="unified"
                 aria-label="Unified view"
                 className="data-[state=on]:bg-blue-100 dark:data-[state=on]:bg-blue-900 data-[state=on]:text-blue-700 dark:data-[state=on]:text-blue-300"
               >
                 <FileText className="h-4 w-4 mr-1" />
                 Unified
               </ToggleGroupItem>
-              <ToggleGroupItem 
-                value="inline" 
+              <ToggleGroupItem
+                value="inline"
                 aria-label="Inline view"
                 className="data-[state=on]:bg-blue-100 dark:data-[state=on]:bg-blue-900 data-[state=on]:text-blue-700 dark:data-[state=on]:text-blue-300"
               >
@@ -213,12 +188,13 @@ export function DiffToolbar({
 
             {/* Additional Options */}
             <div className="flex items-center gap-2 border-l pl-4 border-gray-300 dark:border-gray-600">
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className={cn(
-                  "gap-1",
-                  showLineNumbers && "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300"
+                  'gap-1',
+                  showLineNumbers &&
+                    'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
                 )}
                 onClick={() => setShowLineNumbers(!showLineNumbers)}
               >
@@ -264,9 +240,9 @@ export function DiffToolbar({
 
             {/* Navigation */}
             <div className="flex items-center gap-1 mr-2">
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-8 w-8"
                 onClick={() => navigateChange('prev')}
                 disabled={currentChange === 1}
@@ -276,9 +252,9 @@ export function DiffToolbar({
               <span className="text-sm text-gray-600 dark:text-gray-400 px-2">
                 {currentChange} of {totalChanges}
               </span>
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-8 w-8"
                 onClick={() => navigateChange('next')}
                 disabled={currentChange === totalChanges}
@@ -287,21 +263,21 @@ export function DiffToolbar({
               </Button>
             </div>
 
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleShare}
               className="gap-2 hover:bg-blue-50 dark:hover:bg-blue-900/20"
             >
               <Share2 className="h-4 w-4" />
               Share
             </Button>
-            
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="gap-2 hover:bg-green-50 dark:hover:bg-green-900/20"
                 >
                   <Download className="h-4 w-4" />
@@ -309,27 +285,16 @@ export function DiffToolbar({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleExport()}>
-                  Export as PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport()}>
-                  Export as HTML
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport()}>Export as PDF</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport()}>Export as HTML</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleExport()}>
                   Export as Markdown
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport()}>
-                  Export as JSON
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport()}>Export as JSON</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handleSettings}
-              className="h-8 w-8"
-            >
+
+            <Button variant="ghost" size="icon" onClick={handleSettings} className="h-8 w-8">
               <Settings className="h-4 w-4" />
             </Button>
           </div>

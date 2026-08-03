@@ -1,15 +1,13 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Play, Pause, RotateCcw, Code2, FileText, Zap } from "lucide-react";
-import { Button, Card, Tabs, TabsContent, TabsList, TabsTrigger } from "@diffit/ui";
-import { DiffViewer } from "@diffit/ui";
-import { cn } from "@/lib/utils";
+import { Button, Card, Tabs, TabsList, TabsTrigger, DiffViewer } from '@diffit/ui';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Play, Pause, RotateCcw, Code2, FileText, Zap } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 const demoExamples = {
   code: {
-    title: "Code Refactoring",
+    title: 'Code Refactoring',
     left: `function calculateTotal(items) {
   let total = 0;
   for (let i = 0; i < items.length; i++) {
@@ -24,7 +22,7 @@ const demoExamples = {
 };`,
   },
   text: {
-    title: "Document Revision",
+    title: 'Document Revision',
     left: `The quick brown fox jumps over the lazy dog.
 This is a simple paragraph that demonstrates
 text comparison capabilities.`,
@@ -34,7 +32,7 @@ advanced text comparison capabilities with
 additional features.`,
   },
   json: {
-    title: "JSON Configuration",
+    title: 'JSON Configuration',
     left: `{
   "name": "my-app",
   "version": "1.0.0",
@@ -57,7 +55,7 @@ additional features.`,
 };
 
 export function DiffDemo() {
-  const [activeExample, setActiveExample] = useState<keyof typeof demoExamples>("code");
+  const [activeExample, setActiveExample] = useState<keyof typeof demoExamples>('code');
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
   const [diffLines, setDiffLines] = useState<any[]>([]);
@@ -67,10 +65,10 @@ export function DiffDemo() {
     const example = demoExamples[activeExample];
     const leftLines = String(example.left || '').split('\n');
     const rightLines = String(example.right || '').split('\n');
-    
+
     const lines = [];
     const maxLength = Math.max(leftLines.length, rightLines.length);
-    
+
     for (let i = 0; i < maxLength; i++) {
       if (i >= leftLines.length) {
         lines.push({
@@ -103,7 +101,7 @@ export function DiffDemo() {
         });
       }
     }
-    
+
     setDiffLines(lines);
   }, [activeExample]);
 
@@ -129,7 +127,7 @@ export function DiffDemo() {
 
   const handleReset = () => {
     setProgress(0);
-    setActiveExample("code");
+    setActiveExample('code');
   };
 
   return (
@@ -148,17 +146,12 @@ export function DiffDemo() {
               >
                 {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleReset}
-                className="h-8 w-8"
-              >
+              <Button variant="ghost" size="icon" onClick={handleReset} className="h-8 w-8">
                 <RotateCcw className="h-4 w-4" />
               </Button>
             </div>
           </div>
-          
+
           <Tabs value={activeExample} onValueChange={(v) => setActiveExample(v as any)}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="code" className="gap-2">
@@ -176,7 +169,7 @@ export function DiffDemo() {
             </TabsList>
           </Tabs>
         </div>
-        
+
         {/* Progress bar */}
         <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
           <motion.div
@@ -200,10 +193,12 @@ export function DiffDemo() {
             <h4 className="mb-4 text-sm font-medium text-gray-600 dark:text-gray-400">
               {demoExamples[activeExample].title}
             </h4>
-            
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
               <div>
-                <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">BEFORE</div>
+                <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">
+                  BEFORE
+                </div>
                 <Card className="p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700">
                   <pre className="text-sm font-mono whitespace-pre-wrap">
                     {demoExamples[activeExample].left}
@@ -211,7 +206,9 @@ export function DiffDemo() {
                 </Card>
               </div>
               <div>
-                <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">AFTER</div>
+                <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">
+                  AFTER
+                </div>
                 <Card className="p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700">
                   <pre className="text-sm font-mono whitespace-pre-wrap">
                     {demoExamples[activeExample].right}
@@ -219,28 +216,30 @@ export function DiffDemo() {
                 </Card>
               </div>
             </div>
-            
+
             <div>
-              <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">DIFF OUTPUT</div>
+              <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">
+                DIFF OUTPUT
+              </div>
               <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <DiffViewer
                   lines={diffLines}
                   mode="unified"
                   showLineNumbers={true}
-                  highlightSyntax={activeExample === "code"}
-                  language={activeExample === "code" ? "javascript" : "text"}
+                  highlightSyntax={activeExample === 'code'}
+                  language={activeExample === 'code' ? 'javascript' : 'text'}
                   className="max-h-64"
                 />
               </div>
             </div>
           </motion.div>
         </AnimatePresence>
-        
+
         <div className="mt-6 flex items-center justify-center">
           <Button
             size="lg"
             className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-purple-600/20"
-            onClick={() => window.location.href = '/diff'}
+            onClick={() => (window.location.href = '/diff')}
           >
             Try It Yourself
           </Button>

@@ -1,7 +1,5 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { Download } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,9 +12,12 @@ import {
   RadioGroup,
   RadioGroupItem,
   Checkbox,
-  useToast
-} from "@diffit/ui";
-import { useDiffStore } from "@/stores/diff-store";
+  useToast,
+} from '@diffit/ui';
+import { Download } from 'lucide-react';
+import { useState } from 'react';
+
+import { useDiffStore } from '@/stores/diff-store';
 
 interface ExportDialogProps {
   open: boolean;
@@ -24,7 +25,7 @@ interface ExportDialogProps {
 }
 
 export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
-  const [format, setFormat] = useState("pdf");
+  const [format, setFormat] = useState('pdf');
   const [includeLineNumbers, setIncludeLineNumbers] = useState(true);
   const [includeTimestamp, setIncludeTimestamp] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
@@ -37,7 +38,7 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
       rightContent,
       includeLineNumbers,
       includeTimestamp,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
     const encodedData = btoa(JSON.stringify(data));
     const printWindow = window.open(`/print#${encodeURIComponent(encodedData)}`, '_blank');
@@ -60,53 +61,57 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
       let mimeType: string;
 
       switch (format) {
-        case "html":
+        case 'html':
           content = generateHTMLExport();
           filename = `diff-export-${Date.now()}.html`;
-          mimeType = "text/html";
+          mimeType = 'text/html';
           break;
-        case "markdown":
+        case 'markdown':
           content = generateMarkdownExport();
           filename = `diff-export-${Date.now()}.md`;
-          mimeType = "text/markdown";
+          mimeType = 'text/markdown';
           break;
-        case "json":
-          content = JSON.stringify({
-            leftContent,
-            rightContent,
-            timestamp: includeTimestamp ? timestamp : undefined,
-            includeLineNumbers,
-          }, null, 2);
+        case 'json':
+          content = JSON.stringify(
+            {
+              leftContent,
+              rightContent,
+              timestamp: includeTimestamp ? timestamp : undefined,
+              includeLineNumbers,
+            },
+            null,
+            2
+          );
           filename = `diff-export-${Date.now()}.json`;
-          mimeType = "application/json";
+          mimeType = 'application/json';
           break;
-        case "pdf":
+        case 'pdf':
           // Open print-friendly page for PDF export
           openPrintView();
           onOpenChange(false);
           return;
         default:
-          throw new Error("Unsupported format");
+          throw new Error('Unsupported format');
       }
 
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
 
       toast({
-        title: "Export successful",
+        title: 'Export successful',
         description: `Your diff has been exported as ${format.toUpperCase()}`,
       });
       onOpenChange(false);
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: "Failed to export diff. Please try again.",
-        variant: "destructive",
+        title: 'Export failed',
+        description: 'Failed to export diff. Please try again.',
+        variant: 'destructive',
       });
     } finally {
       setIsExporting(false);
@@ -114,8 +119,10 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
   };
 
   const escapeHtml = (text: string): string => {
-    return text.replace(/[&<>"']/g, m =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m] || m));
+    return text.replace(
+      /[&<>"']/g,
+      (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[m] || m
+    );
   };
 
   const generateHTMLExport = () => {
@@ -142,7 +149,9 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
       white-space: pre-wrap;
       ${includeLineNumbers ? 'counter-reset: line-number;' : ''}
     }
-    ${includeLineNumbers ? `
+    ${
+      includeLineNumbers
+        ? `
     .line-numbers pre {
       counter-increment: line-number;
     }
@@ -155,7 +164,9 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
       color: #6b7280;
       border-right: 1px solid #e5e5e5;
       padding-right: 10px;
-    }` : ''}
+    }`
+        : ''
+    }
   </style>
 </head>
 <body>
@@ -206,9 +217,7 @@ ${rightContent || '(empty)'}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Export Diff</DialogTitle>
-          <DialogDescription>
-            Choose your export format and options
-          </DialogDescription>
+          <DialogDescription>Choose your export format and options</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
@@ -249,9 +258,7 @@ ${rightContent || '(empty)'}
                 <Checkbox
                   id="line-numbers"
                   checked={includeLineNumbers}
-                  onCheckedChange={(checked) =>
-                    setIncludeLineNumbers(checked as boolean)
-                  }
+                  onCheckedChange={(checked) => setIncludeLineNumbers(checked as boolean)}
                 />
                 <Label htmlFor="line-numbers" className="cursor-pointer">
                   Include line numbers
@@ -261,9 +268,7 @@ ${rightContent || '(empty)'}
                 <Checkbox
                   id="timestamp"
                   checked={includeTimestamp}
-                  onCheckedChange={(checked) =>
-                    setIncludeTimestamp(checked as boolean)
-                  }
+                  onCheckedChange={(checked) => setIncludeTimestamp(checked as boolean)}
                 />
                 <Label htmlFor="timestamp" className="cursor-pointer">
                   Include timestamp
@@ -279,7 +284,7 @@ ${rightContent || '(empty)'}
           </Button>
           <Button onClick={handleExport} disabled={isExporting}>
             <Download className="mr-2 h-4 w-4" />
-            {isExporting ? "Exporting..." : "Export"}
+            {isExporting ? 'Exporting...' : 'Export'}
           </Button>
         </DialogFooter>
       </DialogContent>

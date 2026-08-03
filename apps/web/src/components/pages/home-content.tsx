@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { Badge } from '@diffit/ui';
+import { motion } from 'framer-motion';
 import {
   Zap,
   Code2,
@@ -15,38 +15,39 @@ import {
   Palette,
   Command,
   Github,
-} from "lucide-react";
-import { SimpleFooter } from "@/components/layout/simple-footer";
-import { SimpleHeader } from "@/components/layout/simple-header";
-import { SimpleButton } from "@/components/simple-button";
-import { DiffDemo } from "@/components/marketing/diff-demo";
-import { Badge } from "@diffit/ui";
-import { cn } from "@/lib/utils";
+} from 'lucide-react';
+import { useState, useEffect } from 'react';
+
+import { SimpleFooter } from '@/components/layout/simple-footer';
+import { SimpleHeader } from '@/components/layout/simple-header';
+import { DiffDemo } from '@/components/marketing/diff-demo';
+import { SimpleButton } from '@/components/simple-button';
+import { cn } from '@/lib/utils';
 
 const features = [
   {
     icon: Shield,
-    title: "100% Private",
-    description: "All processing happens in your browser. Your text never leaves your device",
-    gradient: "from-green-400 to-teal-500",
+    title: '100% Private',
+    description: 'All processing happens in your browser. Your text never leaves your device',
+    gradient: 'from-green-400 to-teal-500',
   },
   {
     icon: Zap,
-    title: "No Sign-up",
-    description: "Open the page and start comparing. No account, no upload, no waiting",
-    gradient: "from-yellow-400 to-orange-500",
+    title: 'No Sign-up',
+    description: 'Open the page and start comparing. No account, no upload, no waiting',
+    gradient: 'from-yellow-400 to-orange-500',
   },
   {
     icon: Code2,
-    title: "Line-accurate",
-    description: "Myers diff algorithm, with unified, split, and inline views",
-    gradient: "from-blue-400 to-purple-500",
+    title: 'Line-accurate',
+    description: 'Myers diff algorithm, with unified, split, and inline views',
+    gradient: 'from-blue-400 to-purple-500',
   },
   {
     icon: Globe,
-    title: "Works Everywhere",
-    description: "No installation required. Works on any modern browser, any device",
-    gradient: "from-purple-400 to-pink-500",
+    title: 'Works Everywhere',
+    description: 'No installation required. Works on any modern browser, any device',
+    gradient: 'from-purple-400 to-pink-500',
   },
 ];
 
@@ -91,16 +92,18 @@ export default function HomeContent() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="text-5xl font-bold tracking-tight sm:text-7xl lg:text-8xl"
             >
-              The{" "}
+              The{' '}
               <span className="relative">
-                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">Private</span>
+                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  Private
+                </span>
                 <motion.span
                   className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-full"
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.8, delay: 0.5 }}
                 />
-              </span>{" "}
+              </span>{' '}
               Diff Tool
             </motion.h1>
 
@@ -110,8 +113,10 @@ export default function HomeContent() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mt-8 text-xl leading-8 text-gray-600 dark:text-gray-400 sm:text-2xl max-w-3xl mx-auto"
             >
-              Compare code and text right in your browser. Nothing is uploaded, nothing is stored.{" "}
-              <span className="font-semibold text-gray-900 dark:text-gray-100">No account needed.</span>
+              Compare code and text right in your browser. Nothing is uploaded, nothing is stored.{' '}
+              <span className="font-semibold text-gray-900 dark:text-gray-100">
+                No account needed.
+              </span>
             </motion.p>
 
             <motion.div
@@ -133,7 +138,6 @@ export default function HomeContent() {
                 See Demo
               </SimpleButton>
             </motion.div>
-
           </div>
         </section>
 
@@ -184,19 +188,23 @@ export default function HomeContent() {
                   transition={{ delay: index * 0.1 }}
                   onMouseEnter={() => setActiveFeature(index)}
                   className={cn(
-                    "group relative overflow-hidden rounded-2xl border bg-white dark:bg-gray-900 p-8 transition-all hover:shadow-2xl",
-                    activeFeature === index && "ring-2 ring-blue-500"
+                    'group relative overflow-hidden rounded-2xl border bg-white dark:bg-gray-900 p-8 transition-all hover:shadow-2xl',
+                    activeFeature === index && 'ring-2 ring-blue-500'
                   )}
                 >
-                  <div className={cn(
-                    "absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity",
-                    feature.gradient && `bg-gradient-to-br ${feature.gradient}`
-                  )} />
+                  <div
+                    className={cn(
+                      'absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity',
+                      feature.gradient && `bg-gradient-to-br ${feature.gradient}`
+                    )}
+                  />
 
-                  <div className={cn(
-                    "mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br text-white",
-                    feature.gradient
-                  )}>
+                  <div
+                    className={cn(
+                      'mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br text-white',
+                      feature.gradient
+                    )}
+                  >
                     <feature.icon className="h-6 w-6" />
                   </div>
 
@@ -219,10 +227,10 @@ export default function HomeContent() {
               className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
             >
               {[
-                { icon: Download, label: "Export" },
-                { icon: Share2, label: "Share Links" },
-                { icon: Palette, label: "Dark Mode" },
-                { icon: Command, label: "Shortcuts" },
+                { icon: Download, label: 'Export' },
+                { icon: Share2, label: 'Share Links' },
+                { icon: Palette, label: 'Dark Mode' },
+                { icon: Command, label: 'Shortcuts' },
               ].map((item) => (
                 <div
                   key={item.label}
@@ -250,8 +258,7 @@ export default function HomeContent() {
                 Ready to supercharge your workflow?
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-lg opacity-90">
-                Free, open source, and private by design — your text never leaves
-                your browser.
+                Free, open source, and private by design — your text never leaves your browser.
               </p>
               <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:justify-center">
                 <SimpleButton

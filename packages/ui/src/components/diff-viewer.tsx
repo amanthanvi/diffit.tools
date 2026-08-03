@@ -1,20 +1,14 @@
-"use client";
+'use client';
 
 import * as React from 'react';
+
 import { cn } from '../lib/utils';
-import { Button } from './button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './select';
+import type { DiffLine } from '../types/diff';
+
 import { Card } from './card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 // Import DiffLine from shared types
-import type { DiffLine } from '../types/diff';
 
 export interface DiffViewerProps {
   lines: DiffLine[];
@@ -27,18 +21,7 @@ export interface DiffViewerProps {
 }
 
 const DiffViewer = React.forwardRef<HTMLDivElement, DiffViewerProps>(
-  (
-    {
-      lines,
-      mode = 'unified',
-      showLineNumbers = true,
-      highlightSyntax = false,
-      language = 'text',
-      className,
-      onModeChange,
-    },
-    ref
-  ) => {
+  ({ lines, mode = 'unified', showLineNumbers = true, className, onModeChange }, ref) => {
     // Use the mode prop directly instead of internal state
     const selectedMode = mode;
 
@@ -61,15 +44,12 @@ const DiffViewer = React.forwardRef<HTMLDivElement, DiffViewerProps>(
         {lines.map((line, index) => (
           <div
             key={index}
-            className={cn(
-              'px-4 py-0.5',
-              {
-                'diff-added': line.type === 'added',
-                'diff-removed': line.type === 'removed',
-                'bg-muted/50': line.type === 'header',
-                'hover:bg-muted/30': line.type === 'unchanged',
-              }
-            )}
+            className={cn('px-4 py-0.5', {
+              'diff-added': line.type === 'added',
+              'diff-removed': line.type === 'removed',
+              'bg-muted/50': line.type === 'header',
+              'hover:bg-muted/30': line.type === 'unchanged',
+            })}
           >
             {showLineNumbers && (
               <>
@@ -117,14 +97,11 @@ const DiffViewer = React.forwardRef<HTMLDivElement, DiffViewerProps>(
             {leftLines.map((line, index) => (
               <div
                 key={index}
-                className={cn(
-                  'px-4 py-0.5',
-                  {
-                    'diff-removed': line.type === 'removed',
-                    'bg-muted/50': line.type === 'header',
-                    'hover:bg-muted/30': line.type === 'unchanged' && line.content,
-                  }
-                )}
+                className={cn('px-4 py-0.5', {
+                  'diff-removed': line.type === 'removed',
+                  'bg-muted/50': line.type === 'header',
+                  'hover:bg-muted/30': line.type === 'unchanged' && line.content,
+                })}
               >
                 {renderLineNumber(line.lineNumber?.old)}
                 <span>{line.content}</span>
@@ -135,14 +112,11 @@ const DiffViewer = React.forwardRef<HTMLDivElement, DiffViewerProps>(
             {rightLines.map((line, index) => (
               <div
                 key={index}
-                className={cn(
-                  'px-4 py-0.5',
-                  {
-                    'diff-added': line.type === 'added',
-                    'bg-muted/50': line.type === 'header',
-                    'hover:bg-muted/30': line.type === 'unchanged' && line.content,
-                  }
-                )}
+                className={cn('px-4 py-0.5', {
+                  'diff-added': line.type === 'added',
+                  'bg-muted/50': line.type === 'header',
+                  'hover:bg-muted/30': line.type === 'unchanged' && line.content,
+                })}
               >
                 {renderLineNumber(line.lineNumber?.new)}
                 <span>{line.content}</span>

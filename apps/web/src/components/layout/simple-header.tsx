@@ -1,13 +1,14 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ThemeToggle } from "@/components/theme-toggle";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const navigation = [
-  { name: "Home", href: "/" },
-  { name: "Diff", href: "/diff" },
-  { name: "Docs", href: "/docs" },
+  { name: 'Home', href: '/' },
+  { name: 'Diff', href: '/diff' },
+  { name: 'Docs', href: '/docs' },
 ];
 
 export function SimpleHeader() {
@@ -30,8 +31,8 @@ export function SimpleHeader() {
               href={item.href}
               className={`transition-colors hover:text-gray-900 dark:hover:text-gray-100 ${
                 pathname === item.href
-                  ? "text-gray-900 dark:text-gray-100 font-semibold"
-                  : "text-gray-600 dark:text-gray-400"
+                  ? 'text-gray-900 dark:text-gray-100 font-semibold'
+                  : 'text-gray-600 dark:text-gray-400'
               }`}
             >
               {item.name}
@@ -41,9 +42,9 @@ export function SimpleHeader() {
 
         <div className="flex flex-1 items-center justify-end space-x-4">
           <ThemeToggle />
-          <a 
-            href="https://github.com/amanthanvi/diffit.tools" 
-            target="_blank" 
+          <a
+            href="https://github.com/amanthanvi/diffit.tools"
+            target="_blank"
             rel="noopener noreferrer"
             className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 text-sm"
           >

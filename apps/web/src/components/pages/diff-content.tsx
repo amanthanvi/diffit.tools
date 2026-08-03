@@ -1,8 +1,17 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  Button,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Badge,
+  Card,
+  Separator,
+} from '@diffit/ui';
+import { diffLines } from 'diff';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText,
   Upload,
@@ -10,49 +19,36 @@ import {
   Share2,
   Settings,
   Command,
-  Eye,
   Code2,
   FileCode,
-  Zap,
   GitCompare,
   Sparkles,
   Copy,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Maximize2,
   Minimize2,
-  Search,
-  Hash,
   Type,
-  Clock,
-  BarChart3,
-  AlertCircle
-} from "lucide-react";
+} from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { useState, useCallback, useEffect, Suspense } from 'react';
 
-import { SimpleHeader } from "@/components/layout/simple-header";
-import { DiffViewer } from "@/components/diff/diff-viewer-wrapper";
-import { DiffToolbar } from "@/components/diff/diff-toolbar";
-import { FileUpload } from "@/components/diff/file-upload";
-import { ExportDialog } from "@/components/diff/export-dialog";
-import { SettingsDialog } from "@/components/diff/settings-dialog";
-import { ShareDialog } from "@/components/diff/share-dialog";
-import { CommandPalette } from "@/components/command-palette";
-import { Button } from "@diffit/ui";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@diffit/ui";
-import { Badge } from "@diffit/ui";
-import { Card } from "@diffit/ui";
-import { Separator } from "@diffit/ui";
-import { diffLines } from "diff";
-import { cn } from "@/lib/utils";
-import { useDiffStore } from "@/stores/diff-store";
-import { useRecentDiffsStore } from "@/stores/recent-diffs-store";
-import { useHotkeys } from "@/hooks/use-hotkeys";
-import { decodeSharePayload } from "@/lib/share-encoding";
+import { CommandPalette } from '@/components/command-palette';
+import { DiffToolbar } from '@/components/diff/diff-toolbar';
+import { DiffViewer } from '@/components/diff/diff-viewer-wrapper';
+import { ExportDialog } from '@/components/diff/export-dialog';
+import { FileUpload } from '@/components/diff/file-upload';
+import { SettingsDialog } from '@/components/diff/settings-dialog';
+import { ShareDialog } from '@/components/diff/share-dialog';
+import { SimpleHeader } from '@/components/layout/simple-header';
+import { useHotkeys } from '@/hooks/use-hotkeys';
+import { decodeSharePayload } from '@/lib/share-encoding';
+import { cn } from '@/lib/utils';
+import { useDiffStore } from '@/stores/diff-store';
+import { useRecentDiffsStore } from '@/stores/recent-diffs-store';
 
-type DiffMode = "split" | "unified" | "inline";
+type DiffMode = 'split' | 'unified' | 'inline';
 
-const DIFF_MODES: readonly DiffMode[] = ["split", "unified", "inline"];
+const DIFF_MODES: readonly DiffMode[] = ['split', 'unified', 'inline'];
 
 function isDiffMode(value: unknown): value is DiffMode {
   return DIFF_MODES.includes(value as DiffMode);
@@ -73,10 +69,10 @@ interface DiffStats {
 }
 
 function DiffPageContent() {
-  const [leftText, setLeftText] = useState("");
-  const [rightText, setRightText] = useState("");
+  const [leftText, setLeftText] = useState('');
+  const [rightText, setRightText] = useState('');
   const [showDiff, setShowDiff] = useState(false);
-  const [activeTab, setActiveTab] = useState("text");
+  const [activeTab, setActiveTab] = useState('text');
   const [diffStats, setDiffStats] = useState<DiffStats | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -130,9 +126,8 @@ function DiffPageContent() {
         totalLines += count;
       }
 
-      const similarity = totalLines > 0
-        ? Math.round((1 - (additions + deletions) / totalLines) * 100)
-        : 100;
+      const similarity =
+        totalLines > 0 ? Math.round((1 - (additions + deletions) / totalLines) * 100) : 100;
 
       setDiffStats({
         additions,
@@ -158,8 +153,8 @@ function DiffPageContent() {
   };
 
   const handleClear = () => {
-    setLeftText("");
-    setRightText("");
+    setLeftText('');
+    setRightText('');
     setShowDiff(false);
     setDiffStats(null);
   };
@@ -186,14 +181,16 @@ function DiffPageContent() {
     ['cmd+,', () => setShowSettingsDialog(true)],
     ['cmd+enter', () => handleCompare()],
     ['cmd+shift+c', () => handleClear()],
-    ['cmd+f', () => setIsFullscreen(prev => !prev)],
+    ['cmd+f', () => setIsFullscreen((prev) => !prev)],
   ]);
 
   return (
-    <div className={cn(
-      "min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950",
-      isFullscreen && "fixed inset-0 z-50"
-    )}>
+    <div
+      className={cn(
+        'min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950',
+        isFullscreen && 'fixed inset-0 z-50'
+      )}
+    >
       {!isFullscreen && <SimpleHeader />}
 
       {/* Animated background elements */}
@@ -202,10 +199,7 @@ function DiffPageContent() {
         <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-blue-300 opacity-20 blur-3xl dark:bg-blue-900" />
       </div>
 
-      <div className={cn(
-        "container mx-auto px-4",
-        isFullscreen ? "h-screen py-4" : "py-8"
-      )}>
+      <div className={cn('container mx-auto px-4', isFullscreen ? 'h-screen py-4' : 'py-8')}>
         {/* Modern Header with Stats */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -242,7 +236,11 @@ function DiffPageContent() {
                 onClick={() => setIsFullscreen(!isFullscreen)}
                 className="hover:bg-gray-100 dark:hover:bg-gray-800"
               >
-                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                {isFullscreen ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
               </Button>
               <Button
                 variant="ghost"
@@ -300,7 +298,9 @@ function DiffPageContent() {
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="h-3 w-3 rounded-full bg-yellow-500" />
-                    <span className="text-sm font-medium">~{diffStats.modifications} modifications</span>
+                    <span className="text-sm font-medium">
+                      ~{diffStats.modifications} modifications
+                    </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -355,7 +355,9 @@ function DiffPageContent() {
                 <Card className="h-full border-gray-200 dark:border-gray-700 shadow-lg hover:shadow-xl transition-shadow">
                   <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-gray-700 dark:text-gray-300">Original Text</h3>
+                      <h3 className="font-semibold text-gray-700 dark:text-gray-300">
+                        Original Text
+                      </h3>
                       <div className="flex items-center gap-2">
                         <FileUpload onUpload={(content) => handleFileUpload('left', content)} />
                         <Button
@@ -387,7 +389,9 @@ function DiffPageContent() {
                 <Card className="h-full border-gray-200 dark:border-gray-700 shadow-lg hover:shadow-xl transition-shadow">
                   <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-gray-700 dark:text-gray-300">Modified Text</h3>
+                      <h3 className="font-semibold text-gray-700 dark:text-gray-300">
+                        Modified Text
+                      </h3>
                       <div className="flex items-center gap-2">
                         <FileUpload onUpload={(content) => handleFileUpload('right', content)} />
                         <Button
@@ -418,10 +422,18 @@ function DiffPageContent() {
               <div className="text-center">
                 <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
                 <h3 className="text-lg font-semibold mb-2">File Upload</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">Drag and drop files or click to browse</p>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  Drag and drop files or click to browse
+                </p>
                 <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
-                  <FileUpload onUpload={(content) => handleFileUpload('left', content)} label="Upload Original" />
-                  <FileUpload onUpload={(content) => handleFileUpload('right', content)} label="Upload Modified" />
+                  <FileUpload
+                    onUpload={(content) => handleFileUpload('left', content)}
+                    label="Upload Original"
+                  />
+                  <FileUpload
+                    onUpload={(content) => handleFileUpload('right', content)}
+                    label="Upload Modified"
+                  />
                 </div>
               </div>
             </Card>
@@ -432,7 +444,9 @@ function DiffPageContent() {
               <div className="text-center">
                 <FileCode className="h-12 w-12 mx-auto text-gray-400 mb-4" />
                 <h3 className="text-lg font-semibold mb-2">Code Comparison</h3>
-                <p className="text-gray-600 dark:text-gray-400">Advanced code diff with syntax highlighting coming soon!</p>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Advanced code diff with syntax highlighting coming soon!
+                </p>
               </div>
             </Card>
           </TabsContent>

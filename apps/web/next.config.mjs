@@ -4,7 +4,7 @@ const nextConfig = {
   transpilePackages: ["@diffit/ui"],
   output: "export",
   eslint: {
-    ignoreDuringBuilds: true, // TODO: fix pre-existing import ordering issues then set to false
+    ignoreDuringBuilds: false,
   },
   typescript: {
     ignoreBuildErrors: false,

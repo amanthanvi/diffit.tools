@@ -33,6 +33,6 @@ export * from './hooks/use-toast';
 export * from './lib/utils';
 
 // Types
+// DiffOptions and DEFAULT_OPTIONS already come through the diff-filters
+// star export above; re-declaring them here is a duplicate export.
 export type { DiffLine, DiffHunk, DiffInsights, FileStatus } from './types/diff';
-export type { DiffOptions } from './components/diff-filters';
-export { DEFAULT_OPTIONS } from './components/diff-filters';

@@ -1,10 +1,12 @@
-"use client";
+'use client';
 
 import * as React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from './card';
-import { Badge } from './badge';
+
 import { cn } from '../lib/utils';
 import type { DiffInsights } from '../types/diff';
+
+import { Badge } from './badge';
+import { Card, CardContent, CardHeader, CardTitle } from './card';
 
 export interface DiffInsightsProps {
   insights: DiffInsights;
@@ -13,14 +15,15 @@ export interface DiffInsightsProps {
 
 export const DiffInsightsPanel = React.forwardRef<HTMLDivElement, DiffInsightsProps>(
   ({ insights, className }, ref) => {
-    const changeRate = insights.totalChanges > 0 
-      ? ((insights.modifications / insights.totalChanges) * 100).toFixed(1)
-      : '0';
+    const changeRate =
+      insights.totalChanges > 0
+        ? ((insights.modifications / insights.totalChanges) * 100).toFixed(1)
+        : '0';
 
     const maxIntensity = Math.max(...(insights.changeIntensity || [0]));
 
     return (
-      <div ref={ref} className={cn("grid gap-4 md:grid-cols-4", className)}>
+      <div ref={ref} className={cn('grid gap-4 md:grid-cols-4', className)}>
         {/* Similarity Score */}
         <Card>
           <CardHeader className="pb-2">
@@ -42,7 +45,13 @@ export const DiffInsightsPanel = React.forwardRef<HTMLDivElement, DiffInsightsPr
               />
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Files are {insights.similarity >= 80 ? 'very' : insights.similarity >= 50 ? 'moderately' : 'slightly'} similar
+              Files are{' '}
+              {insights.similarity >= 80
+                ? 'very'
+                : insights.similarity >= 50
+                  ? 'moderately'
+                  : 'slightly'}{' '}
+              similar
             </p>
           </CardContent>
         </Card>
@@ -78,9 +87,7 @@ export const DiffInsightsPanel = React.forwardRef<HTMLDivElement, DiffInsightsPr
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{insights.hunks}</div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Contiguous change blocks
-            </p>
+            <p className="text-xs text-muted-foreground mt-2">Contiguous change blocks</p>
             <div className="mt-2">
               <Badge variant="secondary" className="text-xs">
                 {changeRate}% modifications
@@ -109,9 +116,7 @@ export const DiffInsightsPanel = React.forwardRef<HTMLDivElement, DiffInsightsPr
                   />
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Change distribution across file
-              </p>
+              <p className="text-xs text-muted-foreground mt-2">Change distribution across file</p>
             </CardContent>
           </Card>
         )}

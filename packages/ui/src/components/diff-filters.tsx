@@ -1,14 +1,16 @@
-"use client";
+'use client';
 
+import { Settings2, RotateCcw } from 'lucide-react';
 import * as React from 'react';
+
+import { cn } from '../lib/utils';
+
+import { Button } from './button';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
 import { Label } from './label';
-import { Switch } from './switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 import { Slider } from './slider';
-import { Button } from './button';
-import { cn } from '../lib/utils';
-import { Settings2, RotateCcw } from 'lucide-react';
+import { Switch } from './switch';
 
 export interface DiffOptions {
   ignoreWhitespace: boolean;
@@ -17,8 +19,6 @@ export interface DiffOptions {
   contextLines: number;
   algorithm: 'myers' | 'patience' | 'histogram';
   showLineNumbers: boolean;
-  showMinimap: boolean;
-  virtualizeThreshold: number;
 }
 
 export interface DiffFiltersProps {
@@ -36,8 +36,6 @@ const DEFAULT_OPTIONS: DiffOptions = {
   contextLines: 3,
   algorithm: 'myers',
   showLineNumbers: true,
-  showMinimap: true,
-  virtualizeThreshold: 500,
 };
 
 export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
@@ -54,10 +52,6 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
       onOptionsChange({ contextLines: value[0] });
     };
 
-    const handleVirtualizeThresholdChange = (value: number[]) => {
-      onOptionsChange({ virtualizeThreshold: value[0] });
-    };
-
     const handleReset = () => {
       if (onReset) {
         onReset();
@@ -68,9 +62,12 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
 
     if (compact) {
       return (
-        <div ref={ref} className={cn("flex items-center gap-4 p-2 border rounded-lg bg-muted/30", className)}>
+        <div
+          ref={ref}
+          className={cn('flex items-center gap-4 p-2 border rounded-lg bg-muted/30', className)}
+        >
           <Settings2 className="h-4 w-4 text-muted-foreground" />
-          
+
           <div className="flex items-center gap-6">
             <label className="flex items-center gap-2 cursor-pointer">
               <Switch
@@ -79,15 +76,12 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
               />
               <span className="text-sm">Ignore whitespace</span>
             </label>
-            
+
             <label className="flex items-center gap-2 cursor-pointer">
-              <Switch
-                checked={options.ignoreCase}
-                onCheckedChange={handleToggle('ignoreCase')}
-              />
+              <Switch checked={options.ignoreCase} onCheckedChange={handleToggle('ignoreCase')} />
               <span className="text-sm">Ignore case</span>
             </label>
-            
+
             <label className="flex items-center gap-2 cursor-pointer">
               <Switch
                 checked={options.ignoreComments}
@@ -111,12 +105,7 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
             </Select>
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleReset}
-            className="ml-2"
-          >
+          <Button variant="ghost" size="sm" onClick={handleReset} className="ml-2">
             <RotateCcw className="h-3 w-3" />
           </Button>
         </div>
@@ -124,7 +113,7 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
     }
 
     return (
-      <Card ref={ref} className={cn("", className)}>
+      <Card ref={ref} className={cn('', className)}>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Settings2 className="h-4 w-4" />
@@ -135,7 +124,7 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
           {/* Comparison Options */}
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Comparison</h4>
-            
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label htmlFor="ignore-whitespace" className="text-sm cursor-pointer">
@@ -147,7 +136,7 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
                   onCheckedChange={handleToggle('ignoreWhitespace')}
                 />
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <Label htmlFor="ignore-case" className="text-sm cursor-pointer">
                   Ignore case
@@ -158,7 +147,7 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
                   onCheckedChange={handleToggle('ignoreCase')}
                 />
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <Label htmlFor="ignore-comments" className="text-sm cursor-pointer">
                   Ignore comments
@@ -226,7 +215,7 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
           {/* Display Options */}
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Display</h4>
-            
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label htmlFor="show-line-numbers" className="text-sm cursor-pointer">
@@ -238,49 +227,11 @@ export const DiffFilters = React.forwardRef<HTMLDivElement, DiffFiltersProps>(
                   onCheckedChange={handleToggle('showLineNumbers')}
                 />
               </div>
-              
-              <div className="flex items-center justify-between">
-                <Label htmlFor="show-minimap" className="text-sm cursor-pointer">
-                  Show minimap
-                </Label>
-                <Switch
-                  id="show-minimap"
-                  checked={options.showMinimap}
-                  onCheckedChange={handleToggle('showMinimap')}
-                />
-              </div>
             </div>
-          </div>
-
-          {/* Performance Options */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="virtualize-threshold" className="text-sm">
-                Virtualize after (lines)
-              </Label>
-              <span className="text-sm text-muted-foreground">{options.virtualizeThreshold}</span>
-            </div>
-            <Slider
-              id="virtualize-threshold"
-              min={100}
-              max={2000}
-              step={100}
-              value={[options.virtualizeThreshold]}
-              onValueChange={handleVirtualizeThresholdChange}
-              className="w-full"
-            />
-            <p className="text-xs text-muted-foreground">
-              Use virtual scrolling for better performance with large files
-            </p>
           </div>
 
           {/* Reset Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleReset}
-            className="w-full"
-          >
+          <Button variant="outline" size="sm" onClick={handleReset} className="w-full">
             <RotateCcw className="h-4 w-4 mr-2" />
             Reset to Defaults
           </Button>

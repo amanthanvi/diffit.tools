@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { DiffViewer as UIDiffViewer, type DiffLine } from "@diffit/ui";
+import { DiffViewer as UIDiffViewer, type DiffLine } from '@diffit/ui';
+import { useEffect, useState } from 'react';
 
 export default function PrintPage() {
   const [data, setData] = useState<any>(null);
@@ -9,17 +9,17 @@ export default function PrintPage() {
 
   useEffect(() => {
     try {
-      const payload = window.location.hash.startsWith("#")
+      const payload = window.location.hash.startsWith('#')
         ? window.location.hash.slice(1)
-        : new URLSearchParams(window.location.search).get("payload") || "";
+        : new URLSearchParams(window.location.search).get('payload') || '';
 
       if (!payload) return;
 
       const decoded = JSON.parse(atob(decodeURIComponent(payload)));
       setData(decoded);
 
-      const leftLines = (decoded.leftContent || "").split("\n");
-      const rightLines = (decoded.rightContent || "").split("\n");
+      const leftLines = (decoded.leftContent || '').split('\n');
+      const rightLines = (decoded.rightContent || '').split('\n');
       const diffLines: DiffLine[] = [];
       const maxLines = Math.max(leftLines.length, rightLines.length);
 
@@ -29,30 +29,30 @@ export default function PrintPage() {
 
         if (leftLine === undefined) {
           diffLines.push({
-            type: "added",
-            content: rightLine || "",
+            type: 'added',
+            content: rightLine || '',
             lineNumber: { new: i + 1 },
           });
         } else if (rightLine === undefined) {
           diffLines.push({
-            type: "removed",
+            type: 'removed',
             content: leftLine,
             lineNumber: { old: i + 1 },
           });
         } else if (leftLine !== rightLine) {
           diffLines.push({
-            type: "removed",
+            type: 'removed',
             content: leftLine,
             lineNumber: { old: i + 1 },
           });
           diffLines.push({
-            type: "added",
+            type: 'added',
             content: rightLine,
             lineNumber: { new: i + 1 },
           });
         } else {
           diffLines.push({
-            type: "unchanged",
+            type: 'unchanged',
             content: leftLine,
             lineNumber: { old: i + 1, new: i + 1 },
           });
@@ -61,7 +61,7 @@ export default function PrintPage() {
 
       setLines(diffLines);
     } catch (error) {
-      console.error("Failed to parse print data:", error);
+      console.error('Failed to parse print data:', error);
     }
   }, []);
 
@@ -75,6 +75,7 @@ export default function PrintPage() {
 
   return (
     <div className="print-page">
+      {/* eslint-disable-next-line react/no-unknown-property -- styled-jsx */}
       <style jsx global>{`
         @media print {
           body {

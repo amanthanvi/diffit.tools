@@ -1,20 +1,21 @@
-"use client";
+'use client';
 
-import * as React from 'react';
-import { cn } from '../lib/utils';
-import { Button } from './button';
-import { Card } from './card';
-import { ScrollArea } from './scroll-area';
-import { 
-  ChevronUp, 
-  ChevronDown, 
-  Maximize2, 
+import {
+  ChevronUp,
+  ChevronDown,
+  Maximize2,
   Minimize2,
   FileText,
   GitBranch,
-  Layers
+  Layers,
 } from 'lucide-react';
-import type { DiffLine, DiffHunk } from '../types/diff';
+import * as React from 'react';
+
+import { cn } from '../lib/utils';
+import type { DiffLine } from '../types/diff';
+
+import { Button } from './button';
+import { ScrollArea } from './scroll-area';
 
 export { type DiffLine, type DiffHunk } from '../types/diff';
 
@@ -22,8 +23,6 @@ export interface EnhancedDiffViewerProps {
   lines: DiffLine[];
   mode?: 'split' | 'unified' | 'inline';
   showLineNumbers?: boolean;
-  showMinimap?: boolean;
-  virtualizeThreshold?: number;
   height?: number;
   className?: string;
   onModeChange?: (mode: 'split' | 'unified' | 'inline') => void;
@@ -37,8 +36,6 @@ const EnhancedDiffViewer = React.forwardRef<HTMLDivElement, EnhancedDiffViewerPr
       lines,
       mode = 'unified',
       showLineNumbers = true,
-      showMinimap = false,
-      virtualizeThreshold = 500,
       height = 600,
       className,
       onModeChange,
@@ -49,37 +46,41 @@ const EnhancedDiffViewer = React.forwardRef<HTMLDivElement, EnhancedDiffViewerPr
     const [currentLine, setCurrentLine] = React.useState(0);
     const [isFullscreen, setIsFullscreen] = React.useState(false);
     const scrollAreaRef = React.useRef<HTMLDivElement>(null);
-    
+
     // Navigate to line
-    const navigateToLine = React.useCallback((lineNumber: number) => {
-      setCurrentLine(lineNumber);
-      onNavigateToLine?.(lineNumber);
-      // Scroll to the element
-      if (scrollAreaRef.current) {
-        const element = scrollAreaRef.current.querySelector(`[data-line-index="${lineNumber}"]`);
-        element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }, [onNavigateToLine]);
-    
+    const navigateToLine = React.useCallback(
+      (lineNumber: number) => {
+        setCurrentLine(lineNumber);
+        onNavigateToLine?.(lineNumber);
+        // Scroll to the element
+        if (scrollAreaRef.current) {
+          const element = scrollAreaRef.current.querySelector(`[data-line-index="${lineNumber}"]`);
+          element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      },
+      [onNavigateToLine]
+    );
+
     // Navigate to next/previous change
     const navigateToNextChange = React.useCallback(() => {
-      const nextIndex = lines.findIndex((line, idx) => 
-        idx > currentLine && line.type !== 'unchanged'
+      const nextIndex = lines.findIndex(
+        (line, idx) => idx > currentLine && line.type !== 'unchanged'
       );
       if (nextIndex !== -1) {
         navigateToLine(nextIndex);
       }
     }, [currentLine, lines, navigateToLine]);
-    
+
     const navigateToPrevChange = React.useCallback(() => {
-      const prevIndex = lines.slice(0, currentLine).reverse().findIndex(
-        line => line.type !== 'unchanged'
-      );
+      const prevIndex = lines
+        .slice(0, currentLine)
+        .reverse()
+        .findIndex((line) => line.type !== 'unchanged');
       if (prevIndex !== -1) {
         navigateToLine(currentLine - prevIndex - 1);
       }
     }, [currentLine, lines, navigateToLine]);
-    
+
     const renderLineNumber = (lineNum?: number) => {
       if (!showLineNumbers || !lineNum) return null;
       return (
@@ -88,51 +89,63 @@ const EnhancedDiffViewer = React.forwardRef<HTMLDivElement, EnhancedDiffViewerPr
         </span>
       );
     };
-    
+
     const renderLine = (line: DiffLine, index: number) => {
       if (mode === 'split') {
         return (
           <div key={index} data-line-index={index} className="flex font-mono text-sm">
             <div className="flex-1 flex">
               {renderLineNumber(line.lineNumber?.old)}
-              <div className={cn(
-                'flex-1 px-2',
-                line.type === 'removed' && 'bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400',
-                line.type === 'unchanged' && 'hover:bg-muted/30'
-              )}>
-                {line.type === 'removed' ? line.content : line.type === 'unchanged' ? line.content : ''}
+              <div
+                className={cn(
+                  'flex-1 px-2',
+                  line.type === 'removed' &&
+                    'bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400',
+                  line.type === 'unchanged' && 'hover:bg-muted/30'
+                )}
+              >
+                {line.type === 'removed'
+                  ? line.content
+                  : line.type === 'unchanged'
+                    ? line.content
+                    : ''}
               </div>
             </div>
             <div className="w-px bg-border" />
             <div className="flex-1 flex">
               {renderLineNumber(line.lineNumber?.new)}
-              <div className={cn(
-                'flex-1 px-2',
-                line.type === 'added' && 'bg-green-50 dark:bg-green-950/20 text-green-700 dark:text-green-400',
-                line.type === 'unchanged' && 'hover:bg-muted/30'
-              )}>
-                {line.type === 'added' ? line.content : line.type === 'unchanged' ? line.content : ''}
+              <div
+                className={cn(
+                  'flex-1 px-2',
+                  line.type === 'added' &&
+                    'bg-green-50 dark:bg-green-950/20 text-green-700 dark:text-green-400',
+                  line.type === 'unchanged' && 'hover:bg-muted/30'
+                )}
+              >
+                {line.type === 'added'
+                  ? line.content
+                  : line.type === 'unchanged'
+                    ? line.content
+                    : ''}
               </div>
             </div>
           </div>
         );
       }
-      
+
       // Unified and inline modes
       return (
         <div
           key={index}
           data-line-index={index}
-          className={cn(
-            'px-4 py-0.5 font-mono text-sm flex items-center',
-            {
-              'bg-green-50 dark:bg-green-950/20 border-l-4 border-green-500': line.type === 'added',
-              'bg-red-50 dark:bg-red-950/20 border-l-4 border-red-500': line.type === 'removed',
-              'bg-yellow-50 dark:bg-yellow-950/20 border-l-4 border-yellow-500': line.type === 'modified',
-              'bg-muted/50 font-semibold': line.type === 'header',
-              'hover:bg-muted/30': line.type === 'unchanged',
-            }
-          )}
+          className={cn('px-4 py-0.5 font-mono text-sm flex items-center', {
+            'bg-green-50 dark:bg-green-950/20 border-l-4 border-green-500': line.type === 'added',
+            'bg-red-50 dark:bg-red-950/20 border-l-4 border-red-500': line.type === 'removed',
+            'bg-yellow-50 dark:bg-yellow-950/20 border-l-4 border-yellow-500':
+              line.type === 'modified',
+            'bg-muted/50 font-semibold': line.type === 'header',
+            'hover:bg-muted/30': line.type === 'unchanged',
+          })}
         >
           {showLineNumbers && (
             <>
@@ -159,15 +172,11 @@ const EnhancedDiffViewer = React.forwardRef<HTMLDivElement, EnhancedDiffViewerPr
         </div>
       );
     };
-    
+
     return (
       <div
         ref={ref}
-        className={cn(
-          'relative',
-          isFullscreen && 'fixed inset-0 z-50 bg-background',
-          className
-        )}
+        className={cn('relative', isFullscreen && 'fixed inset-0 z-50 bg-background', className)}
       >
         {/* Toolbar */}
         <div className="flex items-center justify-between p-2 border-b bg-muted/50">
@@ -200,7 +209,7 @@ const EnhancedDiffViewer = React.forwardRef<HTMLDivElement, EnhancedDiffViewerPr
               Inline
             </Button>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -218,20 +227,12 @@ const EnhancedDiffViewer = React.forwardRef<HTMLDivElement, EnhancedDiffViewerPr
             >
               <ChevronDown className="h-4 w-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-4 w-4" />
-              ) : (
-                <Maximize2 className="h-4 w-4" />
-              )}
+            <Button variant="ghost" size="sm" onClick={() => setIsFullscreen(!isFullscreen)}>
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </Button>
           </div>
         </div>
-        
+
         {/* Main content area */}
         <div className="flex">
           {/* Diff viewer */}

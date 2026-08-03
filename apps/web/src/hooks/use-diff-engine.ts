@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { diffLines } from 'diff';
 import type { DiffInsights } from '@diffit/ui';
+import { diffLines } from 'diff';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 export interface DiffOptions {
   algorithm?: 'myers' | 'patience' | 'histogram';
@@ -113,7 +113,12 @@ export function useDiffEngine() {
           deletions++;
         } else {
           const content = origLeftLines[oldLine - 1] ?? '';
-          changes.push({ type: 'unchanged', oldLineNumber: oldLine, newLineNumber: newLine, content });
+          changes.push({
+            type: 'unchanged',
+            oldLineNumber: oldLine,
+            newLineNumber: newLine,
+            content,
+          });
           oldLine++;
           newLine++;
         }
@@ -166,8 +171,12 @@ export function useDiffEngine() {
 
       const oldStart = hunkChanges[0].oldLineNumber ?? hunkChanges[0].newLineNumber ?? 1;
       const newStart = hunkChanges[0].newLineNumber ?? hunkChanges[0].oldLineNumber ?? 1;
-      const oldLines = hunkChanges.filter(c => c.type === 'unchanged' || c.type === 'removed').length;
-      const newLines = hunkChanges.filter(c => c.type === 'unchanged' || c.type === 'added').length;
+      const oldLines = hunkChanges.filter(
+        (c) => c.type === 'unchanged' || c.type === 'removed'
+      ).length;
+      const newLines = hunkChanges.filter(
+        (c) => c.type === 'unchanged' || c.type === 'added'
+      ).length;
 
       hunks.push({
         oldStart,
@@ -191,8 +200,8 @@ export function useDiffEngine() {
         modifications: 0,
         similarity: Math.max(0, Math.min(100, similarity)),
         hunks: hunks.length,
-        changeIntensity: hunks.map(h => {
-          const changed = h.changes.filter(c => c.type !== 'unchanged').length;
+        changeIntensity: hunks.map((h) => {
+          const changed = h.changes.filter((c) => c.type !== 'unchanged').length;
           return h.changes.length > 0 ? changed / h.changes.length : 0;
         }),
       },
@@ -202,39 +211,38 @@ export function useDiffEngine() {
   /**
    * Compute diff between two texts
    */
-  const computeDiff = useCallback(async (
-    left: string,
-    right: string,
-    options?: DiffOptions
-  ): Promise<DiffResult> => {
-    setIsLoading(true);
-    setError(null);
-    
-    try {
-      // For now, always use the JavaScript fallback
-      // Once WASM is built, this will try WASM first
-      const result = jsDiff(left, right, options);
-      setIsLoading(false);
-      return result;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Diff computation failed';
-      setError(errorMessage);
-      setIsLoading(false);
-      return {
-        hunks: [],
-        insights: {
-          totalChanges: 0,
-          additions: 0,
-          deletions: 0,
-          modifications: 0,
-          similarity: 0,
-          hunks: 0,
-          changeIntensity: [],
-        },
-        error: errorMessage,
-      };
-    }
-  }, [jsDiff]);
+  const computeDiff = useCallback(
+    async (left: string, right: string, options?: DiffOptions): Promise<DiffResult> => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        // For now, always use the JavaScript fallback
+        // Once WASM is built, this will try WASM first
+        const result = jsDiff(left, right, options);
+        setIsLoading(false);
+        return result;
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : 'Diff computation failed';
+        setError(errorMessage);
+        setIsLoading(false);
+        return {
+          hunks: [],
+          insights: {
+            totalChanges: 0,
+            additions: 0,
+            deletions: 0,
+            modifications: 0,
+            similarity: 0,
+            hunks: 0,
+            changeIntensity: [],
+          },
+          error: errorMessage,
+        };
+      }
+    },
+    [jsDiff]
+  );
 
   return {
     isReady,

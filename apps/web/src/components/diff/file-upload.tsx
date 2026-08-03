@@ -1,10 +1,11 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { Upload, FileText, Check, X, Loader2 } from "lucide-react";
-import { Button, useToast } from "@diffit/ui";
-import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
+import { Button, useToast } from '@diffit/ui';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Upload, Check, X, Loader2 } from 'lucide-react';
+import { useCallback, useState } from 'react';
+
+import { cn } from '@/lib/utils';
 
 interface FileUploadProps {
   onUpload: (content: string, file?: File) => void;
@@ -17,18 +18,18 @@ interface FileUploadProps {
 export function FileUpload({
   onUpload,
   accept = {
-    "text/*": [],
-    "application/json": [".json"],
-    "application/javascript": [".js"],
-    "application/typescript": [".ts", ".tsx"],
-    "application/x-python": [".py"],
-    "application/x-java": [".java"],
-    "application/xml": [".xml"],
-    "application/x-yaml": [".yaml", ".yml"],
+    'text/*': [],
+    'application/json': ['.json'],
+    'application/javascript': ['.js'],
+    'application/typescript': ['.ts', '.tsx'],
+    'application/x-python': ['.py'],
+    'application/x-java': ['.java'],
+    'application/xml': ['.xml'],
+    'application/x-yaml': ['.yaml', '.yml'],
   },
   maxSize = 10 * 1024 * 1024, // 10MB
   className,
-  label = "Upload File",
+  label = 'Upload File',
 }: FileUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -55,23 +56,23 @@ export function FileUpload({
 
         setUploadedFile(file);
         onUpload(content, file);
-        
+
         toast({
-          title: "File uploaded",
+          title: 'File uploaded',
           description: `${file.name} has been loaded`,
         });
-        
+
         // Reset after a delay
         setTimeout(() => {
           setUploadedFile(null);
         }, 3000);
       } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : "Failed to read file";
+        const errorMsg = err instanceof Error ? err.message : 'Failed to read file';
         setError(errorMsg);
         toast({
-          title: "Upload failed",
+          title: 'Upload failed',
           description: errorMsg,
-          variant: "destructive",
+          variant: 'destructive',
         });
       } finally {
         setIsLoading(false);
@@ -81,12 +82,12 @@ export function FileUpload({
   );
 
   const handleClick = () => {
-    const input = document.createElement("input");
-    input.type = "file";
+    const input = document.createElement('input');
+    input.type = 'file';
     input.accept = Object.entries(accept)
       .map(([type, exts]) => [type, ...exts])
       .flat()
-      .join(",");
+      .join(',');
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) handleFile(file);
@@ -107,7 +108,7 @@ export function FileUpload({
     e.preventDefault();
   };
 
-  if (label !== "Upload File") {
+  if (label !== 'Upload File') {
     // Compact mode for toolbar
     return (
       <Button
@@ -115,7 +116,7 @@ export function FileUpload({
         size="icon"
         onClick={handleClick}
         disabled={isLoading}
-        className={cn("h-8 w-8", className)}
+        className={cn('h-8 w-8', className)}
         title={label}
       >
         {isLoading ? (
@@ -135,8 +136,8 @@ export function FileUpload({
       onDragOver={handleDragOver}
       onClick={handleClick}
       className={cn(
-        "relative flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 p-8 text-center transition-all hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/20",
-        isLoading && "pointer-events-none opacity-50",
+        'relative flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 p-8 text-center transition-all hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/20',
+        isLoading && 'pointer-events-none opacity-50',
         className
       )}
     >
@@ -164,9 +165,7 @@ export function FileUpload({
               <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
             <p className="text-sm font-medium">File uploaded!</p>
-            <p className="text-xs text-gray-600 dark:text-gray-400">
-              {uploadedFile.name}
-            </p>
+            <p className="text-xs text-gray-600 dark:text-gray-400">{uploadedFile.name}</p>
           </motion.div>
         ) : error ? (
           <motion.div
@@ -191,9 +190,7 @@ export function FileUpload({
             className="flex flex-col items-center"
           >
             <Upload className="mb-4 h-8 w-8 text-gray-400" />
-            <p className="mb-2 text-sm font-medium">
-              Drag & drop a file here
-            </p>
+            <p className="mb-2 text-sm font-medium">Drag & drop a file here</p>
             <p className="text-xs text-gray-600 dark:text-gray-400">or</p>
             <Button variant="outline" size="sm" className="mt-2">
               Browse Files
@@ -206,36 +203,4 @@ export function FileUpload({
       </AnimatePresence>
     </div>
   );
-}
-
-function getFileType(file: File): string {
-  const ext = file.name.split(".").pop()?.toLowerCase();
-  
-  const typeMap: Record<string, string> = {
-    js: "javascript",
-    jsx: "javascript",
-    ts: "typescript",
-    tsx: "typescript",
-    py: "python",
-    java: "java",
-    cpp: "cpp",
-    cc: "cpp",
-    cs: "csharp",
-    go: "go",
-    rs: "rust",
-    rb: "ruby",
-    php: "php",
-    swift: "swift",
-    kt: "kotlin",
-    sql: "sql",
-    html: "html",
-    css: "css",
-    json: "json",
-    yaml: "yaml",
-    yml: "yaml",
-    md: "markdown",
-    xml: "xml",
-  };
-
-  return typeMap[ext || ""] || "text";
 }
