@@ -1,18 +1,21 @@
 'use client';
 
 import { Command, Maximize2, Minimize2 } from 'lucide-react';
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 
 import { CommandPalette } from '@/components/command-palette';
 import { DiffPane } from '@/components/diff/diff-pane';
 import { DiffToolbar } from '@/components/diff/diff-toolbar';
 import { DiffViewer } from '@/components/diff/diff-viewer-wrapper';
 import { ExportDialog } from '@/components/diff/export-dialog';
+import { HistoryPanel } from '@/components/diff/history-panel';
 import { ShareDialog } from '@/components/diff/share-dialog';
 import { SharedDiffLoader, type SharedDiffPayload } from '@/components/diff/shared-diff-loader';
 import { SimpleHeader } from '@/components/layout/simple-header';
 import { Button } from '@/components/ui/button';
+import { DEFAULT_OPTIONS, type DiffOptions } from '@/components/ui/diff-filters';
 import { useHotkeys } from '@/hooks/use-hotkeys';
+import { computeDiff } from '@/lib/diff-engine';
 import { cn } from '@/lib/utils';
 import { type DiffMode, useDiffStore } from '@/stores/diff-store';
 
@@ -33,6 +36,7 @@ export default function DiffContent() {
     clear,
   } = useDiffStore();
 
+  const [options, setOptions] = useState<DiffOptions>(DEFAULT_OPTIONS);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
@@ -55,6 +59,24 @@ export default function DiffContent() {
     ['mod+shift+s', () => setShowShareDialog(true)],
     ['mod+shift+backspace', () => clear()],
   ]);
+
+  const handleOptionsChange = useCallback(
+    (updates: Partial<DiffOptions>) => setOptions((prev) => ({ ...prev, ...updates })),
+    []
+  );
+  const handleReset = useCallback(() => setOptions(DEFAULT_OPTIONS), []);
+
+  // Computed once, here, so the viewer and the export dialog cannot disagree
+  // about what the diff is.
+  const result = useMemo(
+    () =>
+      computeDiff(leftContent, rightContent, {
+        ignoreWhitespace: options.ignoreWhitespace,
+        ignoreCase: options.ignoreCase,
+        contextLines: options.contextLines,
+      }),
+    [leftContent, rightContent, options.ignoreWhitespace, options.ignoreCase, options.contextLines]
+  );
 
   const hasContent = Boolean(leftContent || rightContent);
 
@@ -118,14 +140,21 @@ export default function DiffContent() {
               onShare={() => setShowShareDialog(true)}
             />
             <div className="p-4">
-              <DiffViewer />
+              <DiffViewer
+                result={result}
+                options={options}
+                onOptionsChange={handleOptionsChange}
+                onReset={handleReset}
+              />
             </div>
           </div>
         )}
+
+        {!isFullscreen && <HistoryPanel />}
       </div>
 
       <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
-      <ExportDialog open={showExportDialog} onOpenChange={setShowExportDialog} />
+      <ExportDialog open={showExportDialog} onOpenChange={setShowExportDialog} result={result} />
       <ShareDialog open={showShareDialog} onOpenChange={setShowShareDialog} />
     </div>
   );

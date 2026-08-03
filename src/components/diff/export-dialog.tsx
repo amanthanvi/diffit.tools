@@ -4,7 +4,6 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -16,262 +15,118 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { useDiffStore } from '@/stores/diff-store';
-interface ExportDialogProps {
+import type { DiffResult } from '@/lib/diff-engine';
+import { toStandaloneHtml, toUnifiedPatch } from '@/lib/diff-export';
+
+export interface ExportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  result: DiffResult;
 }
 
-// Kept outside the component so the React compiler does not see an impure
-// call in the render path.
-function exportStamp() {
-  return Date.now();
+type Format = 'patch' | 'html' | 'pdf';
+
+const FORMATS: { value: Format; label: string; hint: string }[] = [
+  { value: 'patch', label: 'Unified patch (.patch)', hint: 'Applies with git apply' },
+  { value: 'html', label: 'HTML', hint: 'Standalone file of the rendered diff' },
+  { value: 'pdf', label: 'PDF', hint: 'Opens your browser print dialog' },
+];
+
+function download(content: string, filename: string, mimeType: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
-export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
-  const [format, setFormat] = useState('pdf');
-  const [includeLineNumbers, setIncludeLineNumbers] = useState(true);
-  const [includeTimestamp, setIncludeTimestamp] = useState(true);
-  const [isExporting, setIsExporting] = useState(false);
+/**
+ * Export the computed diff.
+ *
+ * Every format here serialises the *diff*. The previous version offered four
+ * formats that all dumped the two raw inputs instead, and every menu item
+ * called the same argument-less handler, so the choice had no effect. Markdown
+ * and JSON are gone: neither had a consumer, and the Markdown writer did not
+ * escape fences, so exporting content containing ``` produced broken output.
+ */
+export function ExportDialog({ open, onOpenChange, result }: ExportDialogProps) {
+  const [format, setFormat] = useState<Format>('patch');
   const { toast } = useToast();
-  const { leftContent, rightContent } = useDiffStore();
 
-  const handleExport = async () => {
-    setIsExporting(true);
+  const handleExport = () => {
+    const stamp = new Date();
+    const slug = stamp.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
     try {
-      // Generate export content directly without API call since no auth required
-      let content: string;
-      let filename: string;
-      let mimeType: string;
-
-      const stamp = exportStamp();
-
-      switch (format) {
-        case 'html':
-          content = generateHTMLExport();
-          filename = `diff-export-${stamp}.html`;
-          mimeType = 'text/html';
-          break;
-        case 'markdown':
-          content = generateMarkdownExport();
-          filename = `diff-export-${stamp}.md`;
-          mimeType = 'text/markdown';
-          break;
-        case 'json':
-          content = JSON.stringify(
-            {
-              leftContent,
-              rightContent,
-              timestamp: includeTimestamp ? new Date(stamp).toISOString() : undefined,
-              includeLineNumbers,
-            },
-            null,
-            2
-          );
-          filename = `diff-export-${stamp}.json`;
-          mimeType = 'application/json';
-          break;
-        case 'pdf':
-          // Open print-friendly page for PDF export
-          onOpenChange(false);
-          // Let the dialog close before the print dialog steals focus.
-          setTimeout(() => window.print(), 100);
-          return;
-        default:
-          throw new Error('Unsupported format');
+      if (format === 'pdf') {
+        onOpenChange(false);
+        // Let the dialog close before the print dialog takes focus.
+        setTimeout(() => window.print(), 100);
+        return;
       }
 
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
+      if (format === 'patch') {
+        const patch = toUnifiedPatch(result);
+        if (!patch) {
+          toast({ title: 'Nothing to export', description: 'The two sides are identical.' });
+          return;
+        }
+        download(patch, `diff-${slug}.patch`, 'text/x-patch');
+      } else {
+        download(
+          toStandaloneHtml(result, { timestamp: stamp.toISOString() }),
+          `diff-${slug}.html`,
+          'text/html'
+        );
+      }
 
-      toast({
-        title: 'Export successful',
-        description: `Your diff has been exported as ${format.toUpperCase()}`,
-      });
+      toast({ title: 'Exported', description: `Saved as ${format.toUpperCase()}` });
       onOpenChange(false);
-    } catch {
+    } catch (error) {
       toast({
         title: 'Export failed',
-        description: 'Failed to export diff. Please try again.',
+        description: error instanceof Error ? error.message : 'Unknown error',
         variant: 'destructive',
       });
-    } finally {
-      setIsExporting(false);
     }
-  };
-
-  const escapeHtml = (text: string): string => {
-    return text.replace(
-      /[&<>"']/g,
-      (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[m] || m
-    );
-  };
-
-  const generateHTMLExport = () => {
-    const timestamp = new Date().toISOString();
-    return `<!DOCTYPE html>
-<html>
-<head>
-  <title>Diff Export</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      margin: 40px;
-      line-height: 1.6;
-    }
-    .header { border-bottom: 2px solid #e5e5e5; padding-bottom: 20px; margin-bottom: 30px; }
-    .diff-container { display: flex; gap: 20px; }
-    .diff-side { flex: 1; }
-    .diff-side h3 { color: #374151; margin-bottom: 10px; }
-    pre {
-      background: #f8f9fa;
-      padding: 15px;
-      border-radius: 6px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      ${includeLineNumbers ? 'counter-reset: line-number;' : ''}
-    }
-    ${
-      includeLineNumbers
-        ? `
-    .line-numbers pre {
-      counter-increment: line-number;
-    }
-    .line-numbers pre::before {
-      content: counter(line-number);
-      display: inline-block;
-      width: 30px;
-      text-align: right;
-      margin-right: 15px;
-      color: #6b7280;
-      border-right: 1px solid #e5e5e5;
-      padding-right: 10px;
-    }`
-        : ''
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>Diff Export</h1>
-    ${includeTimestamp ? `<p>Generated: ${timestamp}</p>` : ''}
-  </div>
-  <div class="diff-container">
-    <div class="diff-side">
-      <h3>Original</h3>
-      <div class="${includeLineNumbers ? 'line-numbers' : ''}">
-        <pre>${escapeHtml(leftContent || '(empty)')}</pre>
-      </div>
-    </div>
-    <div class="diff-side">
-      <h3>Modified</h3>
-      <div class="${includeLineNumbers ? 'line-numbers' : ''}">
-        <pre>${escapeHtml(rightContent || '(empty)')}</pre>
-      </div>
-    </div>
-  </div>
-</body>
-</html>`;
-  };
-
-  const generateMarkdownExport = () => {
-    const timestamp = new Date().toISOString();
-    return `# Diff Export
-
-${includeTimestamp ? `**Generated:** ${timestamp}\n` : ''}
-
-## Original
-
-\`\`\`
-${leftContent || '(empty)'}
-\`\`\`
-
-## Modified
-
-\`\`\`
-${rightContent || '(empty)'}
-\`\`\`
-`;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Export Diff</DialogTitle>
-          <DialogDescription>Choose your export format and options</DialogDescription>
+          <DialogTitle>Export diff</DialogTitle>
+          <DialogDescription>
+            {result.insights.totalChanges} change
+            {result.insights.totalChanges === 1 ? '' : 's'} across {result.insights.hunks} block
+            {result.insights.hunks === 1 ? '' : 's'}.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          <div className="space-y-3">
-            <Label>Export Format</Label>
-            <RadioGroup value={format} onValueChange={setFormat}>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="pdf" id="pdf" />
-                <Label htmlFor="pdf" className="cursor-pointer">
-                  PDF Document
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="html" id="html" />
-                <Label htmlFor="html" className="cursor-pointer">
-                  HTML File
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="markdown" id="markdown" />
-                <Label htmlFor="markdown" className="cursor-pointer">
-                  Markdown
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="json" id="json" />
-                <Label htmlFor="json" className="cursor-pointer">
-                  JSON Data
-                </Label>
-              </div>
-            </RadioGroup>
-          </div>
-
-          <div className="space-y-3">
-            <Label>Options</Label>
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="line-numbers"
-                  checked={includeLineNumbers}
-                  onCheckedChange={(checked) => setIncludeLineNumbers(checked as boolean)}
-                />
-                <Label htmlFor="line-numbers" className="cursor-pointer">
-                  Include line numbers
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="timestamp"
-                  checked={includeTimestamp}
-                  onCheckedChange={(checked) => setIncludeTimestamp(checked as boolean)}
-                />
-                <Label htmlFor="timestamp" className="cursor-pointer">
-                  Include timestamp
-                </Label>
-              </div>
+        <RadioGroup
+          value={format}
+          onValueChange={(v) => setFormat(v as Format)}
+          className="gap-3 py-2"
+        >
+          {FORMATS.map((option) => (
+            <div key={option.value} className="flex items-start gap-3">
+              <RadioGroupItem value={option.value} id={option.value} className="mt-1" />
+              <Label htmlFor={option.value} className="cursor-pointer font-normal">
+                <span className="block font-medium">{option.label}</span>
+                <span className="block text-xs text-muted-foreground">{option.hint}</span>
+              </Label>
             </div>
-          </div>
-        </div>
+          ))}
+        </RadioGroup>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleExport} disabled={isExporting}>
-            <Download className="mr-2 h-4 w-4" />
-            {isExporting ? 'Exporting...' : 'Export'}
+          <Button onClick={handleExport} className="gap-2">
+            <Download className="h-4 w-4" />
+            Export
           </Button>
         </DialogFooter>
       </DialogContent>

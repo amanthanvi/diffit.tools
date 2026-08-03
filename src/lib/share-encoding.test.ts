@@ -39,3 +39,46 @@ describe('share encoding', () => {
     expect(() => decodeSharePayload('!!!not-base64!!!')).toThrow();
   });
 });
+
+describe('compression', () => {
+  it('compresses repetitive source far below the raw JSON size', () => {
+    const left = Array.from({ length: 400 }, (_, i) => `const value${i} = ${i};`).join('\n');
+    const payload = { left, right: left.replace('value7 =', 'value7 = /* changed */') };
+
+    const raw = JSON.stringify(payload).length;
+    const encoded = encodeSharePayload(payload).length;
+
+    expect(encoded).toBeLessThan(raw / 3);
+    expect(decodeSharePayload(encodeSharePayload(payload))).toEqual(payload);
+  });
+
+  it('keeps compressed output URL-safe', () => {
+    for (let i = 0; i < 50; i += 1) {
+      const encoded = encodeSharePayload({ left: `x${i} ?&=#/+ é☕`, right: `y${i}` });
+      expect(encodeURIComponent(encoded)).toBe(encoded);
+    }
+  });
+});
+
+describe('query-string safety', () => {
+  // URLSearchParams decodes '+' as a space. lz-string's URI-safe alphabet
+  // contains '+', so encoding it away is what keeps round-tripping honest.
+  it('survives a real URLSearchParams round trip', () => {
+    const payload = {
+      left: Array.from({ length: 60 }, (_, i) => `line ${i} with some text`).join('\n'),
+      right: Array.from({ length: 60 }, (_, i) => `line ${i} with other text`).join('\n'),
+    };
+    const url = new URL(`https://diffit.tools/diff?data=${encodeSharePayload(payload)}`);
+    const readBack = new URLSearchParams(url.search).get('data');
+
+    expect(readBack).not.toBeNull();
+    expect(decodeSharePayload(readBack as string)).toEqual(payload);
+  });
+
+  it('never emits a plus sign', () => {
+    for (let i = 0; i < 200; i += 1) {
+      const encoded = encodeSharePayload({ left: `payload ${i} ${'z'.repeat(i)}`, right: `${i}` });
+      expect(encoded).not.toContain('+');
+    }
+  });
+});

@@ -3,8 +3,6 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 export interface RecentDiff {
   id: string;
-  title?: string;
-  description?: string;
   leftContent: string;
   rightContent: string;
   leftLines: number;
@@ -13,11 +11,18 @@ export interface RecentDiff {
   createdAt: string;
 }
 
+type RecentDiffInput = Omit<RecentDiff, 'id' | 'createdAt'>;
+
 interface RecentDiffsState {
   recentDiffs: RecentDiff[];
-  addDiff: (diff: Omit<RecentDiff, 'id' | 'createdAt'>) => string;
+  /**
+   * Insert a comparison, or replace `id` if it is still present. Editing a
+   * comparison rewrites its entry rather than appending a new one — saves are
+   * driven by a typing debounce, so appending would turn one paragraph into
+   * fifty near-identical rows.
+   */
+  upsertDiff: (id: string | undefined, diff: RecentDiffInput) => string;
   removeDiff: (id: string) => void;
-  updateDiff: (id: string, updates: Partial<RecentDiff>) => void;
   getDiff: (id: string) => RecentDiff | undefined;
   clearAll: () => void;
 }
@@ -29,24 +34,24 @@ export const useRecentDiffsStore = create<RecentDiffsState>()(
     (set, get) => ({
       recentDiffs: [],
 
-      addDiff: (diff) => {
-        const id = `diff_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const newDiff: RecentDiff = {
+      upsertDiff: (id, diff) => {
+        const existing = id ? get().recentDiffs.find((d) => d.id === id) : undefined;
+        const entry: RecentDiff = {
           ...diff,
-          id,
+          id: existing?.id ?? `diff_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
           createdAt: new Date().toISOString(),
         };
 
-        set((state) => {
-          const updatedDiffs = [newDiff, ...state.recentDiffs];
-          // Keep only the most recent diffs
-          if (updatedDiffs.length > MAX_RECENT_DIFFS) {
-            updatedDiffs.pop();
-          }
-          return { recentDiffs: updatedDiffs };
-        });
+        set((state) => ({
+          // Always front, whether new or edited — the list is ordered by when
+          // the comparison was last touched.
+          recentDiffs: [entry, ...state.recentDiffs.filter((d) => d.id !== entry.id)].slice(
+            0,
+            MAX_RECENT_DIFFS
+          ),
+        }));
 
-        return id;
+        return entry.id;
       },
 
       removeDiff: (id) => {
@@ -55,21 +60,9 @@ export const useRecentDiffsStore = create<RecentDiffsState>()(
         }));
       },
 
-      updateDiff: (id, updates) => {
-        set((state) => ({
-          recentDiffs: state.recentDiffs.map((diff) =>
-            diff.id === id ? { ...diff, ...updates } : diff
-          ),
-        }));
-      },
+      getDiff: (id) => get().recentDiffs.find((diff) => diff.id === id),
 
-      getDiff: (id) => {
-        return get().recentDiffs.find((diff) => diff.id === id);
-      },
-
-      clearAll: () => {
-        set({ recentDiffs: [] });
-      },
+      clearAll: () => set({ recentDiffs: [] }),
     }),
     {
       name: 'recent-diffs-storage',

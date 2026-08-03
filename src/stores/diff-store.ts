@@ -80,6 +80,10 @@ export const useDiffStore = create<DiffState & DiffActions>()(
             canUndo: history.length > 1,
             canRedo: false,
           });
+
+          // Recents ride the same pause. Deleting the Compare button removed
+          // saveDiff's only caller, so nothing was writing history at all.
+          get().saveDiff();
         }, HISTORY_DEBOUNCE_MS);
       };
 
@@ -155,32 +159,22 @@ export const useDiffStore = create<DiffState & DiffActions>()(
         },
 
         /**
-         * Append the current comparison to the recent list, unless it is empty
-         * or identical to the newest entry — pressing Compare twice used to
-         * append a duplicate every time.
+         * Record the current comparison in the recent list, rewriting this
+         * session's entry rather than adding another one. Empty comparisons are
+         * not recorded.
          */
         saveDiff: () => {
           const state = get();
           if (!state.leftContent && !state.rightContent) return undefined;
 
-          const recents = useRecentDiffsStore.getState();
-          const newest = recents.recentDiffs[0];
-          if (
-            newest &&
-            newest.leftContent === state.leftContent &&
-            newest.rightContent === state.rightContent
-          ) {
-            return newest.id;
-          }
-
-          const id = recents.addDiff({
+          const id = useRecentDiffsStore.getState().upsertDiff(state.currentDiffId, {
             leftContent: state.leftContent,
             rightContent: state.rightContent,
             leftLines: state.leftContent.split('\n').length,
             rightLines: state.rightContent.split('\n').length,
             syntax: state.syntax,
           });
-          set({ currentDiffId: id });
+          if (id !== state.currentDiffId) set({ currentDiffId: id });
           return id;
         },
 
@@ -210,6 +204,9 @@ export const useDiffStore = create<DiffState & DiffActions>()(
         rightContent: state.rightContent,
         syntax: state.syntax,
         diffMode: state.diffMode,
+        // Persisted so a reload keeps editing the same recents entry instead of
+        // forking a duplicate on the next keystroke.
+        currentDiffId: state.currentDiffId,
       }),
       /**
        * Undo history is not persisted, so after a reload it would still hold

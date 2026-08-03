@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeDiff, toUnifiedPatch } from './diff-engine';
+import { computeDiff } from './diff-engine';
 
 const lines = (...xs: string[]) => xs.join('\n');
 
@@ -137,25 +137,6 @@ describe('ignoreCase / ignoreWhitespace', () => {
   it('treats indentation-only differences as unchanged when ignoring whitespace', () => {
     const r = computeDiff('  a', '\ta', { ignoreWhitespace: true });
     expect(r.insights.totalChanges).toBe(0);
-  });
-});
-
-describe('toUnifiedPatch', () => {
-  it('emits headers and prefixed lines', () => {
-    const r = computeDiff(lines('a', 'b', 'c'), lines('a', 'x', 'c'));
-    const patch = toUnifiedPatch(r);
-
-    expect(patch).toContain('--- a/original');
-    expect(patch).toContain('+++ b/modified');
-    expect(patch).toMatch(/@@ -\d+,\d+ \+\d+,\d+ @@/);
-    expect(patch).toContain('-b');
-    expect(patch).toContain('+x');
-    expect(patch).toContain(' a');
-    expect(patch.endsWith('\n')).toBe(true);
-  });
-
-  it('returns an empty patch when nothing changed', () => {
-    expect(toUnifiedPatch(computeDiff('a\nb', 'a\nb'))).toBe('');
   });
 });
 

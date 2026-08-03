@@ -1,151 +1,114 @@
 'use client';
 
-import { Copy, Mail, MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Copy, Link2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { encodeSharePayload } from '@/lib/share-encoding';
+import { MAX_SHARE_PAYLOAD, encodeSharePayload } from '@/lib/share-encoding';
 import { useDiffStore } from '@/stores/diff-store';
-interface ShareDialogProps {
+
+export interface ShareDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+/**
+ * Share a comparison as a link.
+ *
+ * There is no backend, so the whole comparison is compressed into the URL.
+ * Past a ceiling that is refused outright — the previous version warned about
+ * long links and then produced one anyway, handing out something that would
+ * silently fail when pasted.
+ *
+ * The "Share to Slack" and "Share via Email" buttons that used to sit here had
+ * no click handlers at all and are gone.
+ */
 export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
-  const [shareUrl, setShareUrl] = useState('');
-  const [emails, setEmails] = useState('');
-  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
   const { leftContent, rightContent, syntax, diffMode } = useDiffStore();
 
-  const generateShareLink = async () => {
-    // Encode diff data in URL params for sharing (since no auth required)
-    const diffData = {
-      left: leftContent,
-      right: rightContent,
-      syntax,
-      mode: diffMode,
-    };
+  const { toast } = useToast();
 
-    const encodedData = encodeSharePayload(diffData);
-    const url = `${window.location.origin}/diff?data=${encodedData}`;
+  // Only while open: this dialog stays mounted, and compressing both documents
+  // on every keystroke is not free.
+  const payload = useMemo(
+    () =>
+      open
+        ? encodeSharePayload({ left: leftContent, right: rightContent, syntax, mode: diffMode })
+        : '',
+    [open, leftContent, rightContent, syntax, diffMode]
+  );
 
-    // Check if URL is too long (> 2000 chars), warn user
-    if (url.length > 2000) {
-      toast({
-        title: 'Large diff warning',
-        description: 'This diff is large. Consider using the export feature for better sharing.',
-        variant: 'default',
-      });
-    }
+  const tooLarge = payload.length > MAX_SHARE_PAYLOAD;
+  const url =
+    tooLarge || !payload
+      ? ''
+      : `${typeof window !== 'undefined' ? window.location.origin : ''}/diff?data=${payload}`;
 
-    setShareUrl(url);
-    return url;
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setCopied(false);
+    onOpenChange(next);
   };
 
-  const copyToClipboard = async () => {
-    const url = shareUrl || (await generateShareLink());
+  const copy = async () => {
+    if (!url) return;
     await navigator.clipboard.writeText(url);
-    toast({
-      title: 'Link copied',
-      description: 'Share link has been copied to clipboard',
-    });
-  };
-
-  const sendEmail = async () => {
-    const url = shareUrl || (await generateShareLink());
-    const subject = 'Diff Comparison - diffit.tools';
-    const body = `I'd like to share this diff comparison with you:\n\n${url}\n\nView it online at diffit.tools`;
-
-    if (emails.trim()) {
-      // Create mailto link
-      const mailtoUrl = `mailto:${emails}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      window.open(mailtoUrl);
-
-      toast({
-        title: 'Email client opened',
-        description: 'Your email client should open with the diff link',
-      });
-    } else {
-      toast({
-        title: 'Email required',
-        description: 'Please enter at least one email address',
-        variant: 'destructive',
-      });
-    }
-    onOpenChange(false);
+    setCopied(true);
+    toast({ title: 'Link copied' });
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>Share Diff</DialogTitle>
-          <DialogDescription>Share this diff with others via link or email</DialogDescription>
+          <DialogTitle>Share this comparison</DialogTitle>
+          <DialogDescription>
+            The whole comparison is encoded in the link itself — nothing is uploaded.
+          </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="link" className="mt-4">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="link">Share Link</TabsTrigger>
-            <TabsTrigger value="email">Email Invite</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="link" className="space-y-4">
-            <div className="space-y-2">
-              <Label>Share URL</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={shareUrl}
-                  placeholder="Click to generate share link"
-                  readOnly
-                  onClick={generateShareLink}
-                />
-                <Button size="icon" onClick={copyToClipboard}>
-                  <Copy className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" className="flex-1">
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Share to Slack
-              </Button>
-              <Button variant="outline" className="flex-1">
-                <Mail className="mr-2 h-4 w-4" />
-                Share via Email
+        {tooLarge ? (
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <p className="font-medium">This comparison is too large to share as a link.</p>
+            <p className="mt-1 text-muted-foreground">
+              Compressed it is {Math.round(payload.length / 1000)}kB, past the{' '}
+              {Math.round(MAX_SHARE_PAYLOAD / 1000)}kB ceiling where links start being truncated by
+              chat clients and issue trackers. Export it instead.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2 py-2">
+            <Label htmlFor="share-url">Link</Label>
+            <div className="flex gap-2">
+              <Input id="share-url" value={url} readOnly onFocus={(e) => e.target.select()} />
+              <Button size="icon" onClick={copy} aria-label="Copy link">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
-          </TabsContent>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Link2 className="h-3 w-3" />
+              {payload.length.toLocaleString()} characters
+            </p>
+          </div>
+        )}
 
-          <TabsContent value="email" className="space-y-4">
-            <div className="space-y-2">
-              <Label>Email Addresses</Label>
-              <Input
-                placeholder="Enter email addresses separated by commas"
-                value={emails}
-                onChange={(e) => setEmails(e.target.value)}
-              />
-              <p className="text-sm text-muted-foreground">
-                Recipients will receive an email with a link to view this diff
-              </p>
-            </div>
-
-            <Button onClick={sendEmail} className="w-full">
-              Send Invitations
-            </Button>
-          </TabsContent>
-        </Tabs>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            Close
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

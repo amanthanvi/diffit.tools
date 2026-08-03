@@ -51,6 +51,13 @@ export interface DiffResult {
   changes: DiffChange[];
   hunks: DiffHunk[];
   insights: DiffInsights;
+  /**
+   * Whether each side's final line lacked a trailing newline. Only the patch
+   * writer needs this, but it cannot be recovered from `changes` — and without
+   * it every exported patch claims a trailing newline the pasted text does not
+   * have, which `git apply` rejects as a context mismatch.
+   */
+  eof: { oldNoNewline: boolean; newNoNewline: boolean };
 }
 
 export interface DiffOptions {
@@ -188,6 +195,10 @@ export function computeDiff(left: string, right: string, options: DiffOptions = 
   return {
     changes,
     hunks,
+    eof: {
+      oldNoNewline: left.length > 0 && !left.endsWith('\n'),
+      newNoNewline: right.length > 0 && !right.endsWith('\n'),
+    },
     insights: {
       totalChanges: additions + deletions,
       additions,
@@ -260,24 +271,4 @@ function buildHunks(changes: DiffChange[], context: number): DiffHunk[] {
   }
 
   return hunks;
-}
-
-/** Serialise a diff as a unified patch that `git apply` accepts. */
-export function toUnifiedPatch(
-  result: DiffResult,
-  { oldPath = 'a/original', newPath = 'b/modified' } = {}
-): string {
-  if (result.hunks.length === 0) return '';
-
-  const out = [`--- ${oldPath}`, `+++ ${newPath}`];
-
-  for (const hunk of result.hunks) {
-    out.push(hunk.header);
-    for (const change of hunk.changes) {
-      const prefix = change.type === 'added' ? '+' : change.type === 'removed' ? '-' : ' ';
-      out.push(prefix + change.content);
-    }
-  }
-
-  return out.join('\n') + '\n';
 }
