@@ -1,14 +1,15 @@
 'use client';
 
-import { diffLines } from 'diff';
 import { Play, Pause, RotateCcw, Code2, FileText, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect, useMemo } from 'react';
 
+import { DiffView } from '@/components/diff/diff-view';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DiffViewer } from '@/components/ui/diff-viewer';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { computeDiff } from '@/lib/diff-engine';
+
 const demoExamples = {
   code: {
     title: 'Code Refactoring',
@@ -58,44 +59,15 @@ additional features.`,
   },
 };
 
-interface DemoLine {
-  type: 'added' | 'removed' | 'unchanged';
-  content: string;
-  lineNumber: { old?: number; new?: number };
-}
-
 export function DiffDemo() {
   const [activeExample, setActiveExample] = useState<keyof typeof demoExamples>('code');
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
-  // Derived from the active example, so it is computed rather than stored in
-  // state. This also uses the real Myers diff the product uses — the previous
-  // implementation was a positional line-by-line walk, which reports every
-  // line after an insertion as changed.
-  const lines = useMemo<DemoLine[]>(() => {
+  // Derived from the active example, and computed with the same engine the
+  // product uses so the demo shows real output.
+  const result = useMemo(() => {
     const example = demoExamples[activeExample];
-    const out: DemoLine[] = [];
-    let oldLine = 1;
-    let newLine = 1;
-
-    for (const part of diffLines(String(example.left || ''), String(example.right || ''))) {
-      const partLines = part.value.replace(/\n$/, '').split('\n');
-      for (const content of partLines) {
-        if (part.added) {
-          out.push({ type: 'added', content, lineNumber: { new: newLine++ } });
-        } else if (part.removed) {
-          out.push({ type: 'removed', content, lineNumber: { old: oldLine++ } });
-        } else {
-          out.push({
-            type: 'unchanged',
-            content,
-            lineNumber: { old: oldLine++, new: newLine++ },
-          });
-        }
-      }
-    }
-
-    return out;
+    return computeDiff(String(example.left || ''), String(example.right || ''));
   }, [activeExample]);
 
   // Auto-cycle through examples
@@ -145,7 +117,10 @@ export function DiffDemo() {
             </div>
           </div>
 
-          <Tabs value={activeExample} onValueChange={(v) => setActiveExample(v as any)}>
+          <Tabs
+            value={activeExample}
+            onValueChange={(v) => setActiveExample(v as keyof typeof demoExamples)}
+          >
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="code" className="gap-2">
                 <Code2 className="h-4 w-4" />
@@ -215,14 +190,7 @@ export function DiffDemo() {
                 DIFF OUTPUT
               </div>
               <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <DiffViewer
-                  lines={lines}
-                  mode="unified"
-                  showLineNumbers={true}
-                  highlightSyntax={activeExample === 'code'}
-                  language={activeExample === 'code' ? 'javascript' : 'text'}
-                  className="max-h-64"
-                />
+                <DiffView result={result} mode="unified" showLineNumbers height={256} />
               </div>
             </div>
           </motion.div>

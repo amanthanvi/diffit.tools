@@ -35,9 +35,9 @@ import { cn } from '@/lib/utils';
 import { useDiffStore } from '@/stores/diff-store';
 import { useRecentDiffsStore } from '@/stores/recent-diffs-store';
 
-type DiffMode = 'split' | 'unified' | 'inline';
+type DiffMode = 'split' | 'unified';
 
-const DIFF_MODES: readonly DiffMode[] = ['split', 'unified', 'inline'];
+const DIFF_MODES: readonly DiffMode[] = ['split', 'unified'];
 
 function isDiffMode(value: unknown): value is DiffMode {
   return DIFF_MODES.includes(value as DiffMode);

@@ -1,11 +1,8 @@
 'use client';
 
-import * as React from 'react';
-
+import type { DiffInsights } from '../../lib/diff-engine';
 import { cn } from '../../lib/utils';
-import type { DiffInsights } from '../../types/diff';
 
-import { Badge } from './badge';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
 
 export interface DiffInsightsProps {
@@ -13,161 +10,69 @@ export interface DiffInsightsProps {
   className?: string;
 }
 
-export const DiffInsightsPanel = React.forwardRef<HTMLDivElement, DiffInsightsProps>(
-  ({ insights, className }, ref) => {
-    const changeRate =
-      insights.totalChanges > 0
-        ? ((insights.modifications / insights.totalChanges) * 100).toFixed(1)
-        : '0';
+/**
+ * Summary of a comparison.
+ *
+ * Everything shown here is measured. An earlier version also displayed a
+ * "modifications" count and a "0.0% modifications" badge, both driven by a
+ * field the engine hardcoded to 0; a "Semantic Analysis" card fed by a field
+ * that was never populated; and a density chart whose tooltip claimed line
+ * ranges it did not have (the index was a hunk index, the value a ratio).
+ */
+export function DiffInsightsPanel({ insights, className }: DiffInsightsProps) {
+  const { similarity, totalChanges, additions, deletions, hunks } = insights;
 
-    const maxIntensity = Math.max(...(insights.changeIntensity || [0]));
+  return (
+    <div className={cn('grid gap-4 sm:grid-cols-3', className)}>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">Similarity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold tabular-nums">{similarity}%</div>
+          <div
+            role="progressbar"
+            aria-valuenow={similarity}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Similarity"
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary"
+          >
+            <div className="h-full bg-primary transition-all" style={{ width: `${similarity}%` }} />
+          </div>
+        </CardContent>
+      </Card>
 
-    return (
-      <div ref={ref} className={cn('grid gap-4 md:grid-cols-4', className)}>
-        {/* Similarity Score */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Similarity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{insights.similarity}%</div>
-            <div
-              role="progressbar"
-              aria-valuenow={insights.similarity}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Similarity"
-              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary"
-            >
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${insights.similarity}%` }}
-              />
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">Changes</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold tabular-nums">{totalChanges}</div>
+          <div className="mt-2 flex flex-col gap-1 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-green-600 dark:text-green-400">+ Added</span>
+              <span className="font-medium tabular-nums">{additions}</span>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Files are{' '}
-              {insights.similarity >= 80
-                ? 'very'
-                : insights.similarity >= 50
-                  ? 'moderately'
-                  : 'slightly'}{' '}
-              similar
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Change Summary */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Changes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{insights.totalChanges}</div>
-            <div className="flex flex-col gap-1 mt-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-green-600">+ Added</span>
-                <span className="font-medium">{insights.additions}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-red-600">- Removed</span>
-                <span className="font-medium">{insights.deletions}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-yellow-600">~ Modified</span>
-                <span className="font-medium">{insights.modifications}</span>
-              </div>
+            <div className="flex items-center justify-between">
+              <span className="text-red-600 dark:text-red-400">− Removed</span>
+              <span className="font-medium tabular-nums">{deletions}</span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </CardContent>
+      </Card>
 
-        {/* Hunks */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Diff Hunks</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{insights.hunks}</div>
-            <p className="text-xs text-muted-foreground mt-2">Contiguous change blocks</p>
-            <div className="mt-2">
-              <Badge variant="secondary" className="text-xs">
-                {changeRate}% modifications
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Change Intensity Heatmap */}
-        {insights.changeIntensity && insights.changeIntensity.length > 0 && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Change Density</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-end gap-0.5 h-12">
-                {insights.changeIntensity.slice(0, 20).map((intensity, i) => (
-                  <div
-                    key={i}
-                    className="flex-1 bg-blue-500 transition-all hover:opacity-80"
-                    style={{
-                      height: `${(intensity / maxIntensity) * 100}%`,
-                      opacity: 0.3 + (intensity / maxIntensity) * 0.7,
-                    }}
-                    title={`Line ${i * 10}-${(i + 1) * 10}: ${intensity} changes`}
-                  />
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">Change distribution across file</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Semantic Changes (if available) */}
-        {insights.semantic && (
-          <Card className="md:col-span-4">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Semantic Analysis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-3 gap-4">
-                {insights.semantic.functionsAdded.length > 0 && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Functions Added</p>
-                    <div className="flex flex-wrap gap-1">
-                      {insights.semantic.functionsAdded.map((fn, i) => (
-                        <Badge key={i} variant="outline" className="text-xs">
-                          {fn}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {insights.semantic.functionsRemoved.length > 0 && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Functions Removed</p>
-                    <div className="flex flex-wrap gap-1">
-                      {insights.semantic.functionsRemoved.map((fn, i) => (
-                        <Badge key={i} variant="outline" className="text-xs">
-                          {fn}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {insights.semantic.importsChanged > 0 && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Import Changes</p>
-                    <Badge variant="secondary" className="text-xs">
-                      {insights.semantic.importsChanged} imports modified
-                    </Badge>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    );
-  }
-);
-
-DiffInsightsPanel.displayName = 'DiffInsightsPanel';
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">Blocks</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold tabular-nums">{hunks}</div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Contiguous regions of change at the current context setting
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

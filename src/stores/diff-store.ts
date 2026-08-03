@@ -7,7 +7,7 @@ interface DiffState {
   leftContent: string;
   rightContent: string;
   syntax: string;
-  diffMode: 'unified' | 'split' | 'inline';
+  diffMode: 'unified' | 'split';
   history: Array<{ leftContent: string; rightContent: string }>;
   historyIndex: number;
   currentDiffId?: string;
@@ -19,7 +19,7 @@ interface DiffActions {
   setLeftContent: (content: string) => void;
   setRightContent: (content: string) => void;
   setSyntax: (syntax: string) => void;
-  setDiffMode: (mode: 'unified' | 'split' | 'inline') => void;
+  setDiffMode: (mode: 'unified' | 'split') => void;
   setTitle: (title: string) => void;
   setDescription: (description: string) => void;
   undo: () => void;
@@ -86,7 +86,7 @@ export const useDiffStore = create<DiffState & DiffActions>()(
 
       setSyntax: (syntax: string) => set({ syntax }),
 
-      setDiffMode: (diffMode: 'unified' | 'split' | 'inline') => {
+      setDiffMode: (diffMode: 'unified' | 'split') => {
         set({ diffMode });
       },
 

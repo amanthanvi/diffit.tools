@@ -8,7 +8,6 @@ import {
   Redo,
   Columns2,
   FileText,
-  Code2,
   Hash,
   Palette,
   ChevronLeft,
@@ -62,8 +61,8 @@ const syntaxOptions = [
 ];
 
 interface DiffToolbarProps {
-  diffMode?: 'split' | 'unified' | 'inline';
-  onDiffModeChange?: (mode: 'split' | 'unified' | 'inline') => void;
+  diffMode?: 'split' | 'unified';
+  onDiffModeChange?: (mode: 'split' | 'unified') => void;
   onExport?: () => void;
   onSettings?: () => void;
   onShare?: () => void;
@@ -140,7 +139,7 @@ export function DiffToolbar({
               value={diffMode}
               onValueChange={(value) => {
                 if (value) {
-                  setDiffMode(value as 'split' | 'unified' | 'inline');
+                  setDiffMode(value as 'split' | 'unified');
                 }
               }}
               className="bg-white dark:bg-gray-900 rounded-lg p-1 shadow-sm"
@@ -160,14 +159,6 @@ export function DiffToolbar({
               >
                 <FileText className="h-4 w-4 mr-1" />
                 Unified
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="inline"
-                aria-label="Inline view"
-                className="data-[state=on]:bg-blue-100 dark:data-[state=on]:bg-blue-900 data-[state=on]:text-blue-700 dark:data-[state=on]:text-blue-300"
-              >
-                <Code2 className="h-4 w-4 mr-1" />
-                Inline
               </ToggleGroupItem>
             </ToggleGroup>
 
