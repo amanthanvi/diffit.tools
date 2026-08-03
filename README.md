@@ -1,149 +1,114 @@
 # diffit.tools
 
-A high-performance, web-based diff comparison utility built with Next.js 14, WebAssembly, and modern web technologies. No account required - all data is stored locally in your browser.
+Compare two pieces of text and see exactly what changed.
+
+Everything runs in your browser. There is no backend, no database, and no
+account — the text you paste never leaves your machine.
+
+**Live at [diffit.tools](https://diffit.tools)**
 
 ## Features
 
-- **High-Performance Diff Engine** - WebAssembly-powered diff calculations handling millions of lines
-- **Multiple View Modes** - Unified, split, and inline diff views
-- **Syntax Highlighting** - Support for 20+ programming languages
-- **No Account Required** - All data stored locally in your browser
-- **Export Options** - Export to PDF, HTML, Markdown, or JSON
-- **Dark Mode** - System-aware theme switching
-- **Accessibility** - WCAG AA compliant with full keyboard navigation
+- **Live comparison** — the diff updates as you type; there is no compare step
+- **Word-level highlighting** — a one-character edit tints one character, not
+  the whole line
+- **Split and unified views** — split pairs each deletion with its replacement
+- **Syntax highlighting** — 20 languages via [Shiki](https://shiki.style),
+  loaded on demand
+- **Collapsed context** — unchanged regions collapse to `N unchanged lines` and
+  expand in place
+- **Handles large diffs** — rows are virtualized, so a 5,000-line comparison
+  keeps a constant number of DOM nodes
+- **Change navigation** — step through change blocks
+- **Export** — unified `.patch` that `git apply` accepts, standalone HTML, or
+  PDF
+- **Share** — the whole comparison is compressed into the link; nothing is
+  uploaded
+- **History** — recent comparisons are kept in this browser, and can be
+  restored, deleted individually, or cleared
+- **Dark mode** — follows the system theme
 
-## Architecture
+## Getting started
 
-This monorepo is organized using Turborepo and PNPM workspaces:
-
-### Apps
-
-- **`apps/web`** - Next.js 14 main application with App Router
-- **`apps/docs`** - Nextra-powered documentation site
-- **`apps/marketing`** - Astro-based landing page for optimal performance
-
-### Packages
-
-- **`packages/ui`** - Shared UI components (Radix UI + Tailwind CSS)
-- **`packages/diff-engine`** - WebAssembly-powered diff algorithms
-- **`packages/api`** - tRPC API routers and business logic
-- **`packages/db`** - Prisma ORM schema and database utilities
-- **`packages/types`** - Shared TypeScript type definitions
-- **`packages/config`** - Shared configuration files
-
-### Infrastructure
-
-- **`infrastructure/vercel`** - Vercel deployment configurations
-- **`infrastructure/monitoring`** - Monitoring and observability setup
-
-## Prerequisites
-
-- Node.js 18+ (use `.nvmrc`)
-- PNPM 8+
-- PostgreSQL 14+ (for production)
-- Rust toolchain (for WebAssembly)
-
-## Getting Started
-
-1. Clone the repository:
+Requires Node.js 22 (see `.nvmrc`) and pnpm 9.
 
 ```bash
 git clone https://github.com/amanthanvi/diffit.tools.git
 cd diffit.tools
-```
-
-2. Install dependencies:
-
-```bash
 pnpm install
+pnpm dev            # http://localhost:3000
 ```
 
-3. Set up environment variables:
-
-```bash
-cp .env.example .env.local
-# Edit .env.local with your values
-```
-
-4. Set up the database:
-
-```bash
-pnpm db:push
-pnpm db:seed # Optional: seed with sample data
-```
-
-5. Start the development servers:
-
-```bash
-pnpm dev
-```
-
-This will start:
-
-- Web app: http://localhost:3000
-- Documentation: http://localhost:3001
-- Marketing site: http://localhost:3002
+There are no environment variables to set. There is nothing to configure.
 
 ## Scripts
 
-### Development
+| Script              | What it does                                   |
+| ------------------- | ---------------------------------------------- |
+| `pnpm dev`          | Development server on port 3000                |
+| `pnpm build`        | Static export to `out/`                        |
+| `pnpm preview`      | Serve the built `out/` directory               |
+| `pnpm test`         | Vitest unit tests over the logic layer         |
+| `pnpm test:watch`   | The same, in watch mode                        |
+| `pnpm typecheck`    | `tsc --noEmit`                                 |
+| `pnpm lint`         | ESLint                                         |
+| `pnpm format`       | Prettier, writing in place                     |
+| `pnpm format:check` | Prettier, checking only — this is what CI runs |
 
-- `pnpm dev` - Start all apps in development mode
-- `pnpm build` - Build all apps and packages
-- `pnpm lint` - Lint all packages
-- `pnpm test` - Run all tests
-- `pnpm type-check` - Type check all packages
+## Layout
 
-### Database
+A single Next.js app. No monorepo, no workspaces, no packages.
 
-- `pnpm db:push` - Push schema changes to database
-- `pnpm db:studio` - Open Prisma Studio
-- `pnpm db:generate` - Generate Prisma client
-- `pnpm db:migrate` - Run migrations
-
-### Deployment
-
-- `pnpm deploy:preview` - Deploy preview to Vercel
-- `pnpm deploy:production` - Deploy to production
-
-## Development Workflow
-
-1. Create a feature branch:
-
-```bash
-git checkout -b feature/my-feature
+```
+src/
+  app/          App Router: / and /diff, plus robots.txt and sitemap.xml
+  components/
+    diff/       The tool: panes, viewer, toolbar, dialogs, history
+    ui/         Radix + Tailwind primitives
+    layout/     Header and footer
+    marketing/  Landing-page pieces
+  hooks/
+  lib/          Pure logic — this is where the tests point
+  stores/       Zustand stores, persisted to localStorage
+  styles/
 ```
 
-2. Make changes and test locally:
+The interesting code is in `src/lib`, and all of it is pure:
+
+| Module              | Responsibility                                          |
+| ------------------- | ------------------------------------------------------- |
+| `diff-engine.ts`    | Line diff, hunk grouping, word-level segments, insights |
+| `diff-rows.ts`      | Diff → rendered rows, gap collapsing, side pairing      |
+| `diff-export.ts`    | Unified patch and standalone HTML                       |
+| `spans.ts`          | Merges syntax tokens with word-diff segments            |
+| `highlighter.ts`    | Shiki, loaded on demand                                 |
+| `share-encoding.ts` | Compresses a comparison into a URL                      |
+| `hotkeys.ts`        | Keyboard shortcut matching                              |
+
+## Tech stack
+
+Next.js 16 (App Router, `output: "export"`) · React 19 · TypeScript ·
+Tailwind CSS 4 · Radix UI · Zustand · Shiki · TanStack Virtual · Vitest
+
+Deployed as a static site on Vercel.
+
+## Storage
+
+Two `localStorage` keys, both written only by this site:
+
+- `diff-storage` — the current comparison, language and view mode
+- `recent-diffs-storage` — recent comparisons, capped at 50
+
+Clearing site data removes both. The history panel's **Clear all** removes the
+second.
+
+## Contributing
 
 ```bash
-pnpm dev
-pnpm test
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
 ```
 
-3. Build and type-check:
-
-```bash
-pnpm build
-pnpm type-check
-```
-
-4. Create a changeset:
-
-```bash
-pnpm changeset
-```
-
-5. Submit a pull request
-
-## Tech Stack
-
-- **Frontend**: Next.js 14, React 18, TypeScript
-- **Styling**: Tailwind CSS, Radix UI
-- **Backend**: tRPC, Prisma, PostgreSQL
-- **Diff Engine**: WebAssembly (Rust)
-- **Deployment**: Vercel
-- **Monitoring**: Sentry, Vercel Analytics
+That is exactly what CI runs. If it passes locally, it passes there.
 
 ## License
 
