@@ -1,8 +1,9 @@
 'use client';
 
+import { diffLines } from 'diff';
 import { Play, Pause, RotateCcw, Code2, FileText, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -57,55 +58,44 @@ additional features.`,
   },
 };
 
+interface DemoLine {
+  type: 'added' | 'removed' | 'unchanged';
+  content: string;
+  lineNumber: { old?: number; new?: number };
+}
+
 export function DiffDemo() {
   const [activeExample, setActiveExample] = useState<keyof typeof demoExamples>('code');
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [diffLines, setDiffLines] = useState<any[]>([]);
-
-  // Generate diff lines for the current example
-  useEffect(() => {
+  // Derived from the active example, so it is computed rather than stored in
+  // state. This also uses the real Myers diff the product uses — the previous
+  // implementation was a positional line-by-line walk, which reports every
+  // line after an insertion as changed.
+  const lines = useMemo<DemoLine[]>(() => {
     const example = demoExamples[activeExample];
-    const leftLines = String(example.left || '').split('\n');
-    const rightLines = String(example.right || '').split('\n');
+    const out: DemoLine[] = [];
+    let oldLine = 1;
+    let newLine = 1;
 
-    const lines = [];
-    const maxLength = Math.max(leftLines.length, rightLines.length);
-
-    for (let i = 0; i < maxLength; i++) {
-      if (i >= leftLines.length) {
-        lines.push({
-          type: 'added' as const,
-          content: rightLines[i],
-          lineNumber: { new: i + 1 },
-        });
-      } else if (i >= rightLines.length) {
-        lines.push({
-          type: 'removed' as const,
-          content: leftLines[i],
-          lineNumber: { old: i + 1 },
-        });
-      } else if (leftLines[i] !== rightLines[i]) {
-        lines.push({
-          type: 'removed' as const,
-          content: leftLines[i],
-          lineNumber: { old: i + 1 },
-        });
-        lines.push({
-          type: 'added' as const,
-          content: rightLines[i],
-          lineNumber: { new: i + 1 },
-        });
-      } else {
-        lines.push({
-          type: 'unchanged' as const,
-          content: leftLines[i],
-          lineNumber: { old: i + 1, new: i + 1 },
-        });
+    for (const part of diffLines(String(example.left || ''), String(example.right || ''))) {
+      const partLines = part.value.replace(/\n$/, '').split('\n');
+      for (const content of partLines) {
+        if (part.added) {
+          out.push({ type: 'added', content, lineNumber: { new: newLine++ } });
+        } else if (part.removed) {
+          out.push({ type: 'removed', content, lineNumber: { old: oldLine++ } });
+        } else {
+          out.push({
+            type: 'unchanged',
+            content,
+            lineNumber: { old: oldLine++, new: newLine++ },
+          });
+        }
       }
     }
 
-    setDiffLines(lines);
+    return out;
   }, [activeExample]);
 
   // Auto-cycle through examples
@@ -226,7 +216,7 @@ export function DiffDemo() {
               </div>
               <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <DiffViewer
-                  lines={diffLines}
+                  lines={lines}
                   mode="unified"
                   showLineNumbers={true}
                   highlightSyntax={activeExample === 'code'}

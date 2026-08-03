@@ -26,12 +26,15 @@ export function DiffViewer() {
     setDiffOptions(DEFAULT_OPTIONS);
   }, []);
 
+  const hasContent = Boolean(leftContent || rightContent);
+
   useEffect(() => {
-    if (!isReady || (!leftContent && !rightContent)) {
-      setDiffLines([]);
-      setDiffInsights(null);
-      return;
-    }
+    // The empty case is derived at render time rather than written back into
+    // state — setting state synchronously in an effect body causes a cascading
+    // render on every keystroke that clears the panes.
+    if (!isReady || !hasContent) return;
+
+    let cancelled = false;
 
     const runDiff = async () => {
       setIsComputing(true);
@@ -85,24 +88,26 @@ export function DiffViewer() {
           }
         }
 
+        if (cancelled) return;
         setDiffLines(lines);
-
-        // Set insights if available
-        if (result.insights) {
-          setDiffInsights(result.insights);
-        }
+        setDiffInsights(result.insights ?? null);
       } catch (error) {
         console.error('Diff computation failed:', error);
-        // Fallback to empty diff
-        setDiffLines([]);
-        setDiffInsights(null);
+        if (!cancelled) {
+          setDiffLines([]);
+          setDiffInsights(null);
+        }
       } finally {
-        setIsComputing(false);
+        if (!cancelled) setIsComputing(false);
       }
     };
 
     runDiff();
-  }, [leftContent, rightContent, isReady, computeDiff, diffOptions]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [leftContent, rightContent, isReady, hasContent, computeDiff, diffOptions]);
 
   // Show loading state
   if (isComputing && diffLines.length === 0) {

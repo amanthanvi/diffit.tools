@@ -1,17 +1,13 @@
 'use client';
 
-import { diffLines } from 'diff';
 import {
   FileText,
   Upload,
-  Download,
-  Share2,
   Settings,
   Command,
   Code2,
   FileCode,
   GitCompare,
-  Sparkles,
   Copy,
   Check,
   Maximize2,
@@ -30,7 +26,6 @@ import { SettingsDialog } from '@/components/diff/settings-dialog';
 import { ShareDialog } from '@/components/diff/share-dialog';
 import { SharedDiffLoader, type SharedDiffPayload } from '@/components/diff/shared-diff-loader';
 import { SimpleHeader } from '@/components/layout/simple-header';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -48,19 +43,11 @@ function isDiffMode(value: unknown): value is DiffMode {
   return DIFF_MODES.includes(value as DiffMode);
 }
 
-interface DiffStats {
-  additions: number;
-  deletions: number;
-  modifications: number;
-  similarity: number;
-}
-
 function DiffPageContent() {
   const [leftText, setLeftText] = useState('');
   const [rightText, setRightText] = useState('');
   const [showDiff, setShowDiff] = useState(false);
   const [activeTab, setActiveTab] = useState('text');
-  const [diffStats, setDiffStats] = useState<DiffStats | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
@@ -88,36 +75,6 @@ function DiffPageContent() {
     setRightContent(rightText);
   }, [leftText, rightText, setLeftContent, setRightContent]);
 
-  // Calculate diff statistics using Myers algorithm
-  useEffect(() => {
-    if (showDiff && (leftText || rightText)) {
-      const parts = diffLines(leftText || '', rightText || '');
-      let additions = 0;
-      let deletions = 0;
-      let totalLines = 0;
-
-      for (const part of parts) {
-        const count = part.count ?? part.value.split('\n').length;
-        if (part.added) {
-          additions += count;
-        } else if (part.removed) {
-          deletions += count;
-        }
-        totalLines += count;
-      }
-
-      const similarity =
-        totalLines > 0 ? Math.round((1 - (additions + deletions) / totalLines) * 100) : 100;
-
-      setDiffStats({
-        additions,
-        deletions,
-        modifications: 0,
-        similarity: Math.max(0, Math.min(100, similarity)),
-      });
-    }
-  }, [showDiff, leftText, rightText]);
-
   const handleCompare = () => {
     if (leftText || rightText) {
       setShowDiff(true);
@@ -136,7 +93,6 @@ function DiffPageContent() {
     setLeftText('');
     setRightText('');
     setShowDiff(false);
-    setDiffStats(null);
   };
 
   const handleCopy = (text: string) => {
@@ -198,18 +154,6 @@ function DiffPageContent() {
                   Advanced Diff Tool
                 </h1>
               </div>
-              {diffStats && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="flex items-center gap-2"
-                >
-                  <Badge variant="secondary" className="gap-1">
-                    <Sparkles className="h-3 w-3" />
-                    {diffStats.similarity}% Similar
-                  </Badge>
-                </motion.div>
-              )}
             </div>
 
             {/* Action Buttons */}
@@ -260,57 +204,6 @@ function DiffPageContent() {
             </div>
           </div>
         </motion.div>
-
-        {/* Diff Stats Bar */}
-        {showDiff && diffStats && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mb-6"
-          >
-            <Card className="p-4 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-6">
-                  <div className="flex items-center gap-2">
-                    <div className="h-3 w-3 rounded-full bg-green-500" />
-                    <span className="text-sm font-medium">+{diffStats.additions} additions</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-3 w-3 rounded-full bg-red-500" />
-                    <span className="text-sm font-medium">-{diffStats.deletions} deletions</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-3 w-3 rounded-full bg-yellow-500" />
-                    <span className="text-sm font-medium">
-                      ~{diffStats.modifications} modifications
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowExportDialog(true)}
-                    className="gap-2"
-                  >
-                    <Download className="h-4 w-4" />
-                    Export
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowShareDialog(true)}
-                    className="gap-2"
-                  >
-                    <Share2 className="h-4 w-4" />
-                    Share
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        )}
 
         {/* Input Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">

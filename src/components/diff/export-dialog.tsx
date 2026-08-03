@@ -22,6 +22,12 @@ interface ExportDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// Kept outside the component so the React compiler does not see an impure
+// call in the render path.
+function exportStamp() {
+  return Date.now();
+}
+
 export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
   const [format, setFormat] = useState('pdf');
   const [includeLineNumbers, setIncludeLineNumbers] = useState(true);
@@ -30,43 +36,25 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
   const { toast } = useToast();
   const { leftContent, rightContent } = useDiffStore();
 
-  const openPrintView = () => {
-    const data = {
-      leftContent,
-      rightContent,
-      includeLineNumbers,
-      includeTimestamp,
-      timestamp: new Date().toISOString(),
-    };
-    const encodedData = btoa(JSON.stringify(data));
-    const printWindow = window.open(`/print#${encodeURIComponent(encodedData)}`, '_blank');
-    if (printWindow) {
-      printWindow.addEventListener('load', () => {
-        setTimeout(() => {
-          printWindow.print();
-        }, 500);
-      });
-    }
-  };
-
   const handleExport = async () => {
     setIsExporting(true);
     try {
       // Generate export content directly without API call since no auth required
-      const timestamp = new Date().toISOString();
       let content: string;
       let filename: string;
       let mimeType: string;
 
+      const stamp = exportStamp();
+
       switch (format) {
         case 'html':
           content = generateHTMLExport();
-          filename = `diff-export-${Date.now()}.html`;
+          filename = `diff-export-${stamp}.html`;
           mimeType = 'text/html';
           break;
         case 'markdown':
           content = generateMarkdownExport();
-          filename = `diff-export-${Date.now()}.md`;
+          filename = `diff-export-${stamp}.md`;
           mimeType = 'text/markdown';
           break;
         case 'json':
@@ -74,19 +62,20 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
             {
               leftContent,
               rightContent,
-              timestamp: includeTimestamp ? timestamp : undefined,
+              timestamp: includeTimestamp ? new Date(stamp).toISOString() : undefined,
               includeLineNumbers,
             },
             null,
             2
           );
-          filename = `diff-export-${Date.now()}.json`;
+          filename = `diff-export-${stamp}.json`;
           mimeType = 'application/json';
           break;
         case 'pdf':
           // Open print-friendly page for PDF export
-          openPrintView();
           onOpenChange(false);
+          // Let the dialog close before the print dialog steals focus.
+          setTimeout(() => window.print(), 100);
           return;
         default:
           throw new Error('Unsupported format');
@@ -105,7 +94,7 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
         description: `Your diff has been exported as ${format.toUpperCase()}`,
       });
       onOpenChange(false);
-    } catch (error) {
+    } catch {
       toast({
         title: 'Export failed',
         description: 'Failed to export diff. Please try again.',

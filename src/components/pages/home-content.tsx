@@ -12,11 +12,11 @@ import {
   Share2,
   Palette,
   Command,
-  Github,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
 
+import { GithubIcon } from '@/components/icons/github';
 import { SimpleFooter } from '@/components/layout/simple-footer';
 import { SimpleHeader } from '@/components/layout/simple-header';
 import { DiffDemo } from '@/components/marketing/diff-demo';
@@ -275,7 +275,7 @@ export default function HomeContent() {
                   variant="outline"
                   className="border-white text-white hover:bg-white/10"
                 >
-                  <Github className="mr-2 h-5 w-5" />
+                  <GithubIcon className="mr-2 h-5 w-5" />
                   View on GitHub
                 </SimpleButton>
               </div>
