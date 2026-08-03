@@ -1,7 +1,6 @@
 'use client';
 
 import { diffLines } from 'diff';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText,
   Upload,
@@ -19,7 +18,7 @@ import {
   Minimize2,
   Type,
 } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { motion, AnimatePresence } from 'motion/react';
 import { useState, useCallback, useEffect, Suspense } from 'react';
 
 import { CommandPalette } from '@/components/command-palette';
@@ -29,6 +28,7 @@ import { ExportDialog } from '@/components/diff/export-dialog';
 import { FileUpload } from '@/components/diff/file-upload';
 import { SettingsDialog } from '@/components/diff/settings-dialog';
 import { ShareDialog } from '@/components/diff/share-dialog';
+import { SharedDiffLoader, type SharedDiffPayload } from '@/components/diff/shared-diff-loader';
 import { SimpleHeader } from '@/components/layout/simple-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,6 @@ import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useHotkeys } from '@/hooks/use-hotkeys';
-import { decodeSharePayload } from '@/lib/share-encoding';
 import { cn } from '@/lib/utils';
 import { useDiffStore } from '@/stores/diff-store';
 import { useRecentDiffsStore } from '@/stores/recent-diffs-store';
@@ -47,13 +46,6 @@ const DIFF_MODES: readonly DiffMode[] = ['split', 'unified', 'inline'];
 
 function isDiffMode(value: unknown): value is DiffMode {
   return DIFF_MODES.includes(value as DiffMode);
-}
-
-interface SharedDiffPayload {
-  left?: string;
-  right?: string;
-  syntax?: string;
-  mode?: string;
 }
 
 interface DiffStats {
@@ -78,24 +70,17 @@ function DiffPageContent() {
 
   const { setLeftContent, setRightContent, setSyntax, setDiffMode } = useDiffStore();
   const { addDiff } = useRecentDiffsStore();
-  const searchParams = useSearchParams();
 
-  // Handle shared diff data from URL
-  useEffect(() => {
-    const dataParam = searchParams?.get('data');
-    if (dataParam) {
-      try {
-        const sharedData = decodeSharePayload<SharedDiffPayload>(dataParam);
-        setLeftText(sharedData.left || '');
-        setRightText(sharedData.right || '');
-        if (sharedData.syntax) setSyntax(sharedData.syntax);
-        if (isDiffMode(sharedData.mode)) setDiffMode(sharedData.mode);
-        setShowDiff(true);
-      } catch (error) {
-        console.error('Failed to parse shared diff data:', error);
-      }
-    }
-  }, [searchParams, setSyntax, setDiffMode]);
+  const handleSharedDiff = useCallback(
+    (shared: SharedDiffPayload) => {
+      setLeftText(shared.left || '');
+      setRightText(shared.right || '');
+      if (shared.syntax) setSyntax(shared.syntax);
+      if (isDiffMode(shared.mode)) setDiffMode(shared.mode);
+      setShowDiff(true);
+    },
+    [setSyntax, setDiffMode]
+  );
 
   // Initialize diff store when text changes
   useEffect(() => {
@@ -186,6 +171,10 @@ function DiffPageContent() {
         isFullscreen && 'fixed inset-0 z-50'
       )}
     >
+      <Suspense fallback={null}>
+        <SharedDiffLoader onLoad={handleSharedDiff} />
+      </Suspense>
+
       {!isFullscreen && <SimpleHeader />}
 
       {/* Animated background elements */}
@@ -482,9 +471,5 @@ function DiffPageContent() {
 }
 
 export default function DiffContent() {
-  return (
-    <Suspense fallback={<div className="min-h-screen" />}>
-      <DiffPageContent />
-    </Suspense>
-  );
+  return <DiffPageContent />;
 }

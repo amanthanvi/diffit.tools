@@ -1,9 +1,11 @@
-import dynamic from 'next/dynamic';
+import type { Metadata } from 'next';
 
-const DiffContent = dynamic(() => import('@/components/pages/diff-content'), {
-  ssr: false,
-  loading: () => <div className="min-h-screen" />,
-});
+import DiffContent from '@/components/pages/diff-content';
+
+export const metadata: Metadata = {
+  title: 'Compare text and code — Diffit',
+  description: 'Paste or drop two files to see a line-by-line diff. Runs entirely in your browser.',
+};
 
 export default function DiffPage() {
   return <DiffContent />;

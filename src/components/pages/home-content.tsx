@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import {
   Zap,
   Code2,
@@ -15,6 +14,7 @@ import {
   Command,
   Github,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
 
 import { SimpleFooter } from '@/components/layout/simple-footer';

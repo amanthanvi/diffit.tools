@@ -1,14 +1,11 @@
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
 
-const HomeContent = dynamic(() => import('@/components/pages/home-content'), {
-  ssr: false,
-  loading: () => <div className="min-h-screen" />,
-});
+import HomeContent from '@/components/pages/home-content';
 
 export const metadata: Metadata = {
-  title: 'Diffit - Smart Text Comparison Tool',
-  description: 'Compare text, files, and documents with advanced diff visualization.',
+  title: 'Diffit — Private text and code comparison',
+  description:
+    'Compare code and text in your browser. Nothing is uploaded, nothing is stored, no account needed.',
 };
 
 export default function Page() {

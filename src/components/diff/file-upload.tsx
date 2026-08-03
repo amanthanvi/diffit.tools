@@ -1,7 +1,7 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, Check, X, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
