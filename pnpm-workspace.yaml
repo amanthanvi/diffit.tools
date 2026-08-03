@@ -2,5 +2,4 @@ packages:
   - "apps/web"
   - "packages/ui"
   - "packages/types"
-  - "packages/diff-engine"
   - "packages/config"
