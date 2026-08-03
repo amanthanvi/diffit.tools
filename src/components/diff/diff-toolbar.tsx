@@ -29,7 +29,7 @@ export function DiffToolbar({ onExport, onShare }: DiffToolbarProps) {
   const { diffMode, setDiffMode, canUndo, canRedo, undo, redo } = useDiffStore();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-secondary/40 px-3 py-2">
       <div className="flex flex-wrap items-center gap-3">
         <ToggleGroup
           type="single"
@@ -37,7 +37,7 @@ export function DiffToolbar({ onExport, onShare }: DiffToolbarProps) {
           onValueChange={(value) => {
             if (value === 'split' || value === 'unified') setDiffMode(value);
           }}
-          className="rounded-md border bg-background p-0.5"
+          className="border border-rule bg-background"
         >
           <ToggleGroupItem value="split" aria-label="Split view" className="gap-1.5 text-xs">
             <Columns2 className="h-3.5 w-3.5" />

@@ -70,7 +70,6 @@
      * is a work machine in an office, so light is the default and it is the
      * colour of the material rather than of a page.
      */
-    --sheet: 205 30% 96%;
     --background: 205 30% 96%;
     --foreground: 212 42% 15%;
 
@@ -119,7 +118,6 @@
 
   .dark {
     /* The same sheet on a lit drafting table at night. */
-    --sheet: 213 38% 9%;
     --background: 213 38% 9%;
     --foreground: 200 22% 90%;
 
@@ -226,14 +224,10 @@
   }
 
   /*
-   * A revision cloud: the scalloped outline a drafter draws around an altered
-   * region. Approximated with a dotted rule at the region's edge rather than
-   * a literal scallop, which at 21px row height would read as noise.
+   * The delta tag a drafter writes inside a revision cloud. The cloud itself
+   * is drawn inline by the viewer as a signal rule down the changed run: a
+   * literal scallop at 21px row height would read as noise.
    */
-  .rev-mark {
-    border-left: 2px solid hsl(var(--signal));
-  }
-
   .delta-tag {
     @apply inline-flex items-center justify-center font-mono text-[0.625rem];
     color: hsl(var(--signal));
@@ -241,10 +235,6 @@
 }
 
 @layer utilities {
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
   .text-balance {
     text-wrap: balance;
   }

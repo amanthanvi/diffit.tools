@@ -4,6 +4,7 @@ import { Clock, RotateCcw, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/hooks/use-hydrated';
+import { cn } from '@/lib/utils';
 import { useDiffStore } from '@/stores/diff-store';
 import { useRecentDiffsStore } from '@/stores/recent-diffs-store';
 
@@ -35,25 +36,49 @@ export function HistoryPanel() {
   if (!hydrated || recentDiffs.length === 0) return null;
 
   return (
-    <section className="mt-8" data-print-hide>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-medium">
-          <Clock className="h-4 w-4" />
-          Recent comparisons
+    <section className="mt-6 border border-rule" data-print-hide>
+      {/* The revision table. On a drawing it records every revision to the
+          sheet, in order, with its tag — which is exactly what this is. */}
+      <div className="flex items-center justify-between border-b border-rule px-3 py-2">
+        <h2 className="flex items-center gap-2 font-mono text-xs">
+          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+          Revision history
         </h2>
-        <Button variant="ghost" size="sm" onClick={clearAll} className="gap-1.5 text-xs">
+        <Button variant="ghost" size="sm" onClick={clearAll} className="h-7 gap-1.5 text-xs">
           <Trash2 className="h-3.5 w-3.5" />
           Clear all
         </Button>
       </div>
 
-      <ul className="divide-y rounded-md border">
-        {recentDiffs.map((diff) => (
-          <li key={diff.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+      <div
+        aria-hidden
+        className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-3 border-b border-rule px-3 py-1.5"
+      >
+        <span className="field-label">Rev</span>
+        <span className="field-label">Subject</span>
+        <span className="field-label">Recorded</span>
+      </div>
+
+      <ul className="divide-y divide-rule">
+        {recentDiffs.map((diff, index) => (
+          <li key={diff.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
+            {/* Revisions are numbered from the oldest, the way a drawing does
+                it, so a comparison keeps its number as newer ones land. */}
+            <span
+              aria-hidden
+              className={cn(
+                'delta-tag h-4 w-6 shrink-0 border',
+                diff.id === currentDiffId
+                  ? 'border-signal text-signal'
+                  : 'border-rule text-muted-foreground'
+              )}
+            >
+              {recentDiffs.length - index}
+            </span>
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
               {diff.leftContent.split('\n')[0]?.slice(0, 80) || '(empty)'}
             </span>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
               {diff.leftLines}/{diff.rightLines} lines ·{' '}
               {diff.id === currentDiffId ? 'open now' : relativeTime(diff.createdAt)}
             </span>

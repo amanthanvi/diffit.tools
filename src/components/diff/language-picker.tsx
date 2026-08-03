@@ -29,7 +29,7 @@ export function LanguagePicker({ className }: { className?: string }) {
         id={id}
         value={syntax}
         onChange={(e) => setSyntax(e.target.value)}
-        className="h-8 rounded-md border bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-8 border border-rule bg-background px-2 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {LANGUAGES.map((language) => (
           <option key={language.id} value={language.id}>

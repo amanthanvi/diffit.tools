@@ -63,8 +63,12 @@ const SPECIFICATION: { item: string; value: string; note: string }[] = [
   },
   {
     item: 'Scale',
-    value: '527 nodes',
-    note: 'Rows are virtualized: measured constant at 500, 2,000 and 5,000 lines.',
+    value: 'Constant DOM',
+    // The node count itself is deliberately not stated: it was a single
+    // session measurement, pinned by no test, and would go quietly false the
+    // moment a row gained an element — on a page whose whole premise is that
+    // every row is checkable.
+    note: 'Rows are virtualized. Measured flat at 500, 2,000 and 5,000 lines.',
   },
   {
     item: 'Export',
@@ -109,7 +113,7 @@ export default function HomeContent() {
             </div>
 
             <div className="sheet-grid min-w-0 flex-1 border-r border-rule">
-              <div className="grid items-start gap-x-10 gap-y-8 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:py-16">
+              <div className="grid items-start gap-x-10 gap-y-8 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:py-16">
                 <div>
                   <p className="field-label">Sheet 1 of 1 &middot; diffit.tools</p>
 

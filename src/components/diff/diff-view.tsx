@@ -124,6 +124,36 @@ export function DiffView({
 
   const [activeBlock, setActiveBlock] = useState(0);
 
+  /**
+   * Width the content needs before a line has to be clipped.
+   *
+   * Virtualized rows are absolutely positioned, so they never widen their
+   * scroller no matter how long a line is — the overflow-auto container only
+   * ever measured itself, and long lines were simply unreachable. Sizing the
+   * spacer explicitly gives the scroller something to scroll.
+   */
+  const contentWidth = useMemo(() => {
+    let longestLeft = 0;
+    let longestRight = 0;
+    for (const row of rows) {
+      if (row.kind !== 'line') continue;
+      if (row.left) longestLeft = Math.max(longestLeft, row.left.content.length);
+      const right = row.right;
+      if (right) {
+        longestRight = Math.max(longestRight, (right.rightContent ?? right.content).length);
+      }
+    }
+
+    const gutter = 1.5; // the revision gutter, in rem
+    const numbers = showLineNumbers ? 3 : 0; // one line-number column, in rem
+    // `ch` is the mono advance width, so a line of N characters is N ch wide.
+    if (mode === 'split') {
+      const side = (longest: number) => `(${numbers}rem + ${longest}ch + 1rem)`;
+      return `calc(${gutter}rem + ${side(longestLeft)} + ${side(longestRight)})`;
+    }
+    return `calc(${gutter}rem + ${numbers * 2}rem + 1rem + ${Math.max(longestLeft, longestRight)}ch + 1rem)`;
+  }, [rows, mode, showLineNumbers]);
+
   // Shrink to fit. A ten-line diff previously reserved the full 600px, leaving
   // most of the page empty below it.
   const viewportHeight = Math.min(maxHeight, Math.max(rows.length * ROW_HEIGHT, ROW_HEIGHT));
@@ -238,7 +268,12 @@ export function DiffView({
         // is never emitted by the JIT, which is why this had no height before.
         style={{ height: viewportHeight }}
       >
-        <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+        {/* `min-width` rather than `width`, so a short diff still fills the
+            container and a long one scrolls instead of being cut off. */}
+        <div
+          className="relative w-full"
+          style={{ height: virtualizer.getTotalSize(), minWidth: contentWidth }}
+        >
           {virtualizer.getVirtualItems().map((item) => (
             <div
               key={rows[item.index].key}

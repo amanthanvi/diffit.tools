@@ -145,7 +145,7 @@ export function DiffDemo({ className }: { className?: string }) {
         result={result}
         mode={wideEnoughForSplit ? 'split' : 'unified'}
         showLineNumbers
-        maxHeight={280}
+        maxHeight={380}
         className="border-0"
       />
 
@@ -155,7 +155,7 @@ export function DiffDemo({ className }: { className?: string }) {
         </span>
         <span className="font-mono text-xs text-muted-foreground">
           {result.insights.additions} added &middot; {result.insights.deletions} removed &middot;{' '}
-          {result.insights.hunks} block{result.insights.hunks === 1 ? '' : 's'}
+          {result.insights.hunks} hunk{result.insights.hunks === 1 ? '' : 's'}
         </span>
       </figcaption>
     </figure>

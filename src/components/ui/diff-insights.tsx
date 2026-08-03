@@ -53,7 +53,11 @@ export function DiffInsightsPanel({ insights, className }: DiffInsightsProps) {
       </div>
 
       <div className="px-3 py-2">
-        <dt className="field-label">Blocks</dt>
+        {/* "Hunks", not "blocks": this is the context-merged count the patch
+            format uses, and the viewer's revision marks count contiguous runs
+            of change instead. The same screen showed "Blocks 1" beside
+            "3 of 3" because both were called blocks. */}
+        <dt className="field-label">Hunks</dt>
         <dd className="mt-1 font-mono text-sm tabular-nums">{hunks}</dd>
       </div>
     </dl>
