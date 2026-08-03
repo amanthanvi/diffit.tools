@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
-import { Progress } from './progress';
 import { Badge } from './badge';
 import { cn } from '../lib/utils';
 import type { DiffInsights } from '../types/diff';
@@ -29,7 +28,19 @@ export const DiffInsightsPanel = React.forwardRef<HTMLDivElement, DiffInsightsPr
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{insights.similarity}%</div>
-            <Progress value={insights.similarity} className="mt-2" />
+            <div
+              role="progressbar"
+              aria-valuenow={insights.similarity}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Similarity"
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary"
+            >
+              <div
+                className="h-full bg-primary transition-all"
+                style={{ width: `${insights.similarity}%` }}
+              />
+            </div>
             <p className="text-xs text-muted-foreground mt-2">
               Files are {insights.similarity >= 80 ? 'very' : insights.similarity >= 50 ? 'moderately' : 'slightly'} similar
             </p>

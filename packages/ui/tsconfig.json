@@ -3,7 +3,11 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "incremental": false,
-    "types": ["node"]
+    "types": ["node"],
+    // rootDir/outDir in the shared library config resolve relative to that
+    // file, i.e. packages/config/typescript/. Re-anchor them here.
+    "rootDir": "./src",
+    "outDir": "./dist"
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
