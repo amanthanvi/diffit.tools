@@ -1,211 +1,163 @@
 'use client';
 
-import { Play, Pause, RotateCcw, Code2, FileText, Zap } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { DiffView } from '@/components/diff/diff-view';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { computeDiff } from '@/lib/diff-engine';
+import { cn } from '@/lib/utils';
 
-const demoExamples = {
-  code: {
-    title: 'Code Refactoring',
-    left: `function calculateTotal(items) {
-  let total = 0;
+/**
+ * The proof on the landing page: a real comparison, computed by the real
+ * engine, rendered by the real viewer.
+ *
+ * Nothing here is a mock. `computeDiff` and `DiffView` are the same modules
+ * `/diff` uses, so the landing page shows the product actually running. That is
+ * the only proof this project has — there are no customers, metrics or
+ * testimonials, and the previous version of this page invented all three.
+ *
+ * Two things are gone. The autoplay carousel cycled every four seconds, which
+ * is faster than a diff can be read, and it reset while you were reading. And
+ * the panel above it rendered both raw inputs in full before showing the diff,
+ * which is the one thing a diff exists to save you from.
+ */
+
+interface Revision {
+  /** The revision letter a drafter tags a change with. */
+  tag: string;
+  subject: string;
+  kind: string;
+  left: string;
+  right: string;
+}
+
+const REVISIONS: Revision[] = [
+  {
+    tag: 'A',
+    subject: 'Refactor',
+    kind: 'TypeScript',
+    left: `export function total(items: Item[]) {
+  let sum = 0;
   for (let i = 0; i < items.length; i++) {
-    total += items[i].price * items[i].quantity;
+    sum += items[i].price * items[i].qty;
   }
-  return total;
+  return sum;
 }`,
-    right: `const calculateTotal = (items) => {
-  return items.reduce((total, item) => {
-    return total + (item.price * item.quantity);
-  }, 0);
-};`,
+    right: `export function total(items: Item[]) {
+  return items.reduce(
+    (sum, item) => sum + item.price * item.qty,
+    0
+  );
+}`,
   },
-  text: {
-    title: 'Document Revision',
-    left: `The quick brown fox jumps over the lazy dog.
-This is a simple paragraph that demonstrates
-text comparison capabilities.`,
-    right: `The swift brown fox leaps over the lazy dog.
-This is an enhanced paragraph that demonstrates
-advanced text comparison capabilities with
-additional features.`,
-  },
-  json: {
-    title: 'JSON Configuration',
+  {
+    tag: 'B',
+    subject: 'Dependency bump',
+    kind: 'JSON',
     left: `{
-  "name": "my-app",
-  "version": "1.0.0",
+  "name": "acme-web",
+  "version": "1.4.0",
   "dependencies": {
     "react": "^17.0.2",
     "webpack": "^4.46.0"
   }
 }`,
     right: `{
-  "name": "my-app",
+  "name": "acme-web",
   "version": "2.0.0",
   "dependencies": {
     "react": "^18.2.0",
     "webpack": "^5.88.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.4.0"
   },
   "type": "module"
 }`,
   },
-};
+  {
+    tag: 'C',
+    subject: 'Contract clause',
+    kind: 'Plain text',
+    left: `The Supplier shall deliver the Goods within
+thirty (30) days of the Order Date.
+Payment falls due on delivery.`,
+    right: `The Supplier shall deliver the Goods within
+fourteen (14) days of the Order Date.
+Payment falls due thirty (30) days after
+delivery.`,
+  },
+];
 
-export function DiffDemo() {
-  const [activeExample, setActiveExample] = useState<keyof typeof demoExamples>('code');
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [progress, setProgress] = useState(0);
-  // Derived from the active example, and computed with the same engine the
-  // product uses so the demo shows real output.
-  const result = useMemo(() => {
-    const example = demoExamples[activeExample];
-    return computeDiff(String(example.left || ''), String(example.right || ''));
-  }, [activeExample]);
+export function DiffDemo({ className }: { className?: string }) {
+  const [active, setActive] = useState(0);
+  const revision = REVISIONS[active];
 
-  // Auto-cycle through examples
-  useEffect(() => {
-    if (!isPlaying) return;
+  // Two columns of ~120px is not a readable split view. Below that, show the
+  // same diff unified rather than shrinking it past the point of use.
+  const wideEnoughForSplit = useMediaQuery('(min-width: 40rem)');
 
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          const examples = Object.keys(demoExamples) as (keyof typeof demoExamples)[];
-          const currentIndex = examples.indexOf(activeExample);
-          const nextIndex = (currentIndex + 1) % examples.length;
-          setActiveExample(examples[nextIndex]);
-          return 0;
-        }
-        return prev + 2;
-      });
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [isPlaying, activeExample]);
-
-  const handleReset = () => {
-    setProgress(0);
-    setActiveExample('code');
-  };
+  // The product's own engine, not a re-implementation for the marketing page.
+  const result = useMemo(
+    () => computeDiff(revision.left, revision.right),
+    [revision.left, revision.right]
+  );
 
   return (
-    <Card className="overflow-hidden border-gray-200 dark:border-gray-700 shadow-2xl">
-      {/* Controls */}
-      <div className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <h3 className="text-lg font-semibold">Live Demo</h3>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="h-8 w-8"
+    <figure className={cn('border border-rule bg-card', className)}>
+      {/* Drawn as the revision table on a drawing: tag, subject, and the change
+          count the engine actually reported for it. */}
+      <div className="flex flex-wrap items-stretch border-b border-rule">
+        {REVISIONS.map((rev, i) => {
+          const selected = i === active;
+          return (
+            <button
+              key={rev.tag}
+              type="button"
+              onClick={() => setActive(i)}
+              aria-pressed={selected}
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2 border-r border-rule px-3 py-2 text-left transition-colors last:border-r-0',
+                selected ? 'bg-background' : 'hover:bg-accent/60'
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'delta-tag h-4 w-4 shrink-0 border',
+                  selected ? 'border-signal text-signal' : 'border-rule text-muted-foreground'
+                )}
               >
-                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              </Button>
-              <Button variant="ghost" size="icon" onClick={handleReset} className="h-8 w-8">
-                <RotateCcw className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          <Tabs
-            value={activeExample}
-            onValueChange={(v) => setActiveExample(v as keyof typeof demoExamples)}
-          >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="code" className="gap-2">
-                <Code2 className="h-4 w-4" />
-                Code
-              </TabsTrigger>
-              <TabsTrigger value="text" className="gap-2">
-                <FileText className="h-4 w-4" />
-                Text
-              </TabsTrigger>
-              <TabsTrigger value="json" className="gap-2">
-                <Zap className="h-4 w-4" />
-                JSON
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {/* Progress bar */}
-        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-          <motion.div
-            className="h-full bg-gradient-to-r from-blue-500 to-purple-500"
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.1 }}
-          />
-        </div>
+                {rev.tag}
+              </span>
+              <span
+                className={cn(
+                  'truncate font-mono text-xs',
+                  selected ? 'text-foreground' : 'text-muted-foreground'
+                )}
+              >
+                {rev.subject}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Demo Content */}
-      <div className="p-6">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeExample}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-          >
-            <h4 className="mb-4 text-sm font-medium text-gray-600 dark:text-gray-400">
-              {demoExamples[activeExample].title}
-            </h4>
+      <DiffView
+        result={result}
+        mode={wideEnoughForSplit ? 'split' : 'unified'}
+        showLineNumbers
+        maxHeight={280}
+        className="border-0"
+      />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-              <div>
-                <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">
-                  BEFORE
-                </div>
-                <Card className="p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700">
-                  <pre className="text-sm font-mono whitespace-pre-wrap">
-                    {demoExamples[activeExample].left}
-                  </pre>
-                </Card>
-              </div>
-              <div>
-                <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">
-                  AFTER
-                </div>
-                <Card className="p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700">
-                  <pre className="text-sm font-mono whitespace-pre-wrap">
-                    {demoExamples[activeExample].right}
-                  </pre>
-                </Card>
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-500">
-                DIFF OUTPUT
-              </div>
-              <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <DiffView result={result} mode="unified" showLineNumbers maxHeight={256} />
-              </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        <div className="mt-6 flex items-center justify-center">
-          <Button
-            size="lg"
-            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-purple-600/20"
-            onClick={() => (window.location.href = '/diff')}
-          >
-            Try It Yourself
-          </Button>
-        </div>
-      </div>
-    </Card>
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-rule px-3 py-2">
+        <span className="field-label">
+          Rev {revision.tag} &middot; {revision.kind}
+        </span>
+        <span className="font-mono text-xs text-muted-foreground">
+          {result.insights.additions} added &middot; {result.insights.deletions} removed &middot;{' '}
+          {result.insights.hunks} block{result.insights.hunks === 1 ? '' : 's'}
+        </span>
+      </figcaption>
+    </figure>
   );
 }

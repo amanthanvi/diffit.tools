@@ -3,51 +3,73 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { GithubIcon } from '@/components/icons/github';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { cn } from '@/lib/utils';
 
 const navigation = [
-  { name: 'Home', href: '/' },
-  { name: 'Diff', href: '/diff' },
+  { name: 'Overview', href: '/' },
+  { name: 'Sheet', href: '/diff' },
 ];
 
+/**
+ * The sheet's top edge.
+ *
+ * Drawn as drawing furniture rather than as a web nav bar: a single hairline
+ * along the bottom, the sheet number set in the drawing's own monospace, and
+ * the active route marked the way a drafter marks the current sheet — a rule
+ * under it, not a colour change. Everything here reads from the theme tokens;
+ * the previous version hardcoded gray-* and blue-* and ignored them entirely.
+ */
 export function SimpleHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-white/95 dark:bg-gray-900/95 backdrop-blur dark:border-gray-800">
-      <div className="container mx-auto flex h-16 items-center px-4">
-        <div className="mr-4 flex md:mr-8">
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="h-6 w-6 rounded bg-blue-600"></div>
-            <span className="font-bold text-xl dark:text-white">Diffit</span>
-          </Link>
-        </div>
+    <header
+      className="sticky top-0 z-50 w-full border-b border-rule bg-background/95 backdrop-blur-sm"
+      data-print-hide
+    >
+      <div className="mx-auto flex h-12 max-w-[112rem] items-center gap-6 px-4 sm:px-6">
+        <Link href="/" className="flex items-baseline gap-2.5 font-mono">
+          {/* The delta is the drafter's revision symbol, and it is the whole
+              mark. No logo tile. */}
+          <span aria-hidden className="text-signal">
+            &#9651;
+          </span>
+          <span className="text-sm font-semibold tracking-tight">diffit.tools</span>
+        </Link>
 
-        <nav className="hidden md:flex flex-1 items-center space-x-6 text-sm font-medium">
-          {navigation.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`transition-colors hover:text-gray-900 dark:hover:text-gray-100 ${
-                pathname === item.href
-                  ? 'text-gray-900 dark:text-gray-100 font-semibold'
-                  : 'text-gray-600 dark:text-gray-400'
-              }`}
-            >
-              {item.name}
-            </Link>
-          ))}
+        <nav className="flex items-center gap-5">
+          {navigation.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'border-b-2 py-3 font-mono text-xs tracking-wide transition-colors',
+                  active
+                    ? 'border-signal text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {item.name}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex flex-1 items-center justify-end space-x-4">
+        <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <a
             href="https://github.com/amanthanvi/diffit.tools"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 text-sm"
+            aria-label="Source on GitHub"
+            className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
           >
-            GitHub
+            <GithubIcon className="h-4 w-4" />
           </a>
         </div>
       </div>

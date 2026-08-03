@@ -55,8 +55,10 @@ export function DiffPane({ label, value, onChange, placeholder, className }: Dif
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
-      <div className="mb-2 flex items-center justify-between">
-        <label htmlFor={textareaId} className="text-sm font-medium">
+      {/* Drawn as a field header on the sheet: a small tracked label, the
+          controls flush right, one hairline under the lot. */}
+      <div className="flex items-center justify-between border border-b-0 border-rule px-2 py-1">
+        <label htmlFor={textareaId} className="field-label">
           {label}
         </label>
         <div className="flex items-center gap-1">
@@ -94,8 +96,8 @@ export function DiffPane({ label, value, onChange, placeholder, className }: Dif
           void loadFile(e.dataTransfer.files[0]);
         }}
         className={cn(
-          'relative flex-1 rounded-md border transition-colors',
-          isDragging && 'border-primary ring-2 ring-primary/30'
+          'relative flex-1 border border-rule bg-card transition-colors',
+          isDragging && 'border-signal'
         )}
       >
         <textarea
@@ -104,10 +106,10 @@ export function DiffPane({ label, value, onChange, placeholder, className }: Dif
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? 'Type, paste, or drop a file'}
           spellCheck={false}
-          className="h-full w-full resize-none rounded-md bg-transparent p-3 font-mono text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-full w-full resize-none bg-transparent p-3 font-mono text-sm leading-[1.55] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         />
         {isDragging && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-md bg-background/80 text-sm font-medium">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/85 font-mono text-sm text-signal">
             Drop to load
           </div>
         )}

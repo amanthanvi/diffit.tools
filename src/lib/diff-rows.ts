@@ -129,17 +129,38 @@ function pairSides(rows: DiffRow[]): DiffRow[] {
   return out;
 }
 
-/** Row indices that start a change block, for prev/next navigation. */
-export function changeAnchors(rows: DiffRow[]): number[] {
-  const anchors: number[] = [];
-  let inRun = false;
+/** A contiguous run of changed rows: the region a drafter would cloud. */
+export interface ChangeBlock {
+  /** First row index of the block. */
+  start: number;
+  /** One past the last row index. */
+  end: number;
+}
+
+/**
+ * Group the rendered rows into contiguous runs of change.
+ *
+ * These are the navigable units and the regions the viewer marks. They are
+ * derived from rows rather than from `DiffResult.hunks` because a hunk carries
+ * its context lines, and marking the context as changed would be a lie.
+ */
+export function changeBlocks(rows: DiffRow[]): ChangeBlock[] {
+  const blocks: ChangeBlock[] = [];
 
   rows.forEach((row, i) => {
     const isChange =
       row.kind === 'line' && (row.left?.type === 'removed' || row.right?.type === 'added');
-    if (isChange && !inRun) anchors.push(i);
-    inRun = isChange;
+    if (!isChange) return;
+
+    const previous = blocks[blocks.length - 1];
+    if (previous && previous.end === i) previous.end = i + 1;
+    else blocks.push({ start: i, end: i + 1 });
   });
 
-  return anchors;
+  return blocks;
+}
+
+/** Row indices that start a change block, for prev/next navigation. */
+export function changeAnchors(rows: DiffRow[]): number[] {
+  return changeBlocks(rows).map((block) => block.start);
 }

@@ -3,76 +3,59 @@
 import type { DiffInsights } from '../../lib/diff-engine';
 import { cn } from '../../lib/utils';
 
-import { Card, CardContent, CardHeader, CardTitle } from './card';
-
 export interface DiffInsightsProps {
   insights: DiffInsights;
   className?: string;
 }
 
 /**
- * Summary of a comparison.
+ * The sheet's own measurements, drawn as title-block fields.
  *
  * Everything shown here is measured. An earlier version also displayed a
  * "modifications" count and a "0.0% modifications" badge, both driven by a
  * field the engine hardcoded to 0; a "Semantic Analysis" card fed by a field
  * that was never populated; and a density chart whose tooltip claimed line
  * ranges it did not have (the index was a hunk index, the value a ratio).
+ *
+ * It was three stacked cards, each with a heading and a large number. A
+ * drawing states its measurements in a labelled strip, not in cards, and the
+ * strip costs a third of the height.
  */
 export function DiffInsightsPanel({ insights, className }: DiffInsightsProps) {
   const { similarity, totalChanges, additions, deletions, hunks } = insights;
 
   return (
-    <div className={cn('grid gap-4 sm:grid-cols-3', className)}>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Similarity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold tabular-nums">{similarity}%</div>
-          <div
-            role="progressbar"
-            aria-valuenow={similarity}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Similarity"
-            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary"
-          >
-            <div className="h-full bg-primary transition-all" style={{ width: `${similarity}%` }} />
-          </div>
-        </CardContent>
-      </Card>
+    <dl
+      className={cn(
+        'grid grid-cols-2 border border-rule sm:grid-cols-4 [&>div]:border-rule',
+        className
+      )}
+    >
+      <div className="border-b border-r px-3 py-2 sm:border-b-0">
+        <dt className="field-label">Similar</dt>
+        <dd className="mt-1 font-mono text-sm tabular-nums">{similarity}%</dd>
+      </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Changes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold tabular-nums">{totalChanges}</div>
-          <div className="mt-2 flex flex-col gap-1 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-green-600 dark:text-green-400">+ Added</span>
-              <span className="font-medium tabular-nums">{additions}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-red-600 dark:text-red-400">− Removed</span>
-              <span className="font-medium tabular-nums">{deletions}</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="border-b px-3 py-2 sm:border-b-0 sm:border-r">
+        <dt className="field-label">Changes</dt>
+        <dd className="mt-1 font-mono text-sm tabular-nums">{totalChanges}</dd>
+      </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Blocks</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold tabular-nums">{hunks}</div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Contiguous regions of change at the current context setting
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      <div className="border-r px-3 py-2">
+        <dt className="field-label">Added / removed</dt>
+        {/* The only place outside the diff itself allowed to use these two
+            inks, because it is describing exactly that. */}
+        <dd className="mt-1 font-mono text-sm tabular-nums">
+          <span className="text-[hsl(var(--diff-added))]">+{additions}</span>
+          <span className="mx-1.5 text-rule">/</span>
+          <span className="text-[hsl(var(--diff-removed))]">&minus;{deletions}</span>
+        </dd>
+      </div>
+
+      <div className="px-3 py-2">
+        <dt className="field-label">Blocks</dt>
+        <dd className="mt-1 font-mono text-sm tabular-nums">{hunks}</dd>
+      </div>
+    </dl>
   );
 }

@@ -88,9 +88,20 @@ export default function DiffContent() {
 
       {!isFullscreen && <SimpleHeader />}
 
-      <div className={cn('container mx-auto px-4', isFullscreen ? 'h-screen py-4' : 'py-8')}>
-        <div className="mb-6 flex items-center justify-between" data-print-hide>
-          <h1 className="text-2xl font-semibold tracking-tight">Compare</h1>
+      <div
+        className={cn(
+          'mx-auto max-w-[112rem] px-4 sm:px-6',
+          isFullscreen ? 'h-screen py-4' : 'py-6'
+        )}
+      >
+        <div
+          className="mb-4 flex items-center justify-between border-b border-rule pb-3"
+          data-print-hide
+        >
+          <div>
+            <p className="field-label">Sheet</p>
+            <h1 className="mt-0.5 font-mono text-lg tracking-tight">Comparison</h1>
+          </div>
 
           <div className="flex items-center gap-2">
             <Button
@@ -118,28 +129,28 @@ export default function DiffContent() {
         {/* Two panes. The diff below updates as you type — there is no Compare
             step, because the previous one only revealed a diff that had
             already been recomputed on every keystroke. */}
-        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2" data-print-hide>
+        <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2" data-print-hide>
           <DiffPane
             label="Original"
             value={leftContent}
             onChange={setLeftContent}
-            className="h-72"
+            className="h-64"
           />
           <DiffPane
-            label="Modified"
+            label="Revised"
             value={rightContent}
             onChange={setRightContent}
-            className="h-72"
+            className="h-64"
           />
         </div>
 
-        {hasContent && (
-          <div className="overflow-hidden rounded-lg border">
+        {hasContent ? (
+          <div className="border border-rule">
             <DiffToolbar
               onExport={() => setShowExportDialog(true)}
               onShare={() => setShowShareDialog(true)}
             />
-            <div className="p-4">
+            <div className="p-3">
               <DiffViewer
                 result={result}
                 options={options}
@@ -147,6 +158,16 @@ export default function DiffContent() {
                 onReset={handleReset}
               />
             </div>
+          </div>
+        ) : (
+          /* The empty state says what to do, in the sheet's own voice, rather
+             than leaving a blank region below the panes. */
+          <div className="sheet-grid border border-rule px-5 py-14 text-center" data-print-hide>
+            <p className="font-mono text-sm">Nothing to compare yet</p>
+            <p className="mx-auto mt-2 max-w-[44ch] text-sm text-muted-foreground">
+              Type, paste, or drop a file into either pane above. The comparison appears here as you
+              type — there is no button to press.
+            </p>
           </div>
         )}
 

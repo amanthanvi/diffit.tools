@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { SyntaxTokens } from '@/hooks/use-syntax-tokens';
 import type { DiffChange, DiffResult } from '@/lib/diff-engine';
-import { buildRows, changeAnchors, type DiffRow } from '@/lib/diff-rows';
+import { buildRows, changeBlocks, type DiffRow } from '@/lib/diff-rows';
 import { mergeSpans, type SyntaxToken } from '@/lib/spans';
 import { cn } from '@/lib/utils';
 
@@ -66,8 +66,8 @@ function LineContent({
           key={i}
           style={span.color ? { color: span.color } : undefined}
           className={cn(
-            span.removed && 'rounded-sm bg-red-500/25 dark:bg-red-400/25',
-            span.added && 'rounded-sm bg-green-500/25 dark:bg-green-400/25'
+            span.removed && 'bg-[hsl(var(--diff-removed))]/25',
+            span.added && 'bg-[hsl(var(--diff-added))]/25'
           )}
         >
           {span.value}
@@ -82,7 +82,7 @@ function GapRow({ count, onExpand }: { count: number; onExpand: () => void }) {
     <button
       type="button"
       onClick={onExpand}
-      className="flex w-full items-center gap-2 bg-muted/40 px-4 text-xs text-muted-foreground hover:bg-muted"
+      className="flex w-full items-center gap-2 border-y border-rule/60 bg-muted/50 px-3 font-mono text-[0.6875rem] text-muted-foreground transition-colors hover:bg-muted"
       style={{ height: ROW_HEIGHT }}
     >
       <ChevronsUpDown className="h-3 w-3 shrink-0" />
@@ -110,7 +110,19 @@ export function DiffView({
     () => buildRows(result, expanded, { pairSides: mode === 'split' }),
     [result, expanded, mode]
   );
-  const anchors = useMemo(() => changeAnchors(rows), [rows]);
+  const blocks = useMemo(() => changeBlocks(rows), [rows]);
+
+  // Row index -> the change block it belongs to, so a row can draw its own
+  // revision mark without scanning the block list on every render.
+  const blockOfRow = useMemo(() => {
+    const map = new Map<number, number>();
+    blocks.forEach((block, b) => {
+      for (let i = block.start; i < block.end; i += 1) map.set(i, b);
+    });
+    return map;
+  }, [blocks]);
+
+  const [activeBlock, setActiveBlock] = useState(0);
 
   // Shrink to fit. A ten-line diff previously reserved the full 600px, leaving
   // most of the page empty below it.
@@ -130,20 +142,28 @@ export function DiffView({
     setExpanded((prev) => new Set(prev).add(key));
   }, []);
 
-  const renderRow = (row: DiffRow) => {
+  const renderRow = (row: DiffRow, index: number) => {
     if (row.kind === 'gap') {
       return <GapRow count={row.count} onExpand={() => expand(row.key)} />;
     }
 
+    const block = blockOfRow.get(index);
+    const marked = block !== undefined;
+
     if (mode === 'split') {
       return (
         <div className="flex h-full font-mono text-sm">
+          <RevisionGutter
+            block={block}
+            first={marked && blocks[block].start === index}
+            active={block === activeBlock}
+          />
           <div className="flex min-w-0 flex-1">
             {showLineNumbers && <LineNumber value={row.left?.oldLineNumber} />}
             <div
               className={cn(
                 'min-w-0 flex-1 overflow-hidden whitespace-pre px-2',
-                row.left?.type === 'removed' && 'bg-red-500/10 text-red-900 dark:text-red-200',
+                row.left?.type === 'removed' && 'bg-[hsl(var(--diff-removed-bg))]',
                 // An empty cell opposite an insertion. Tinting it marks the
                 // gap as intentional rather than as a line that failed to
                 // render.
@@ -159,7 +179,7 @@ export function DiffView({
             <div
               className={cn(
                 'min-w-0 flex-1 overflow-hidden whitespace-pre px-2',
-                row.right?.type === 'added' && 'bg-green-500/10 text-green-900 dark:text-green-200',
+                row.right?.type === 'added' && 'bg-[hsl(var(--diff-added-bg))]',
                 !row.right && 'bg-muted/30'
               )}
             >
@@ -180,10 +200,15 @@ export function DiffView({
       <div
         className={cn(
           'flex h-full items-center font-mono text-sm',
-          change.type === 'added' && 'bg-green-500/10 text-green-900 dark:text-green-200',
-          change.type === 'removed' && 'bg-red-500/10 text-red-900 dark:text-red-200'
+          change.type === 'added' && 'bg-[hsl(var(--diff-added-bg))]',
+          change.type === 'removed' && 'bg-[hsl(var(--diff-removed-bg))]'
         )}
       >
+        <RevisionGutter
+          block={block}
+          first={marked && blocks[block].start === index}
+          active={block === activeBlock}
+        />
         {showLineNumbers && (
           <>
             <LineNumber value={change.oldLineNumber} />
@@ -205,7 +230,7 @@ export function DiffView({
   };
 
   return (
-    <div className={cn('relative rounded-md border', className)} data-print-area>
+    <div className={cn('relative border border-rule bg-card', className)} data-print-area>
       <div
         ref={scrollRef}
         className="overflow-auto"
@@ -221,44 +246,104 @@ export function DiffView({
               className="absolute inset-x-0 top-0"
               style={{ height: item.size, transform: `translateY(${item.start}px)` }}
             >
-              {renderRow(rows[item.index])}
+              {renderRow(rows[item.index], item.index)}
             </div>
           ))}
         </div>
       </div>
 
-      {anchors.length > 0 && (
+      {blocks.length > 0 && (
         <ChangeNav
-          anchors={anchors}
-          onGo={(rowIndex) => virtualizer.scrollToIndex(rowIndex, { align: 'center' })}
+          count={blocks.length}
+          at={activeBlock}
+          onGo={(next) => {
+            setActiveBlock(next);
+            virtualizer.scrollToIndex(blocks[next].start, { align: 'center' });
+          }}
         />
       )}
     </div>
   );
 }
 
-function ChangeNav({ anchors, onGo }: { anchors: number[]; onGo: (rowIndex: number) => void }) {
-  const [at, setAt] = useState(0);
+/**
+ * The revision gutter.
+ *
+ * On a drawing, an altered region is circled with a revision cloud and tagged
+ * with a delta carrying the revision number. This is that, at 21px row height:
+ * a signal rule down the whole changed run, and the delta tag on its first row
+ * only. A literal scalloped cloud at this scale would read as noise.
+ *
+ * It is decoration in the accessibility sense — the change is already carried
+ * by the +/- marker, the line numbers and the tint — so it is hidden from
+ * assistive technology rather than announced three times.
+ */
+function RevisionGutter({
+  block,
+  first,
+  active,
+}: {
+  block: number | undefined;
+  first: boolean;
+  active: boolean;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex h-full w-6 shrink-0 select-none items-center justify-center border-l-2',
+        block === undefined
+          ? 'border-transparent'
+          : active
+            ? 'border-signal bg-signal/10'
+            : 'border-signal/45'
+      )}
+    >
+      {first && block !== undefined && (
+        <span className={cn('delta-tag leading-none', active ? 'text-signal' : 'text-signal/60')}>
+          &#9651;
+          {block + 1}
+        </span>
+      )}
+    </span>
+  );
+}
 
-  const go = (delta: number) => {
-    const next = (at + delta + anchors.length) % anchors.length;
-    setAt(next);
-    onGo(anchors[next]);
-  };
+/** Step through the change blocks. The count is real; it was once a hardcoded 5. */
+function ChangeNav({
+  count,
+  at,
+  onGo,
+}: {
+  count: number;
+  at: number;
+  onGo: (next: number) => void;
+}) {
+  const go = (delta: number) => onGo((at + delta + count) % count);
 
   return (
     <div
-      className="flex items-center justify-end gap-2 border-t px-3 py-1 text-xs text-muted-foreground"
+      className="flex items-center justify-end gap-1 border-t border-rule px-2 py-1"
       data-print-hide
     >
-      <button type="button" onClick={() => go(-1)} className="px-2 hover:text-foreground">
-        ‹
-      </button>
-      <span>
-        {at + 1} of {anchors.length} {anchors.length === 1 ? 'change' : 'changes'}
+      <span className="mr-1 font-mono text-[0.625rem] tabular-nums text-muted-foreground">
+        <span className="text-signal">&#9651;{at + 1}</span> of {count}
       </span>
-      <button type="button" onClick={() => go(1)} className="px-2 hover:text-foreground">
-        ›
+      <button
+        type="button"
+        onClick={() => go(-1)}
+        aria-label="Previous change"
+        className="h-6 w-6 font-mono text-muted-foreground transition-colors hover:text-foreground"
+      >
+        &lsaquo;
+      </button>
+      <button
+        type="button"
+        onClick={() => go(1)}
+        aria-label="Next change"
+        className="h-6 w-6 font-mono text-muted-foreground transition-colors hover:text-foreground"
+      >
+        &rsaquo;
       </button>
     </div>
   );

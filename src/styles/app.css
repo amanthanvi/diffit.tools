@@ -2,10 +2,27 @@
 @import 'tw-animate-css';
 
 /*
+ * THE SHEET
+ *
+ * The visual world is an engineering drawing. Drafting is the one discipline
+ * that formalised marking exactly what changed: a cloud drawn around every
+ * altered region, a delta tag carrying the revision number, a revision table
+ * in the corner, zone coordinates down the margins. Those map onto hunks,
+ * change navigation and history without inventing anything.
+ *
+ * Rules of the world:
+ *   - Everything is drawn in hairlines. One weight, one colour, no shadows.
+ *     Depth comes from the grid and the rules, not from elevation.
+ *   - Corners are square. A drawing has no border-radius.
+ *   - Signal orange belongs to revision marks only: clouds, delta tags, the
+ *     active change. It is never a generic accent.
+ *   - Red and green belong to the diff only. Nothing else on either page may
+ *     use them, or they stop meaning removed and added.
+ *
  * Tailwind 4 is CSS-first: the theme lives here rather than in
  * tailwind.config.ts, which is deleted. `@theme inline` maps Tailwind's
- * colour tokens onto the CSS variables defined in :root/.dark below, so the
- * light/dark switch stays a pure variable swap.
+ * colour tokens onto the CSS variables below, so the light/dark switch stays
+ * a pure variable swap.
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -30,71 +47,114 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Sheet furniture. Named for what they are on a drawing. */
+  --color-rule: hsl(var(--rule));
+  --color-rule-strong: hsl(var(--rule-strong));
+  --color-grid: hsl(var(--grid));
+  --color-signal: hsl(var(--signal));
+  --color-signal-ink: hsl(var(--signal-ink));
+
+  /* A drawing has square corners. */
+  --radius-lg: 0px;
+  --radius-md: 0px;
+  --radius-sm: 0px;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+  --font-mono: var(--font-mono-stack);
 }
 
 @layer base {
   :root {
-    /* Light mode colors */
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    /*
+     * Polyester drafting film: a cool blue-white, not paper cream. The scene
+     * is a work machine in an office, so light is the default and it is the
+     * colour of the material rather than of a page.
+     */
+    --sheet: 205 30% 96%;
+    --background: 205 30% 96%;
+    --foreground: 212 42% 15%;
 
-    /* Diff colors */
-    --diff-added: 142 76% 36%;
-    --diff-added-bg: 142 76% 95%;
-    --diff-removed: 0 84% 51%;
-    --diff-removed-bg: 0 84% 95%;
+    --card: 205 32% 98%;
+    --card-foreground: 212 42% 15%;
+    --popover: 205 32% 98%;
+    --popover-foreground: 212 42% 15%;
+
+    /* Graphite blue-black. The ink the whole sheet is drawn in. */
+    --primary: 212 42% 15%;
+    --primary-foreground: 205 32% 98%;
+
+    --secondary: 205 24% 90%;
+    --secondary-foreground: 212 42% 15%;
+    --muted: 205 24% 91%;
+    --muted-foreground: 208 16% 38%;
+    --accent: 205 26% 88%;
+    --accent-foreground: 212 42% 15%;
+
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 205 32% 98%;
+
+    --rule: 205 20% 76%;
+    --rule-strong: 208 26% 52%;
+    --grid: 205 24% 85%;
+    --border: 205 20% 76%;
+    --input: 205 20% 76%;
+    --ring: 22 88% 45%;
+
+    /*
+     * Survey orange. Revision marks only — clouds, delta tags, the active
+     * change, focus. Never a decorative accent.
+     */
+    --signal: 22 88% 45%;
+    --signal-ink: 205 32% 98%;
+
+    /* The diff's own two inks. Nothing else on the site may use these. */
+    --diff-added: 145 62% 24%;
+    --diff-added-bg: 145 48% 88%;
+    --diff-removed: 355 68% 36%;
+    --diff-removed-bg: 355 62% 91%;
+
+    --font-mono-stack:
+      ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    /* The same sheet on a lit drafting table at night. */
+    --sheet: 213 38% 9%;
+    --background: 213 38% 9%;
+    --foreground: 200 22% 90%;
 
-    /* Diff colors for dark mode */
-    --diff-added: 142 76% 64%;
-    --diff-added-bg: 142 76% 15%;
-    --diff-removed: 0 84% 69%;
-    --diff-removed-bg: 0 84% 15%;
+    --card: 213 34% 12%;
+    --card-foreground: 200 22% 90%;
+    --popover: 213 34% 12%;
+    --popover-foreground: 200 22% 90%;
+
+    --primary: 200 22% 90%;
+    --primary-foreground: 213 38% 9%;
+
+    --secondary: 212 26% 17%;
+    --secondary-foreground: 200 22% 90%;
+    --muted: 212 26% 16%;
+    --muted-foreground: 205 15% 64%;
+    --accent: 212 26% 20%;
+    --accent-foreground: 200 22% 90%;
+
+    --destructive: 0 62% 52%;
+    --destructive-foreground: 200 22% 92%;
+
+    --rule: 210 20% 27%;
+    --rule-strong: 205 18% 48%;
+    --grid: 212 24% 16%;
+    --border: 210 20% 27%;
+    --input: 210 20% 27%;
+    --ring: 28 92% 58%;
+
+    --signal: 28 92% 58%;
+    --signal-ink: 213 38% 9%;
+
+    --diff-added: 142 62% 70%;
+    --diff-added-bg: 148 48% 14%;
+    --diff-removed: 355 82% 76%;
+    --diff-removed-bg: 356 52% 16%;
   }
 
   * {
@@ -103,9 +163,9 @@
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'tnum' 1;
   }
 
-  /* Custom scrollbar */
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -116,27 +176,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/30 rounded-full;
+    background: hsl(var(--rule));
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/50;
+    background: hsl(var(--rule-strong));
   }
 
-  /* Focus styles */
-  .focus-ring {
-    @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background;
-  }
-
-  /* Code editor styles */
-  .code-editor {
-    font-family:
-      ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  /* Fix command palette visibility */
   [cmdk-root] {
     background: hsl(var(--background));
     color: hsl(var(--foreground));
@@ -155,39 +201,42 @@
     background: hsl(var(--accent));
     color: hsl(var(--accent-foreground));
   }
+}
 
-  /* Diff styles with better contrast */
-  .diff-added {
-    @apply bg-green-100 dark:bg-green-900/30;
-    color: rgb(22 101 52);
+@layer components {
+  /*
+   * The drafting grid. 8mm minor squares, drawn once as a repeating gradient
+   * rather than as elements, so it costs nothing and never enters the DOM.
+   */
+  .sheet-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--grid)) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--grid)) 1px, transparent 1px);
+    background-size: 2rem 2rem;
   }
 
-  .dark .diff-added {
-    color: rgb(187 247 208);
+  /*
+   * A field in the title block: a small tracked label above a value, the
+   * whole thing boxed in hairlines. This is the sheet's one container. It
+   * replaces the card, which is why there is no card in this design.
+   */
+  .field-label {
+    @apply font-mono text-[0.625rem] uppercase tracking-[0.18em];
+    color: hsl(var(--muted-foreground));
   }
 
-  .diff-removed {
-    @apply bg-red-100 dark:bg-red-900/30;
-    color: rgb(153 27 27);
+  /*
+   * A revision cloud: the scalloped outline a drafter draws around an altered
+   * region. Approximated with a dotted rule at the region's edge rather than
+   * a literal scallop, which at 21px row height would read as noise.
+   */
+  .rev-mark {
+    border-left: 2px solid hsl(var(--signal));
   }
 
-  .dark .diff-removed {
-    color: rgb(254 202 202);
-  }
-
-  .diff-modified {
-    @apply bg-yellow-100 dark:bg-yellow-900/30;
-    color: rgb(113 63 18);
-  }
-
-  .dark .diff-modified {
-    color: rgb(254 240 138);
-  }
-
-  /* Line numbers */
-  .line-number {
-    @apply text-muted-foreground select-none text-right pr-4;
-    min-width: 3rem;
+  .delta-tag {
+    @apply inline-flex items-center justify-center font-mono text-[0.625rem];
+    color: hsl(var(--signal));
   }
 }
 
@@ -196,7 +245,6 @@
     display: none;
   }
 
-  /* Text balance for better readability */
   .text-balance {
     text-wrap: balance;
   }
