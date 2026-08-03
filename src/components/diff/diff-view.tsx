@@ -4,8 +4,10 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronsUpDown } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import type { DiffChange, DiffResult, DiffSegment } from '@/lib/diff-engine';
+import type { SyntaxTokens } from '@/hooks/use-syntax-tokens';
+import type { DiffChange, DiffResult } from '@/lib/diff-engine';
 import { buildRows, changeAnchors, type DiffRow } from '@/lib/diff-rows';
+import { mergeSpans, type SyntaxToken } from '@/lib/spans';
 import { cn } from '@/lib/utils';
 
 export type DiffViewMode = 'split' | 'unified';
@@ -14,10 +16,14 @@ export interface DiffViewProps {
   result: DiffResult;
   mode?: DiffViewMode;
   showLineNumbers?: boolean;
-  /** Scroll-container height in pixels. */
-  height?: number;
+  /** Per-line syntax tokens, or empty arrays when highlighting is off. */
+  tokens?: SyntaxTokens;
+  /** Cap on the scroll-container height in pixels; short diffs shrink to fit. */
+  maxHeight?: number;
   className?: string;
 }
+
+const NO_TOKENS: SyntaxTokens = { left: [], right: [] };
 
 /** Estimated row height in px. Rows are single-line and non-wrapping. */
 const ROW_HEIGHT = 21;
@@ -31,25 +37,40 @@ function LineNumber({ value }: { value?: number }) {
 }
 
 /**
- * Renders a line's text, highlighting only the words that actually changed
- * when the engine paired it with a counterpart.
+ * Renders a line's text with two independent channels: syntax colour on the
+ * text, and a background tint on the words that actually changed.
+ *
+ * They cannot nest — a token boundary and a word-diff boundary fall wherever
+ * they fall — so `mergeSpans` flattens them into one run list carrying both.
  */
-function LineContent({ change, side }: { change: DiffChange; side: 'old' | 'new' }) {
+function LineContent({
+  change,
+  side,
+  tokens,
+}: {
+  change: DiffChange;
+  side: 'old' | 'new';
+  tokens: SyntaxToken[][];
+}) {
   const text = side === 'new' ? (change.rightContent ?? change.content) : change.content;
+  const lineNumber = side === 'new' ? change.newLineNumber : change.oldLineNumber;
+  const lineTokens = lineNumber === undefined ? undefined : tokens[lineNumber - 1];
 
-  if (!change.segments) return <>{text}</>;
+  // Nothing to compose: no highlighting and no counterpart.
+  if (!lineTokens?.length && !change.segments) return <>{text}</>;
 
   return (
     <>
-      {change.segments.map((seg: DiffSegment, i: number) => (
+      {mergeSpans(lineTokens, change.segments, text).map((span, i) => (
         <span
           key={i}
+          style={span.color ? { color: span.color } : undefined}
           className={cn(
-            seg.removed && 'rounded-sm bg-red-500/25 dark:bg-red-400/25',
-            seg.added && 'rounded-sm bg-green-500/25 dark:bg-green-400/25'
+            span.removed && 'rounded-sm bg-red-500/25 dark:bg-red-400/25',
+            span.added && 'rounded-sm bg-green-500/25 dark:bg-green-400/25'
           )}
         >
-          {seg.value}
+          {span.value}
         </span>
       ))}
     </>
@@ -76,7 +97,8 @@ export function DiffView({
   result,
   mode = 'split',
   showLineNumbers = true,
-  height = 600,
+  tokens = NO_TOKENS,
+  maxHeight = 600,
   className,
 }: DiffViewProps) {
   // Expansion is presentational, so it lives here rather than in the options
@@ -84,8 +106,15 @@ export function DiffView({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const rows = useMemo(() => buildRows(result, expanded), [result, expanded]);
+  const rows = useMemo(
+    () => buildRows(result, expanded, { pairSides: mode === 'split' }),
+    [result, expanded, mode]
+  );
   const anchors = useMemo(() => changeAnchors(rows), [rows]);
+
+  // Shrink to fit. A ten-line diff previously reserved the full 600px, leaving
+  // most of the page empty below it.
+  const viewportHeight = Math.min(maxHeight, Math.max(rows.length * ROW_HEIGHT, ROW_HEIGHT));
 
   // TanStack Virtual returns functions that cannot be memoized; that is how
   // the library is designed and there is no alternative API.
@@ -106,39 +135,46 @@ export function DiffView({
       return <GapRow count={row.count} onExpand={() => expand(row.key)} />;
     }
 
-    const { change } = row;
-
     if (mode === 'split') {
-      const showLeft = change.type === 'removed' || change.type === 'unchanged';
-      const showRight = change.type === 'added' || change.type === 'unchanged';
       return (
         <div className="flex h-full font-mono text-sm">
           <div className="flex min-w-0 flex-1">
-            {showLineNumbers && <LineNumber value={change.oldLineNumber} />}
+            {showLineNumbers && <LineNumber value={row.left?.oldLineNumber} />}
             <div
               className={cn(
                 'min-w-0 flex-1 overflow-hidden whitespace-pre px-2',
-                change.type === 'removed' && 'bg-red-500/10 text-red-900 dark:text-red-200'
+                row.left?.type === 'removed' && 'bg-red-500/10 text-red-900 dark:text-red-200',
+                // An empty cell opposite an insertion. Tinting it marks the
+                // gap as intentional rather than as a line that failed to
+                // render.
+                !row.left && 'bg-muted/30'
               )}
             >
-              {showLeft && <LineContent change={change} side="old" />}
+              {row.left && <LineContent change={row.left} side="old" tokens={tokens.left} />}
             </div>
           </div>
           <div className="w-px shrink-0 bg-border" />
           <div className="flex min-w-0 flex-1">
-            {showLineNumbers && <LineNumber value={change.newLineNumber} />}
+            {showLineNumbers && <LineNumber value={row.right?.newLineNumber} />}
             <div
               className={cn(
                 'min-w-0 flex-1 overflow-hidden whitespace-pre px-2',
-                change.type === 'added' && 'bg-green-500/10 text-green-900 dark:text-green-200'
+                row.right?.type === 'added' && 'bg-green-500/10 text-green-900 dark:text-green-200',
+                !row.right && 'bg-muted/30'
               )}
             >
-              {showRight && <LineContent change={change} side="new" />}
+              {row.right && <LineContent change={row.right} side="new" tokens={tokens.right} />}
             </div>
           </div>
         </div>
       );
     }
+
+    // Unified rows are never paired, so exactly one side describes the line —
+    // except for context lines, where both sides are the same change.
+    const change = row.left ?? row.right;
+    if (!change) return null;
+    const side = row.left ? 'old' : 'new';
 
     return (
       <div
@@ -158,7 +194,11 @@ export function DiffView({
           {change.type === 'added' ? '+' : change.type === 'removed' ? '-' : ' '}
         </span>
         <span className="min-w-0 flex-1 overflow-hidden whitespace-pre pr-4">
-          <LineContent change={change} side={change.type === 'added' ? 'new' : 'old'} />
+          <LineContent
+            change={change}
+            side={side}
+            tokens={side === 'new' ? tokens.right : tokens.left}
+          />
         </span>
       </div>
     );
@@ -171,7 +211,7 @@ export function DiffView({
         className="overflow-auto"
         // A literal style, not an interpolated Tailwind class — `h-[${n}px]`
         // is never emitted by the JIT, which is why this had no height before.
-        style={{ height }}
+        style={{ height: viewportHeight }}
       >
         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((item) => (

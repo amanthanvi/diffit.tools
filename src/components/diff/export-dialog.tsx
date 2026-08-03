@@ -17,6 +17,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import type { DiffResult } from '@/lib/diff-engine';
 import { toStandaloneHtml, toUnifiedPatch } from '@/lib/diff-export';
+import { printHtml } from '@/lib/print-html';
 
 export interface ExportDialogProps {
   open: boolean;
@@ -61,8 +62,10 @@ export function ExportDialog({ open, onOpenChange, result }: ExportDialogProps) 
     try {
       if (format === 'pdf') {
         onOpenChange(false);
-        // Let the dialog close before the print dialog takes focus.
-        setTimeout(() => window.print(), 100);
+        // The same document the HTML export produces, so the PDF contains the
+        // whole diff. Printing the page would capture only the handful of rows
+        // the virtualizer has mounted.
+        printHtml(toStandaloneHtml(result, { timestamp: stamp.toISOString() }));
         return;
       }
 

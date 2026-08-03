@@ -190,7 +190,7 @@ export function DiffDemo() {
                 DIFF OUTPUT
               </div>
               <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <DiffView result={result} mode="unified" showLineNumbers height={256} />
+                <DiffView result={result} mode="unified" showLineNumbers maxHeight={256} />
               </div>
             </div>
           </motion.div>

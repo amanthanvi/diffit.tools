@@ -203,11 +203,13 @@
 }
 
 /*
- * Print — used by the PDF export path.
+ * Print — for an ad-hoc Ctrl/Cmd+P on the page.
  *
- * Export as PDF calls window.print() on the live page rather than opening a
- * second route, so the printed output is the diff the user is actually
- * looking at. Everything that is not the diff is hidden here.
+ * Export as PDF does NOT come through here: the diff is virtualized, so only
+ * the rows near the viewport exist in the DOM and printing the page would
+ * capture just those. That path renders the standalone HTML export into a
+ * hidden iframe instead (src/lib/print-html.ts), which contains every row.
+ * These rules only make an ad-hoc print of the visible portion legible.
  */
 @media print {
   [data-print-hide] {
@@ -220,18 +222,18 @@
     color: #000 !important;
   }
 
-  [data-print-area] {
-    position: static !important;
+  /* The descendant selector matters: the scrolling element is a child of the
+     print area, and it is the one carrying an inline height. */
+  [data-print-area],
+  [data-print-area] * {
     overflow: visible !important;
     max-height: none !important;
-    height: auto !important;
-    border: 0 !important;
   }
 
-  /* Diff colours must survive the print pipeline, which drops backgrounds. */
-  .diff-added,
-  .diff-removed,
-  .diff-modified {
+  [data-print-area] {
+    position: static !important;
+    height: auto !important;
+    border: 0 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

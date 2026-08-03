@@ -2,6 +2,7 @@
 
 import { Columns2, Download, FileText, Redo, Share2, Undo } from 'lucide-react';
 
+import { LanguagePicker } from '@/components/diff/language-picker';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDiffStore } from '@/stores/diff-store';
@@ -29,23 +30,27 @@ export function DiffToolbar({ onExport, onShare }: DiffToolbarProps) {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 p-3">
-      <ToggleGroup
-        type="single"
-        value={diffMode}
-        onValueChange={(value) => {
-          if (value === 'split' || value === 'unified') setDiffMode(value);
-        }}
-        className="rounded-md border bg-background p-0.5"
-      >
-        <ToggleGroupItem value="split" aria-label="Split view" className="gap-1.5 text-xs">
-          <Columns2 className="h-3.5 w-3.5" />
-          Split
-        </ToggleGroupItem>
-        <ToggleGroupItem value="unified" aria-label="Unified view" className="gap-1.5 text-xs">
-          <FileText className="h-3.5 w-3.5" />
-          Unified
-        </ToggleGroupItem>
-      </ToggleGroup>
+      <div className="flex flex-wrap items-center gap-3">
+        <ToggleGroup
+          type="single"
+          value={diffMode}
+          onValueChange={(value) => {
+            if (value === 'split' || value === 'unified') setDiffMode(value);
+          }}
+          className="rounded-md border bg-background p-0.5"
+        >
+          <ToggleGroupItem value="split" aria-label="Split view" className="gap-1.5 text-xs">
+            <Columns2 className="h-3.5 w-3.5" />
+            Split
+          </ToggleGroupItem>
+          <ToggleGroupItem value="unified" aria-label="Unified view" className="gap-1.5 text-xs">
+            <FileText className="h-3.5 w-3.5" />
+            Unified
+          </ToggleGroupItem>
+        </ToggleGroup>
+
+        <LanguagePicker />
+      </div>
 
       <div className="flex items-center gap-1">
         <Button
