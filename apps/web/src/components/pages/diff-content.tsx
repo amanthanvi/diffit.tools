@@ -48,6 +48,22 @@ import { cn } from "@/lib/utils";
 import { useDiffStore } from "@/stores/diff-store";
 import { useRecentDiffsStore } from "@/stores/recent-diffs-store";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { decodeSharePayload } from "@/lib/share-encoding";
+
+type DiffMode = "split" | "unified" | "inline";
+
+const DIFF_MODES: readonly DiffMode[] = ["split", "unified", "inline"];
+
+function isDiffMode(value: unknown): value is DiffMode {
+  return DIFF_MODES.includes(value as DiffMode);
+}
+
+interface SharedDiffPayload {
+  left?: string;
+  right?: string;
+  syntax?: string;
+  mode?: string;
+}
 
 interface DiffStats {
   additions: number;
@@ -78,11 +94,11 @@ function DiffPageContent() {
     const dataParam = searchParams?.get('data');
     if (dataParam) {
       try {
-        const sharedData = JSON.parse(atob(dataParam));
+        const sharedData = decodeSharePayload<SharedDiffPayload>(dataParam);
         setLeftText(sharedData.left || '');
         setRightText(sharedData.right || '');
         if (sharedData.syntax) setSyntax(sharedData.syntax);
-        if (sharedData.mode) setDiffMode(sharedData.mode);
+        if (isDiffMode(sharedData.mode)) setDiffMode(sharedData.mode);
         setShowDiff(true);
       } catch (error) {
         console.error('Failed to parse shared diff data:', error);

@@ -18,6 +18,7 @@ import {
   useToast
 } from "@diffit/ui";
 import { useDiffStore } from "@/stores/diff-store";
+import { encodeSharePayload } from "@/lib/share-encoding";
 
 interface ShareDialogProps {
   open: boolean;
@@ -39,8 +40,7 @@ export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
       mode: diffMode
     };
     
-    // Base64 encode to make URL sharing possible
-    const encodedData = btoa(JSON.stringify(diffData));
+    const encodedData = encodeSharePayload(diffData);
     const url = `${window.location.origin}/diff?data=${encodedData}`;
     
     // Check if URL is too long (> 2000 chars), warn user

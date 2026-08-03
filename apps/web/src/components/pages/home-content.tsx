@@ -1,87 +1,52 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Zap,
   Code2,
-  FileText,
   Shield,
   Globe,
   Sparkles,
   ArrowRight,
-  Check,
   GitCompare,
   Download,
   Share2,
   Palette,
   Command,
-  Clock,
-  Users,
-  Star,
   Github,
-  Twitter
 } from "lucide-react";
 import { SimpleFooter } from "@/components/layout/simple-footer";
 import { SimpleHeader } from "@/components/layout/simple-header";
 import { SimpleButton } from "@/components/simple-button";
 import { DiffDemo } from "@/components/marketing/diff-demo";
-import { FeatureGrid } from "@/components/marketing/feature-grid";
-import { Card, Badge } from "@diffit/ui";
+import { Badge } from "@diffit/ui";
 import { cn } from "@/lib/utils";
-
-const stats = [
-  { label: "Files Compared", value: "10M+", trend: "+12%" },
-  { label: "Active Users", value: "50K+", trend: "+25%" },
-  { label: "Languages Supported", value: "50+", trend: "+5" },
-  { label: "Uptime", value: "99.9%", trend: "0%" },
-];
 
 const features = [
   {
+    icon: Shield,
+    title: "100% Private",
+    description: "All processing happens in your browser. Your text never leaves your device",
+    gradient: "from-green-400 to-teal-500",
+  },
+  {
     icon: Zap,
-    title: "Lightning Fast",
-    description: "WebAssembly-powered diff engine handles files up to 10MB instantly",
+    title: "No Sign-up",
+    description: "Open the page and start comparing. No account, no upload, no waiting",
     gradient: "from-yellow-400 to-orange-500",
   },
   {
     icon: Code2,
-    title: "Syntax Highlighting",
-    description: "Support for 50+ programming languages with accurate highlighting",
+    title: "Line-accurate",
+    description: "Myers diff algorithm, with unified, split, and inline views",
     gradient: "from-blue-400 to-purple-500",
-  },
-  {
-    icon: Shield,
-    title: "100% Private",
-    description: "All processing happens in your browser. Your code never leaves your device",
-    gradient: "from-green-400 to-teal-500",
   },
   {
     icon: Globe,
     title: "Works Everywhere",
     description: "No installation required. Works on any modern browser, any device",
     gradient: "from-purple-400 to-pink-500",
-  },
-];
-
-const testimonials = [
-  {
-    quote: "The best diff tool I've ever used. Fast, accurate, and completely free!",
-    author: "Sarah Chen",
-    role: "Senior Developer at TechCorp",
-    avatar: "SC",
-  },
-  {
-    quote: "Replaced our paid diff tool with this. The WebAssembly performance is incredible.",
-    author: "Mike Johnson",
-    role: "CTO at StartupXYZ",
-    avatar: "MJ",
-  },
-  {
-    quote: "Love the privacy-first approach. Perfect for comparing sensitive code.",
-    author: "Emma Wilson",
-    role: "Security Engineer",
-    avatar: "EW",
   },
 ];
 
@@ -116,7 +81,7 @@ export default function HomeContent() {
             >
               <Badge variant="secondary" className="mb-4 px-4 py-1.5">
                 <Sparkles className="mr-2 h-4 w-4" />
-                WebAssembly Powered • 100% Free • No Sign-up
+                Runs in your browser • Free • No Sign-up
               </Badge>
             </motion.div>
 
@@ -128,7 +93,7 @@ export default function HomeContent() {
             >
               The{" "}
               <span className="relative">
-                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">Fastest</span>
+                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">Private</span>
                 <motion.span
                   className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-full"
                   initial={{ scaleX: 0 }}
@@ -145,7 +110,7 @@ export default function HomeContent() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mt-8 text-xl leading-8 text-gray-600 dark:text-gray-400 sm:text-2xl max-w-3xl mx-auto"
             >
-              Compare code, text, and files instantly with our blazing-fast WebAssembly engine.
+              Compare code and text right in your browser. Nothing is uploaded, nothing is stored.{" "}
               <span className="font-semibold text-gray-900 dark:text-gray-100">No account needed.</span>
             </motion.p>
 
@@ -169,24 +134,6 @@ export default function HomeContent() {
               </SimpleButton>
             </motion.div>
 
-            {/* Stats */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="mt-16 grid grid-cols-2 gap-8 sm:grid-cols-4"
-            >
-              {stats.map((stat) => (
-                <div key={stat.label} className="text-center">
-                  <div className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-                    {stat.value}
-                  </div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
-                    {stat.label}
-                  </div>
-                </div>
-              ))}
-            </motion.div>
           </div>
         </section>
 
@@ -272,12 +219,10 @@ export default function HomeContent() {
               className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
             >
               {[
-                { icon: Download, label: "Export to PDF" },
+                { icon: Download, label: "Export" },
                 { icon: Share2, label: "Share Links" },
-                { icon: Palette, label: "Themes" },
+                { icon: Palette, label: "Dark Mode" },
                 { icon: Command, label: "Shortcuts" },
-                { icon: Clock, label: "History" },
-                { icon: Users, label: "Collaborate" },
               ].map((item) => (
                 <div
                   key={item.label}
@@ -288,58 +233,6 @@ export default function HomeContent() {
                 </div>
               ))}
             </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Testimonials */}
-        <section className="container mx-auto py-16 lg:py-24 px-4">
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="mx-auto max-w-6xl"
-          >
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                Loved by Developers
-              </h2>
-              <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
-                Join thousands of developers who trust Diffit for their daily work
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-              {testimonials.map((testimonial, index) => (
-                <motion.div
-                  key={testimonial.author}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className="relative rounded-2xl border bg-white dark:bg-gray-900 p-6"
-                >
-                  <div className="flex gap-1 mb-4">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                    ))}
-                  </div>
-                  <blockquote className="text-gray-700 dark:text-gray-300">
-                    &ldquo;{testimonial.quote}&rdquo;
-                  </blockquote>
-                  <div className="mt-4 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-500 text-white font-semibold">
-                      {testimonial.avatar}
-                    </div>
-                    <div>
-                      <div className="font-semibold">{testimonial.author}</div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">
-                        {testimonial.role}
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
           </motion.div>
         </section>
 
@@ -357,8 +250,8 @@ export default function HomeContent() {
                 Ready to supercharge your workflow?
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-lg opacity-90">
-                Join thousands of developers using Diffit.tools every day.
-                It&apos;s free, fast, and respects your privacy.
+                Free, open source, and private by design — your text never leaves
+                your browser.
               </p>
               <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:justify-center">
                 <SimpleButton
