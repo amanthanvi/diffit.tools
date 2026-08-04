@@ -4,14 +4,16 @@ THESIS: A diff is a revision to a sheet. Drafting's apparatus for recording
 exactly what changed — revision marks, delta tags, a revision table — carries
 the product, and the page refuses the gradient hero over icon-tile cards the
 category ships.
-OWN-WORLD: Polyester drafting film. Hairline rules, an 8mm grid, graphite
-blue-black ink, square corners, no shadows. Survey orange for revision marks
-only; red and green for the diff only; monospace for annotation, never costume.
+OWN-WORLD: Nightboard. Warm charcoal by night, parchment by day — never pure
+black on pure white. Colour is carried by text, never by the row behind it, so
+nothing is read through a tint. Five inks and no more; amber tags a revision;
+chrome is box-drawn where it can be, from the content's own characters.
 STORY: The visitor arrives already able to work. Anything that is not the tool
 sits below it, reads in under a minute, and is skippable.
 FIRST VIEWPORT: The tool. Two panes and the comparison, nothing above them but
 a single hairline of chrome.
-FORM: Engineering drawing revision sheet; drafting-film staging; seed a7e0f19c.
+FORM: Revision sheet blended with the dial-up board — the sheet's discipline on
+the board's warmth and character-grid construction. Chosen from the re-roll.
 */
 
 /**
@@ -85,7 +87,12 @@ export function AboutStrip() {
     <div data-print-hide>
       <section className="border-t border-rule">
         <div className="mx-auto max-w-[112rem] px-4 sm:px-6">
-          <div className="border-x border-rule px-5 py-10 sm:px-8">
+          {/* The board's signature, spent once, and outside the working area:
+              a rule made of the content's own characters. */}
+          <div aria-hidden className="box-rule border-x border-rule px-2 pt-2">
+            {'\u2500'.repeat(400)}
+          </div>
+          <div className="border-x border-rule px-5 pb-10 pt-6 sm:px-8">
             <h2 className="max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-balance">
               Find what changed.
               <span className="block text-muted-foreground">Without sending it anywhere.</span>

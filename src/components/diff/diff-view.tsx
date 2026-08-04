@@ -38,10 +38,14 @@ function LineNumber({ value }: { value?: number }) {
 
 /**
  * Renders a line's text with two independent channels: syntax colour on the
- * text, and a background tint on the words that actually changed.
+ * text, and a low-alpha mark on the words that actually changed.
  *
  * They cannot nest — a token boundary and a word-diff boundary fall wherever
  * they fall — so `mergeSpans` flattens them into one run list carrying both.
+ *
+ * When a language is picked, Shiki's inline colour wins on the text and the
+ * side is still carried by three other channels: the word mark, the +/- glyph,
+ * and the line numbers. Colour is never the only signal.
  */
 function LineContent({
   change,
@@ -66,8 +70,8 @@ function LineContent({
           key={i}
           style={span.color ? { color: span.color } : undefined}
           className={cn(
-            span.removed && 'bg-[hsl(var(--diff-removed))]/25',
-            span.added && 'bg-[hsl(var(--diff-added))]/25'
+            span.removed && 'bg-[hsl(var(--diff-removed))]/22',
+            span.added && 'bg-[hsl(var(--diff-added))]/22'
           )}
         >
           {span.value}
@@ -193,11 +197,13 @@ export function DiffView({
             <div
               className={cn(
                 'min-w-0 flex-1 overflow-hidden whitespace-pre px-2',
-                row.left?.type === 'removed' && 'bg-[hsl(var(--diff-removed-bg))]',
-                // An empty cell opposite an insertion. Tinting it marks the
-                // gap as intentional rather than as a line that failed to
-                // render.
-                !row.left && 'bg-muted/30'
+                // Colour is carried by the text. Nothing is read through a
+                // tint — the single largest legibility decision in the design.
+                row.left?.type === 'removed' && 'text-[hsl(var(--diff-removed))]',
+                // An empty cell opposite an insertion. The faintest possible
+                // wash marks the gap as intentional rather than as a line that
+                // failed to render.
+                !row.left && 'bg-muted/40'
               )}
             >
               {row.left && <LineContent change={row.left} side="old" tokens={tokens.left} />}
@@ -209,8 +215,8 @@ export function DiffView({
             <div
               className={cn(
                 'min-w-0 flex-1 overflow-hidden whitespace-pre px-2',
-                row.right?.type === 'added' && 'bg-[hsl(var(--diff-added-bg))]',
-                !row.right && 'bg-muted/30'
+                row.right?.type === 'added' && 'text-[hsl(var(--diff-added))]',
+                !row.right && 'bg-muted/40'
               )}
             >
               {row.right && <LineContent change={row.right} side="new" tokens={tokens.right} />}
@@ -230,8 +236,8 @@ export function DiffView({
       <div
         className={cn(
           'flex h-full items-center font-mono text-sm',
-          change.type === 'added' && 'bg-[hsl(var(--diff-added-bg))]',
-          change.type === 'removed' && 'bg-[hsl(var(--diff-removed-bg))]'
+          change.type === 'added' && 'text-[hsl(var(--diff-added))]',
+          change.type === 'removed' && 'text-[hsl(var(--diff-removed))]'
         )}
       >
         <RevisionGutter
@@ -330,8 +336,8 @@ function RevisionGutter({
         block === undefined
           ? 'border-transparent'
           : active
-            ? 'border-signal bg-signal/10'
-            : 'border-signal/45'
+            ? 'border-tag bg-tag/10'
+            : 'border-tag/45'
       )}
     >
       {first && block !== undefined && (
@@ -362,7 +368,7 @@ function ChangeNav({
       data-print-hide
     >
       <span className="mr-1 font-mono text-[0.625rem] tabular-nums text-muted-foreground">
-        <span className="text-signal">&#9651;{at + 1}</span> of {count}
+        <span className="text-tag">&#9651;{at + 1}</span> of {count}
       </span>
       <button
         type="button"

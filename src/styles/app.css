@@ -2,25 +2,26 @@
 @import 'tw-animate-css';
 
 /*
- * THE SHEET
+ * NIGHTBOARD
  *
- * The visual world is an engineering drawing. Drafting is the one discipline
- * that formalised marking exactly what changed: a cloud drawn around every
- * altered region, a delta tag carrying the revision number, a revision table
- * in the corner, zone coordinates down the margins. Those map onto hunks,
- * change navigation and history without inventing anything.
+ * The drafting sheet's discipline — hairlines, field labels, delta tags,
+ * everything on a monospace cell grid — carried on the warmth and character-
+ * grid construction of a dial-up board. Its parent worlds gave up their loudest
+ * parts to get here: no sixteen vibrating ANSI colours, no pure black, and no
+ * drafting grid behind anything a person is reading.
  *
  * Rules of the world:
- *   - Everything is drawn in hairlines. One weight, one colour, no shadows.
- *     Depth comes from the rules alone, not from elevation. The drafting grid
- *     was removed: the confirmed ambition forbids decoration behind text a
- *     person is reading, and on a one-surface site there is nowhere else it
- *     could go.
- *   - Corners are square. A drawing has no border-radius.
- *   - Signal orange belongs to revision marks only: clouds, delta tags, the
- *     active change. It is never a generic accent.
- *   - Red and green belong to the diff only. Nothing else on either page may
- *     use them, or they stop meaning removed and added.
+ *   - The ground is warm. Charcoal at night, parchment by day — never pure
+ *     black on pure white, which halates and is the reason terminal screenshots
+ *     are tiring to read.
+ *   - Colour is carried by TEXT, never by the row behind it. A changed line is
+ *     coloured ink on the same ground as every other line. This is the single
+ *     largest legibility decision in the design: nothing is read through a
+ *     tint.
+ *   - Five inks and no more: parchment, dim, chrome, add, remove. Amber tags a
+ *     revision. A design needing a sixth has not finished editing itself.
+ *   - Corners are square, and chrome is drawn with box characters where it can
+ *     be, so the frame is made of the same material as the content.
  *
  * Tailwind 4 is CSS-first: the theme lives here rather than in
  * tailwind.config.ts, which is deleted. `@theme inline` maps Tailwind's
@@ -55,6 +56,7 @@
   --color-rule-strong: hsl(var(--rule-strong));
   --color-signal: hsl(var(--signal));
   --color-signal-ink: hsl(var(--signal-ink));
+  --color-tag: hsl(var(--tag));
 
   /* A drawing has square corners. */
   --radius-lg: 0px;
@@ -67,92 +69,88 @@
 
 @layer base {
   :root {
+    /* Parchment. The board by day. */
+    --background: 44 24% 94%;
+    --foreground: 220 8% 15%;
+
+    --card: 45 30% 97%;
+    --card-foreground: 220 8% 15%;
+    --popover: 45 30% 97%;
+    --popover-foreground: 220 8% 15%;
+
+    --primary: 220 8% 15%;
+    --primary-foreground: 45 30% 97%;
+
+    --secondary: 44 18% 89%;
+    --secondary-foreground: 220 8% 15%;
+    --muted: 44 16% 90%;
+    --muted-foreground: 70 3% 42%;
+    --accent: 44 18% 86%;
+    --accent-foreground: 220 8% 15%;
+
+    --destructive: 6 53% 40%;
+    --destructive-foreground: 45 30% 97%;
+
+    --rule: 42 17% 78%;
+    --rule-strong: 45 10% 52%;
+    --border: 42 17% 78%;
+    --input: 42 17% 78%;
+    --ring: 174 41% 31%;
+
+    /* Chrome: the board's own structural ink — frames, keys, focus. */
+    --signal: 174 41% 31%;
+    --signal-ink: 45 30% 97%;
+
+    /* Amber tags a revision. Only delta tags and the active change use it. */
+    --tag: 39 79% 34%;
+
     /*
-     * Polyester drafting film: a cool blue-white, not paper cream. The scene
-     * is a work machine in an office, so light is the default and it is the
-     * colour of the material rather than of a page.
+     * The diff's two inks. These colour TEXT. The -wash values are a low-alpha
+     * mark on changed words only, never a fill behind a whole row.
      */
-    --background: 205 30% 96%;
-    --foreground: 212 42% 15%;
-
-    --card: 205 32% 98%;
-    --card-foreground: 212 42% 15%;
-    --popover: 205 32% 98%;
-    --popover-foreground: 212 42% 15%;
-
-    /* Graphite blue-black. The ink the whole sheet is drawn in. */
-    --primary: 212 42% 15%;
-    --primary-foreground: 205 32% 98%;
-
-    --secondary: 205 24% 90%;
-    --secondary-foreground: 212 42% 15%;
-    --muted: 205 24% 91%;
-    --muted-foreground: 208 16% 38%;
-    --accent: 205 26% 88%;
-    --accent-foreground: 212 42% 15%;
-
-    --destructive: 0 72% 42%;
-    --destructive-foreground: 205 32% 98%;
-
-    --rule: 205 20% 76%;
-    --rule-strong: 208 26% 52%;
-    --border: 205 20% 76%;
-    --input: 205 20% 76%;
-    --ring: 22 88% 45%;
-
-    /*
-     * Survey orange. Revision marks only — clouds, delta tags, the active
-     * change, focus. Never a decorative accent.
-     */
-    --signal: 22 88% 45%;
-    --signal-ink: 205 32% 98%;
-
-    /* The diff's own two inks. Nothing else on the site may use these. */
-    --diff-added: 145 62% 24%;
-    --diff-added-bg: 145 48% 88%;
-    --diff-removed: 355 68% 36%;
-    --diff-removed-bg: 355 62% 91%;
+    --diff-added: 104 42% 29%;
+    --diff-removed: 6 53% 40%;
 
     --font-mono-stack:
       ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   }
 
   .dark {
-    /* The same sheet on a lit drafting table at night. */
-    --background: 213 38% 9%;
-    --foreground: 200 22% 90%;
+    /* Warm charcoal, not black. The board at 2am. */
+    --background: 210 10% 9%;
+    --foreground: 44 20% 82%;
 
-    --card: 213 34% 12%;
-    --card-foreground: 200 22% 90%;
-    --popover: 213 34% 12%;
-    --popover-foreground: 200 22% 90%;
+    --card: 208 12% 12%;
+    --card-foreground: 44 20% 82%;
+    --popover: 208 12% 12%;
+    --popover-foreground: 44 20% 82%;
 
-    --primary: 200 22% 90%;
-    --primary-foreground: 213 38% 9%;
+    --primary: 44 20% 82%;
+    --primary-foreground: 210 10% 9%;
 
-    --secondary: 212 26% 17%;
-    --secondary-foreground: 200 22% 90%;
-    --muted: 212 26% 16%;
-    --muted-foreground: 205 15% 64%;
-    --accent: 212 26% 20%;
-    --accent-foreground: 200 22% 90%;
+    --secondary: 209 12% 16%;
+    --secondary-foreground: 44 20% 82%;
+    --muted: 209 12% 15%;
+    --muted-foreground: 200 7% 59%;
+    --accent: 209 12% 20%;
+    --accent-foreground: 44 20% 82%;
 
-    --destructive: 0 62% 52%;
-    --destructive-foreground: 200 22% 92%;
+    --destructive: 6 47% 65%;
+    --destructive-foreground: 44 20% 88%;
 
-    --rule: 210 20% 27%;
-    --rule-strong: 205 18% 48%;
-    --border: 210 20% 27%;
-    --input: 210 20% 27%;
-    --ring: 28 92% 58%;
+    --rule: 210 14% 25%;
+    --rule-strong: 205 10% 48%;
+    --border: 210 14% 25%;
+    --input: 210 14% 25%;
+    --ring: 172 24% 55%;
 
-    --signal: 28 92% 58%;
-    --signal-ink: 213 38% 9%;
+    --signal: 172 24% 55%;
+    --signal-ink: 210 10% 9%;
 
-    --diff-added: 142 62% 70%;
-    --diff-added-bg: 148 48% 14%;
-    --diff-removed: 355 82% 76%;
-    --diff-removed-bg: 356 52% 16%;
+    --tag: 38 62% 59%;
+
+    --diff-added: 92 38% 60%;
+    --diff-removed: 6 49% 66%;
   }
 
   * {
@@ -212,13 +210,19 @@
     color: hsl(var(--muted-foreground));
   }
 
-  /*
-   * The delta tag a drafter writes inside a revision cloud. The cloud itself
-   * is drawn inline by the viewer as a signal rule down the changed run: a
-   * literal scallop at 21px row height would read as noise.
-   */
+  /* The delta tag marking a revision. Amber, and amber marks nothing else. */
   .delta-tag {
     @apply inline-flex items-center justify-center font-mono text-[0.625rem];
+    color: hsl(var(--tag));
+  }
+
+  /*
+   * Box-drawn chrome. A rule made of the content's own characters rather than
+   * of a border — the board's one structural flourish, used where a frame edge
+   * would otherwise be a plain hairline.
+   */
+  .box-rule {
+    @apply select-none overflow-hidden whitespace-nowrap font-mono text-xs leading-none;
     color: hsl(var(--signal));
   }
 }

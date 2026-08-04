@@ -60,9 +60,14 @@ const GRAMMARS: Record<Exclude<LanguageId, 'text'>, () => Promise<unknown>> = {
   yaml: () => import('@shikijs/langs/yaml'),
 };
 
+/*
+ * Gruvbox rather than GitHub. The visual world is warm charcoal and parchment;
+ * GitHub's themes are a cool blue-black, and syntax colour that disagrees with
+ * the surface it sits on reads as a bug rather than as highlighting.
+ */
 const THEMES = {
-  light: () => import('@shikijs/themes/github-light'),
-  dark: () => import('@shikijs/themes/github-dark'),
+  light: () => import('@shikijs/themes/gruvbox-light-soft'),
+  dark: () => import('@shikijs/themes/gruvbox-dark-soft'),
 };
 
 export type ThemeName = keyof typeof THEMES;
@@ -134,7 +139,7 @@ export async function highlightDocument(
     }),
   ]);
 
-  const themeName = theme === 'dark' ? 'github-dark' : 'github-light';
+  const themeName = theme === 'dark' ? 'gruvbox-dark-soft' : 'gruvbox-light-soft';
   const { tokens } = core.codeToTokens(code, { lang, theme: themeName });
 
   return tokens.map((line) =>
