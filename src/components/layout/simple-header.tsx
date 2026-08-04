@@ -6,12 +6,11 @@ import { GithubIcon } from '@/components/icons/github';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 /**
- * The sheet's top edge.
+ * The board's top edge.
  *
- * Drawn as drawing furniture rather than as a web nav bar: a single hairline
- * along the bottom and the name set in the drawing's own monospace. There is no
- * navigation because there is nowhere to navigate — the site is one surface, and
- * a nav bar listing the page you are already on is chrome for its own sake.
+ * A single hairline and the name in the board's own monospace. There is no
+ * navigation because there is nowhere to navigate — the site is one surface,
+ * and a nav bar listing the page you are already on is chrome for its own sake.
  */
 export function SimpleHeader() {
   return (
@@ -21,8 +20,9 @@ export function SimpleHeader() {
     >
       <div className="mx-auto flex h-12 max-w-[112rem] items-center gap-6 px-4 sm:px-6">
         <Link href="/" className="flex items-baseline gap-2.5 font-mono">
-          {/* The delta is the drafter's revision symbol, and it is the whole
-              mark. No logo tile. */}
+          {/* The delta is the whole mark — no logo tile. It is set in chrome
+              rather than in the amber that tags revisions, because here it is
+              a wordmark and not a mark against a change. */}
           <span aria-hidden className="text-signal">
             &#9651;
           </span>

@@ -7,8 +7,8 @@
 > be confirmed before they are treated as settled. Facts read directly out of
 > the code are unmarked. **Design ambition is confirmed** — see below.
 >
-> Still open: who the primary audience is, and which claim the product should
-> lead on. Both shape the copy more than the look.
+> Still open: which claim the product should lead on. It shapes the copy rather
+> than the look.
 
 ## Platform
 
@@ -16,10 +16,20 @@ web
 
 ## Users
 
-_(inferred)_ Developers first, but never only developers. The strongest
-evidence for the developer read is in the product itself: 20 syntax grammars, a
-unified patch export written to be accepted by `git apply`, hunks with
-configurable context, and a repository presented as a dev tool.
+**Confirmed.** Developers first, and never only developers. The product itself
+already leans that way — 20 syntax grammars, a unified patch export written to
+be accepted by `git apply`, hunks with configurable context — and that lean is
+correct.
+
+What "never only developers" binds, concretely:
+
+- Nothing may require knowing a term of art. Hunk, patch, unified, context: a
+  person who does not know these words must still be able to read the diff and
+  find what changed.
+- Controls say what they do in plain language. The developer-facing power lives
+  one layer down, not in the labels.
+- No feature may assume code. Syntax highlighting stays opt-in and off by
+  default, because plain text is a first-class input, not a degraded one.
 
 The second audience is anyone with two versions of a piece of text and no
 appetite for installing something: writers comparing drafts, ops staff
@@ -109,8 +119,6 @@ Constraints that are not negotiable:
 
 Explicitly undecided:
 
-- _(inferred)_ Whether the primary audience should be treated as developers or
-  as general users. Recorded as developers-first above; not confirmed.
 - _(inferred)_ Which positioning claim to lead on. Not confirmed.
 - Whether analytics will ever be added. Currently none.
 

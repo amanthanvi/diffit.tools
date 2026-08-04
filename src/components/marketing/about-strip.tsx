@@ -1,9 +1,10 @@
 /*
 DIRECTION CONTRACT
-THESIS: A diff is a revision to a sheet. Drafting's apparatus for recording
-exactly what changed — revision marks, delta tags, a revision table — carries
-the product, and the page refuses the gradient hero over icon-tile cards the
-category ships.
+THESIS: A diff is a revision, and a diff is a character grid. The board carries
+drafting's apparatus for recording exactly what changed — revision marks, delta
+tags, a revision table — on a warm ground where colour rides the text rather
+than the row. It refuses the gradient hero over icon-tile cards the category
+ships, and it refuses the tinted rows the category also ships.
 OWN-WORLD: Nightboard. Warm charcoal by night, parchment by day — never pure
 black on pure white. Colour is carried by text, never by the row behind it, so
 nothing is read through a tint. Five inks and no more; amber tags a revision;

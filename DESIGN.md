@@ -1,41 +1,47 @@
 ---
 name: diffit.tools
-description: A client-side text diff tool drawn as an engineering drawing revision sheet.
+description: A client-side text diff tool drawn on a warm, quiet board where colour is carried by ink and never by the row behind it.
 colors:
-  sheet: 'hsl(205 30% 96%)'
-  field: 'hsl(205 32% 98%)'
-  ink: 'hsl(212 42% 15%)'
-  ink-muted: 'hsl(208 16% 38%)'
-  rule: 'hsl(205 20% 76%)'
-  rule-strong: 'hsl(208 26% 52%)'
-  grid: 'hsl(205 24% 85%)'
-  signal: 'hsl(22 88% 45%)'
-  signal-ink: 'hsl(205 32% 98%)'
-  muted: 'hsl(205 24% 91%)'
-  accent: 'hsl(205 26% 88%)'
-  destructive: 'hsl(0 72% 42%)'
-  diff-added: 'hsl(145 62% 24%)'
-  diff-added-bg: 'hsl(145 48% 88%)'
-  diff-removed: 'hsl(355 68% 36%)'
-  diff-removed-bg: 'hsl(355 62% 91%)'
+  ground: 'hsl(44 24% 94%)'
+  ground-night: 'hsl(210 10% 9%)'
+  ink: 'hsl(220 8% 15%)'
+  ink-night: 'hsl(44 20% 82%)'
+  surface: 'hsl(45 30% 97%)'
+  surface-night: 'hsl(208 12% 12%)'
+  dim: 'hsl(70 3% 42%)'
+  dim-night: 'hsl(200 7% 59%)'
+  rule: 'hsl(42 17% 78%)'
+  rule-night: 'hsl(210 14% 25%)'
+  rule-strong: 'hsl(45 10% 52%)'
+  rule-strong-night: 'hsl(205 10% 48%)'
+  chrome: 'hsl(174 41% 31%)'
+  chrome-night: 'hsl(172 24% 55%)'
+  tag: 'hsl(39 79% 34%)'
+  tag-night: 'hsl(38 62% 59%)'
+  added: 'hsl(104 42% 29%)'
+  added-night: 'hsl(92 38% 60%)'
+  removed: 'hsl(6 53% 40%)'
+  removed-night: 'hsl(6 49% 66%)'
+  fail: 'hsl(6 53% 40%)'
+  fail-night: 'hsl(6 47% 65%)'
+  wash: 'hsl(44 16% 90%)'
+  wash-night: 'hsl(209 12% 15%)'
+  band: 'hsl(44 18% 89%)'
+  band-night: 'hsl(209 12% 16%)'
+  hover-fill: 'hsl(44 18% 86%)'
+  hover-fill-night: 'hsl(209 12% 20%)'
 typography:
   display:
     fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif'
-    fontSize: 'clamp(2.25rem, 5.5vw, 3.75rem)'
+    fontSize: 'clamp(1.5rem, 3vw, 2.1rem)'
     fontWeight: 600
-    lineHeight: 0.98
-    letterSpacing: '-0.035em'
-  headline:
-    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif'
-    fontSize: '1.5rem'
-    fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: 1.05
     letterSpacing: '-0.03em'
   title:
     fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
     fontSize: '1.125rem'
     fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: '1.75rem'
     letterSpacing: '-0.025em'
   body:
     fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif'
@@ -47,14 +53,13 @@ typography:
     fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
     fontSize: '0.875rem'
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: '1.25rem'
     letterSpacing: 'normal'
     fontFeature: "'tnum' 1"
   label:
     fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
     fontSize: '0.625rem'
     fontWeight: 400
-    lineHeight: 1.4
     letterSpacing: '0.18em'
 rounded:
   sm: '0px'
@@ -63,201 +68,228 @@ rounded:
 spacing:
   field-x: '0.75rem'
   field-y: '0.5rem'
-  gutter: '1.25rem'
-  gutter-wide: '2rem'
-  grid: '2rem'
-  band: '3rem'
+  band-x: '1.25rem'
+  band-x-wide: '2rem'
+  page-x: '1rem'
+  page-x-wide: '1.5rem'
+  gutter: '1.5rem'
+  line-number: '3rem'
+  row: '21px'
+  container: '112rem'
 components:
-  button-stamp:
-    backgroundColor: '{colors.signal}'
-    textColor: '{colors.signal-ink}'
-    typography: '{typography.code}'
-    rounded: '{rounded.sm}'
-    padding: '0 1.5rem'
-    height: '2.75rem'
-  button-stamp-hover:
-    backgroundColor: 'transparent'
-    textColor: '{colors.signal}'
   button-solid:
     backgroundColor: '{colors.ink}'
-    textColor: '{colors.field}'
+    textColor: '{colors.ground}'
     rounded: '{rounded.sm}'
     padding: '0.5rem 1rem'
     height: '2.5rem'
   button-outline:
-    backgroundColor: '{colors.sheet}'
+    backgroundColor: '{colors.ground}'
     textColor: '{colors.ink}'
     rounded: '{rounded.sm}'
-    padding: '0 1rem'
+    padding: '0.5rem 1rem'
+    height: '2.5rem'
+  button-ghost:
+    backgroundColor: 'transparent'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.sm}'
+    padding: '0.5rem 1rem'
     height: '2.5rem'
   button-ghost-hover:
-    backgroundColor: '{colors.accent}'
+    backgroundColor: '{colors.hover-fill}'
     textColor: '{colors.ink}'
   field:
     backgroundColor: 'transparent'
-    textColor: '{colors.ink}'
+    textColor: '{colors.dim}'
     typography: '{typography.label}'
     rounded: '{rounded.sm}'
-    padding: '{spacing.field-y} {spacing.field-x}'
+    padding: '0.5rem 0.75rem'
   pane:
-    backgroundColor: '{colors.field}'
+    backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
     typography: '{typography.code}'
     rounded: '{rounded.sm}'
     padding: '0.75rem'
-  diff-row-added:
-    backgroundColor: '{colors.diff-added-bg}'
-    textColor: '{colors.ink}'
+  diff-line-added:
+    backgroundColor: 'transparent'
+    textColor: '{colors.added}'
     typography: '{typography.code}'
     height: '21px'
-  diff-row-removed:
-    backgroundColor: '{colors.diff-removed-bg}'
-    textColor: '{colors.ink}'
+  diff-line-removed:
+    backgroundColor: 'transparent'
+    textColor: '{colors.removed}'
     typography: '{typography.code}'
     height: '21px'
+  diff-word-added:
+    backgroundColor: 'hsl(104 42% 29% / 0.22)'
+    textColor: '{colors.added}'
+  diff-word-removed:
+    backgroundColor: 'hsl(6 53% 40% / 0.22)'
+    textColor: '{colors.removed}'
   gap-row:
-    backgroundColor: '{colors.muted}'
-    textColor: '{colors.ink-muted}'
-    typography: '{typography.label}'
+    backgroundColor: 'hsl(44 16% 90% / 0.5)'
+    textColor: '{colors.dim}'
     height: '21px'
-  revision-gutter-active:
-    backgroundColor: 'hsl(22 88% 45% / 0.1)'
-    textColor: '{colors.signal}'
+  delta-tag:
+    backgroundColor: 'transparent'
+    textColor: '{colors.tag}'
     typography: '{typography.label}'
+  revision-gutter-active:
+    backgroundColor: 'hsl(39 79% 34% / 0.1)'
+    textColor: '{colors.tag}'
     width: '1.5rem'
+  toolbar:
+    backgroundColor: 'hsl(44 18% 89% / 0.4)'
+    textColor: '{colors.ink}'
+    padding: '0.5rem 0.75rem'
+  header:
+    backgroundColor: '{colors.ground}'
+    textColor: '{colors.ink}'
+    height: '3rem'
+    padding: '0 1rem'
 ---
 
 # Design System: diffit.tools
 
 ## Overview
 
-**Creative North Star: "The Revision Sheet"**
+**Creative North Star: "Nightboard"**
 
-The whole product is drawn as an engineering drawing on polyester drafting film.
-Drafting is the one discipline that formalised marking exactly what changed — a
-cloud around every altered region, a delta tag carrying the revision number, a
-revision table, zone letters down the margin — and those conventions map onto
-hunks, change navigation and history without inventing anything. The thesis is
-literal: **a diff is a revision to a sheet.** Everything downstream follows from
-taking that seriously rather than decoratively.
+A drafting sheet's discipline — hairlines, field labels, delta tags, everything
+landing on a monospace cell grid — carried on the warmth and character-grid
+construction of a dial-up board. Both parent worlds gave up their loudest parts
+to get here. The board loses its sixteen vibrating ANSI colours and its pure
+black. The sheet loses its drafting grid, because nothing decorative sits behind
+working text.
 
-The material is film, not paper. The base is a cool blue-white
-(`{colors.sheet}`), never cream; the ink is a graphite blue-black
-(`{colors.ink}`); the drawing is executed in hairlines of one weight and one
-colour. There are no shadows and no rounded corners anywhere — depth is produced
-entirely by rules and by the 8mm grid showing through. Regions are bounded by
-continuous 1px rules that reach the edges of their container, so the page reads
-as one sheet subdivided rather than as a stack of floating cards. There is no
-card component in this codebase; the title-block field is the only container it
-has.
+The ground is warm and stays warm: parchment by day, charcoal at night, never
+pure black on pure white. The single largest decision in the system is that
+**colour is carried by text, never by the row behind it**. A changed line is
+coloured ink on exactly the same ground as every unchanged line, so nothing in
+the diff is ever read through a tint. Word-level marks are the only fill inside
+the working area, and they are a 22% wash of the row's own ink over the handful
+of characters that actually changed.
 
-Colour is rationed to the point of being a grammar. Survey orange
-(`{colors.signal}`) is not an accent — it is the revision mark, and it appears
-only where something has changed or is being acted on. Red and green
-(`{colors.diff-removed}` / `{colors.diff-added}`) are the diff's own two inks and
-carry no other meaning anywhere in the product. Monospace is used the way a
-drafter uses lettering: for annotation, measurement and instruction. It is never
-worn as costume over prose. The confirmed anti-reference is the category default
-this page used to be — a gradient hero over four icon-tile cards, with invented
-metrics under it.
+Everything else is rationed to match. Five inks and no more — ground, dim,
+chrome, added, removed — plus amber, which marks a revision and marks nothing
+else. Corners are square at the token level (`--radius-sm/md/lg` are all `0px`),
+depth comes from hairlines rather than shadow, and there is no card component in
+the codebase. The confirmed visual rejections are the category's gradient hero
+over four icon-tile cards, and any surface treatment that competes with the
+answer for attention.
 
 **Key Characteristics:**
 
-- Hairline construction: one border weight (1px), one border colour, no shadows.
-- Square corners everywhere; all three radius tokens are `0px`.
-- An 8mm (2rem) drafting grid, drawn as a background gradient, staging the open areas.
-- Graphite blue-black ink on cool blue-white film, in both light and dark.
-- Survey orange reserved for revision marks; red and green reserved for the diff.
-- Monospace for annotation, labels, values, code and actions; Inter for prose.
-- Full-bleed rules and dividing lines instead of containers; no card exists.
-- Live instrument on the landing page instead of a screenshot or a claim.
+- Warm ground in both themes; deliberately never `#000` on `#fff`.
+- No row fills anywhere in the diff — colour lands on the glyphs.
+- Five inks plus amber; a sixth means the design has not finished editing itself.
+- Amber tags a revision only; chrome (a muted teal) owns frames, keys and focus.
+- Square corners everywhere, enforced by the radius tokens rather than per component.
+- One hairline weight and one hairline colour; no shadow in the working surface.
+- Monospace for annotation, measurement, values and code; Inter for prose.
+- Gruvbox soft syntax themes, picked to agree with the warm ground.
+- Box-drawn chrome spent exactly once, and outside the working area.
 
 ## Colors
 
-A near-monochrome graphite-on-film palette with exactly two colour systems
-layered over it, each with a single job and a hard boundary.
+Two warm near-monochrome grounds with a very short list of coloured inks laid on
+top, each with one job and a hard boundary.
 
 Every colour is authored as a bare HSL triplet on `:root` and `.dark` in
 `src/styles/app.css`, consumed as `hsl(var(--token))`, and mapped into Tailwind
 by the `@theme inline` block. Light and dark are a pure variable swap; no
-component branches on theme.
+component branches on theme. Frontmatter keys ending `-night` are the `.dark`
+values of the same variable.
 
 ### Primary
 
-- **Survey Orange** (`{colors.signal}` light / `hsl(28 92% 58%)` dark): the
-  revision mark. It draws the gutter rule beside a changed run, the delta tag on
-  that run's first row, the active change block's tint and counter, the header's
-  delta glyph and active-route underline, the "Open the sheet" stamp, the switch
-  and slider handles, the drag-over border on a pane, and the focus ring
-  (`--ring` is set to the same value in both themes). It is legible on film at
-  small sizes and deliberately scarce; on a typical screen it occupies well under
-  a tenth of the pixels.
-- **Signal Ink** (`{colors.signal-ink}`): the film colour, used as type on top of
-  a filled orange stamp. Its only job.
+- **Chrome** (`{colors.chrome}` / `{colors.chrome-night}`, `--signal`): a muted
+  teal, and the only structural accent. It draws the focus ring (`--ring` is set
+  to the same value in both themes), the checked switch and its thumb, the
+  slider handle, the drag-over border on a pane, the delta glyph in the wordmark,
+  the underline on the source link's hover, the current row's tag in the revision
+  table, and the box-drawn rule. It is desaturated on purpose: chrome is meant to
+  be found, not noticed.
 
 ### Secondary
 
-- **Added Green** (`{colors.diff-added}` light / `hsl(142 62% 70%)` dark) and
-  **Added Wash** (`{colors.diff-added-bg}` light / `hsl(148 48% 14%)` dark): an
-  inserted line's row background is the wash; the ink is used for the intra-line
-  word tint (at 25% alpha) and for the `+N` figure in the measurement strip.
-- **Removed Red** (`{colors.diff-removed}` light / `hsl(355 82% 76%)` dark) and
-  **Removed Wash** (`{colors.diff-removed-bg}` light / `hsl(356 52% 16%)` dark):
-  the same arrangement for deletions.
-
-These are conventional on purpose. A diff people misread is worse than a plain
-one, so red-means-removed and green-means-added are never reinterpreted, and
-colour is never the only channel: the `+`/`-` marker, the line numbers and the
-row pairing carry the same information.
-
-### Neutral
-
-- **Film** (`{colors.sheet}` light / `hsl(213 38% 9%)` dark): the sheet itself.
-  The page background and the default surface. Cool and blue, not warm paper.
-- **Field White** (`{colors.field}` light / `hsl(213 34% 12%)` dark): a half-step
-  lighter than the film. Used inside text panes, the diff viewer body and the
-  demo figure, so a data region reads as sitting _on_ the sheet without needing a
-  shadow to say so.
-- **Graphite** (`{colors.ink}` light / `hsl(200 22% 90%)` dark): all body and
-  heading type, and the fill on the solid button. This is the ink the sheet is
-  drawn in.
-- **Pencil** (`{colors.ink-muted}` light / `hsl(205 15% 64%)` dark): secondary
-  prose, field labels, line numbers, zone letters, inactive controls.
-- **Hairline** (`{colors.rule}` light / `hsl(210 20% 27%)` dark): the one border
-  colour. `--border` and `--input` are aliases of it, so every default Tailwind
-  border in the codebase lands on the same value.
-- **Hairline Strong** (`{colors.rule-strong}` light / `hsl(205 18% 48%)` dark):
-  the emphasis weight — a hovered outline button's edge, the slider track, the
-  scrollbar thumb on hover. It is the second and last stroke value.
-- **Grid** (`{colors.grid}` light / `hsl(212 24% 16%)` dark): the 8mm drafting
-  grid lines. Always the quietest visible mark on the sheet.
-- **Wash** (`{colors.muted}` light / `hsl(212 26% 16%)` dark) and **Tint**
-  (`{colors.accent}` light / `hsl(212 26% 20%)` dark): the collapsed-gap row, the
-  toolbar band, the empty half of a split row, and ghost-button hover.
+- **Revision Amber** (`{colors.tag}` / `{colors.tag-night}`, `--tag`): the
+  revision mark. It rules the gutter beside a changed run, fills the active
+  block's gutter at 10%, and numbers the change in the navigator. It is scarce by
+  construction — on a screen full of diff it is a few vertical hairlines and one
+  counter.
 
 ### Tertiary
 
-- **Error Red** (`{colors.destructive}` light / `hsl(0 62% 52%)` dark): reserved
-  for genuine failure — the destructive toast and the over-the-limit share
-  message. It is a separate system from the diff's red and must never appear on
-  the sheet body, only in transient overlays.
+- **Added** (`{colors.added}` / `{colors.added-night}`, `--diff-added`) and
+  **Removed** (`{colors.removed}` / `{colors.removed-night}`, `--diff-removed`):
+  the diff's two inks. They colour the line's text, and at 22% alpha they mark
+  the changed words inside it. They are conventional on purpose — green added,
+  red removed — and they are never reinterpreted.
+- **Failure** (`{colors.fail}` / `{colors.fail-night}`, `--destructive`): the
+  destructive toast and the over-the-ceiling share message. It is deliberately
+  the same red as Removed (identical by day, within two points of lightness at
+  night), so the palette does not grow a sixth ink to say "this went wrong".
+
+### Neutral
+
+- **Ground** (`{colors.ground}` / `{colors.ground-night}`, `--background`): the
+  board. Warm parchment by day, warm charcoal at night.
+- **Ink** (`{colors.ink}` / `{colors.ink-night}`, `--foreground`): all body and
+  heading type. `--primary` carries the identical value and `--primary-foreground`
+  the ground, so the solid button is literally the page inverted.
+- **Surface** (`{colors.surface}` / `{colors.surface-night}`, `--card` and
+  `--popover`, which are the same value): a half-step off the ground. It fills
+  the textareas and the diff viewer body so a data region reads as sitting on the
+  board without needing a shadow to say so.
+- **Dim** (`{colors.dim}` / `{colors.dim-night}`, `--muted-foreground`): field
+  labels, line numbers, secondary prose, inactive controls, the gap row.
+- **Hairline** (`{colors.rule}` / `{colors.rule-night}`, `--rule`): the one
+  border colour. `--border` and `--input` alias it, so every default Tailwind
+  border in the codebase lands on the same value.
+- **Hairline Strong** (`{colors.rule-strong}` / `{colors.rule-strong-night}`,
+  `--rule-strong`): the second and last stroke value — the unchecked switch
+  thumb, the slider track, the scrollbar thumb on hover.
+- **Quiet fills** — **Wash** (`{colors.wash}`, `--muted`), **Band**
+  (`{colors.band}`, `--secondary`) and **Hover Fill** (`{colors.hover-fill}`,
+  `--accent`) are one family at three lightness steps, always used at partial
+  alpha: the collapsed-gap row and the empty half of a split row (Wash), the
+  toolbar band (Band), ghost-button hover and the selected command-palette item
+  (Hover Fill). They are surfaces, not inks, and they do not count against the
+  five.
 
 ### Named Rules
 
-**The Revision Mark Rule.** Survey orange means _something changed here, or you
-are acting on it right now_. Revision clouds, delta tags, the active change
-block, the change counter, the primary stamp, focus. It is never a generic
-accent, never a brand colour on a heading, never a decorative highlight. If you
-cannot name the revision it marks, use ink.
+**The Ink-Not-Row Rule.** Colour is carried by the text and never by the row
+behind it. A changed line is coloured glyphs on the ordinary ground. The only
+fill permitted inside a diff row is the 22% word-level mark on the characters
+that actually changed, and one exception that marks absence rather than change:
+the empty half opposite an insertion takes Wash at 40%, and it contains no text.
+Audit test: if you can see where a change is with the text hidden, the rule is
+broken.
 
-**The Two Inks Rule.** Red and green belong to the diff. Nothing else in the
-product may use them, or they stop meaning removed and added. There is exactly
-one exception in the codebase, and it proves the rule: the "Added / removed"
-field in the measurement strip, which is describing precisely those two things.
+**The Never-Only-Colour Rule.** Colour is never the sole carrier of meaning.
+With syntax highlighting on, Shiki's inline colour wins on the text and the diff
+side is still carried by three other channels: the word mark, the `+`/`-` glyph,
+and the line numbers. Any new state must survive being rendered in one colour.
 
-**The Ink-on-Film Rule.** Everything that is not a revision mark and not the diff
-is graphite on film. Before reaching for a colour, check whether the answer is a
-hairline, a tracked label, or nothing at all.
+**The Amber Rule.** Amber means _a revision happened here_. Delta tags, the
+gutter rule down a changed run, the active block. It is never a generic accent,
+never a heading colour, never a highlight. If you cannot name the revision it
+marks, it is the wrong colour.
+
+**The Chrome Rule.** Chrome belongs to frames, keys and focus — the parts of the
+interface you operate rather than read. It is never used to mean "changed", and
+it is never used to make something look important.
+
+**The Five Inks Rule.** Ground, dim, chrome, added, removed, plus amber. That is
+the whole list. A design that needs a sixth ink has not finished editing itself;
+the answer is a hairline, a label, a weight change, or nothing.
+
+**The Warm Ground Rule.** The ground is warm in both themes and is never pure
+black or pure white. Pure black on pure white halates, and it is the reason
+terminal screenshots are tiring to read. New surfaces derive from Ground or
+Surface; they do not introduce a neutral of their own.
 
 ## Typography
 
@@ -268,115 +300,112 @@ hairline, a tracked label, or nothing at all.
 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace`. No webfont is loaded
 for it.
 
-**Character:** a two-voice pairing borrowed straight from a drawing sheet. Inter,
-set tight and heavy at large sizes, does the sheet's few statements. The
-monospace does everything else a drafter would letter by hand: field labels,
-measured values, sheet titles, counts, code and the actions themselves. Tabular
-figures are on globally (`font-feature-settings: 'tnum' 1` on `body`) so numbers
-never jitter as a diff updates.
+**Character:** two voices with a clean division of labour. Monospace does
+everything the board would letter by hand — field labels, measured values,
+titles, counts, code — and Inter does the sentences. Tabular figures are on
+globally (`font-feature-settings: 'tnum' 1` on `body`) so numbers never jitter as
+a diff recomputes on every keystroke.
 
 ### Hierarchy
 
-- **Display** (600, `clamp(2.25rem, 5.5vw, 3.75rem)`, line-height 0.98, tracking
-  −0.035em): the landing page's two-line statement, and nothing else. The second
-  line drops to Pencil so the pair reads as statement-then-qualifier.
-- **Headline** (600, 1.5rem, line-height 1.25, tracking −0.03em): the closing
-  statement band. One per page at most.
-- **Title** (mono, 400, 1.125rem, tracking −0.025em): the sheet's own name —
-  "Comparison" on `/diff`, sitting under a tracked "Sheet" label. Section
-  headings use the same face one step down (0.875rem).
-- **Body** (400, 1rem, line-height 1.625): prose, held to 46–52ch by explicit
-  `max-w-[46ch]` / `max-w-[52ch]`. Supporting notes drop to 0.875rem in Pencil.
-- **Code** (mono, 400, 0.875rem, line-height 1.5 — exactly 21px, the virtualizer's
-  row height): every diff row, both input textareas (leading 1.55), specification
-  values, and button labels on the stamp.
-- **Label** (mono, 400, 0.625rem, uppercase, tracking 0.18em, Pencil): the
+- **Display** (Inter 600, `clamp(1.5rem, 3vw, 2.1rem)`, line-height 1.05,
+  tracking −0.03em, balanced): the one statement below the tool, held to 24ch,
+  with its second line dropped to Dim so the pair reads as statement then
+  qualifier. One per page.
+- **Title** (mono 400, 1.125rem, tracking −0.025em): the working surface's own
+  name, above the panes. Section headings use the same face a step or two down
+  (0.875rem for "Specification", 0.75rem for "Revision history").
+- **Body** (Inter 400, 1rem, line-height 1.625): prose, held to 62ch, generally
+  in Dim. Supporting notes drop to 0.875rem.
+- **Code** (mono 400, 0.875rem): every diff row, both textareas (line-height
+  1.55), specification values, history entries, and every measured figure.
+  Diff rows sit on a fixed 21px pitch set by the virtualizer, not by the
+  line-height.
+- **Label** (mono 400, 0.625rem, uppercase, tracking 0.18em, Dim): the
   `.field-label` class. Every field caption in the product, without exception.
+  A non-uppercase mono variant at 0.625rem with wide tracking carries the footer
+  colophon and the change counter.
 
 ### Named Rules
 
 **The Lettering Rule.** Monospace is annotation and measurement — labels, values,
-counts, code, sheet titles, and the words on an action. It is never used for a
-sentence someone has to read. Prose is Inter. Monospace as texture, atmosphere or
-"technical vibe" over paragraph copy is costume, and this world does not wear it.
+counts, code, titles, and the words on a control. It is never used for a sentence
+someone has to read. Monospace worn over paragraph copy as "technical
+atmosphere" is costume, and this world does not wear it.
 
-**The Field Label Rule.** Any caption above a value uses `.field-label` verbatim.
-Do not invent a second small-caption style, do not vary its tracking, and do not
-set it in the sans face. It is the single mark that makes an arbitrary box read
-as a title-block field.
+**The Field Label Rule.** Any caption above a value uses `.field-label`
+verbatim. Do not invent a second small-caption style, do not vary its tracking,
+and do not set it in the sans face. It is the single mark that makes an arbitrary
+box read as a field on the board.
 
-**The Measured Figure Rule.** Every number on either page is computed by the
-engine at render time. This product previously shipped a hardcoded "1 of 5"
-counter, a similarity field wired to a constant, and a density chart that was a
-solid rectangle. A figure that cannot be measured does not get typeset.
+**The Measured Figure Rule.** Every number displayed is computed at render time.
+This product previously shipped a hardcoded change counter, a similarity field
+wired to a constant, and a chart that was a solid rectangle. A figure that cannot
+be measured does not get typeset.
 
 ## Layout
 
-One container width across the whole product: `max-w-[112rem]` with
-`px-4 sm:px-6`. Inside it, every band is bounded by a vertical hairline on both
-sides (`border-x border-rule`) and separated from its neighbour by a horizontal
-one, so scrolling the landing page reads as travelling down a single continuous
-sheet rather than past a series of sections.
+One container across the whole product: `max-w-[112rem]` with
+`{spacing.page-x}` rising to `{spacing.page-x-wide}` at `sm`. The working
+surface is at the top of the page and everything else is stacked beneath it in
+full-width bands; each band is bounded left and right by a vertical hairline
+(`border-x`) and separated from its neighbour by a horizontal one, so scrolling
+reads as travelling down one continuous board rather than past a stack of
+sections.
 
-The landing page's first viewport is a sheet proper: a 2rem-wide left margin
-strip ruled on both sides carrying the zone letters A–F (decorative, `aria-hidden`,
-hidden below `sm`), and beside it a grid-staged region split
-`lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]` — statement, stamp and prose on
-the left, the live comparison filling the right two-thirds. Below `lg` the two
-stack, statement first. The specification is a three-column definition list
-(`sm:grid-cols-[10rem_12rem_minmax(0,1fr)]`) that collapses to stacked rows on
-small screens; the notes band is two columns above `md`, one below; the footer
-title block runs 2 / 3 / 6 columns across `base` / `sm` / `lg`.
+The working surface itself is: a 3rem sticky header with a single hairline along
+its bottom; a ruled title row carrying the page's name, its one-line assurance
+and the icon controls; two equal panes (`lg:grid-cols-2`, stacked below `lg`,
+fixed `h-64`); and then one bordered region containing the toolbar, the
+measurement strip, the filters and the virtualized diff. The revision table
+appears below that only once there is history to show. Bands below carry the
+statement, the specification (`sm:grid-cols-[9rem_11rem_minmax(0,1fr)]`,
+collapsing to stacked rows) and the six-field footer strip
+(2 / 3 / 6 columns at `base` / `sm` / `lg`).
 
-`/diff` is the same container with a different rhythm: a ruled title block at the
-top, two equal input panes (`lg:grid-cols-2`, stacked below `lg`, fixed
-`h-64`), then the viewer as one bordered region containing toolbar, measurement
-strip, filters and the virtualized diff.
+Inside the diff, the rhythm is fixed by the monospace cell: a `{spacing.gutter}`
+revision gutter on the left of every row, `{spacing.line-number}` right-aligned
+line-number columns (one per side in split, two in unified), a 1rem `+`/`-`
+marker column in unified, and a 21px row pitch. Content width is computed in
+`ch` from the longest line so long lines can be scrolled to rather than
+clipped.
 
-Spacing is Tailwind's default scale used at a deliberately narrow set of steps.
-Title-block fields are `{spacing.field-y} {spacing.field-x}`; bands are
-`{spacing.gutter}` horizontal rising to `{spacing.gutter-wide}` at `sm`; vertical
-band padding is 2rem–4rem. The drafting grid module is `{spacing.grid}` (32px ≈
-8mm), which is also why 2rem recurs as a padding step — the layout lands on the
-grid it draws.
-
-Density is high and intentional. The diff viewer shrinks to fit short
-comparisons (`min(maxHeight, rows × 21px)`) rather than reserving 600px of empty
-sheet, and the measurement strip replaced three stacked statistic cards at a
-third of the height.
+Spacing is Tailwind's default scale at a deliberately narrow set of steps: field
+padding `{spacing.field-y} {spacing.field-x}`, band padding `{spacing.band-x}`
+rising to `{spacing.band-x-wide}` at `sm`, vertical band padding 1.5rem–2.5rem.
+Density is high and intentional — the viewer shrinks to fit short comparisons
+(`min(600px, rows × 21px)`) instead of reserving empty board, and below 48rem the
+split view falls back to unified because two ~150px columns are not a split view.
 
 ### Named Rules
 
 **The Continuous Rule.** Region boundaries are full-bleed hairlines that reach
-their container's edges. Do not inset a border to imply a floating panel — on a
-drawing, a line either divides the sheet or it does not exist.
+their container's edges, and adjacent rows are separated with `divide-y` rather
+than gaps. Do not inset a border to imply a floating panel: a line either divides
+the board or it does not exist.
 
-**The Staging Rule.** `.sheet-grid` marks the sheet's open areas — the hero, the
-closing band, the empty state. It never sits behind dense tabular content: the
-specification rows, the diff body and the footer fields are on plain film, so
-the grid reads as unused sheet rather than as texture under data.
+**The Nothing-Behind-Text Rule.** No grid, texture, gradient or wash sits behind
+anything a person is reading. Open areas are plain ground. This is why the
+predecessor world's drafting grid does not exist here in any form.
 
 ## Elevation & Depth
 
-**This system has no shadows.** There is no shadow scale, no elevation token, and
-no `box-shadow` authored anywhere in the stylesheet. Depth is produced by three
-devices only: the hairline (one weight, one colour), the half-step surface lift
-from Film to Field White, and the 8mm grid showing through open areas. A region
-sits "above" the sheet because it is ruled and its fill is a shade lighter, not
-because it casts anything.
+**The working surface has no shadows.** There is no shadow scale and no
+elevation token. Depth is produced by exactly two devices: the hairline (one
+weight, one colour, with Hairline Strong as the emphasis step) and the half-step
+fill lift from Ground to Surface. A region sits "above" the board because it is
+ruled and its fill is a shade lighter, not because it casts anything.
 
-The only survivors of Tailwind's shadow utilities are three portal-layer
-primitives inherited from the shadcn defaults — the dialog, the toast and the
-command palette still carry `shadow-lg`. That is drift, not doctrine. It is
-recorded here so it is not mistaken for a rule: new work must not add shadows,
-and those three are the conversion backlog, not the pattern.
+Recorded as drift, not doctrine: three inherited portal-layer primitives still
+carry `shadow-lg` — the dialog content, the toast, and the command palette's
+dialog wrapper. They are the conversion backlog. New work must not add shadows,
+and these three should lose theirs.
 
 ### Named Rules
 
-**The No-Shadow Rule.** Nothing in this product casts a shadow. If a surface
-needs to separate from what is behind it, rule it and lift its fill one step. A
-drawing is a flat sheet; the moment something floats, the metaphor is gone. The
-landing page passes `shadow-none` to the demo figure explicitly for this reason.
+**The Hairline Depth Rule.** Nothing in the working surface casts a shadow. If a
+surface needs to separate from what is behind it, rule it and lift its fill one
+step. The moment something floats, the world is gone.
 
 **The Two Strokes Rule.** There are exactly two stroke values: Hairline for every
 border at rest, Hairline Strong for emphasis and hover. A third weight, a
@@ -384,177 +413,202 @@ gradient border, or a doubled rule is not available.
 
 ## Shapes
 
-Corners are square everywhere. All three radius tokens (`--radius-sm`,
-`--radius-md`, `--radius-lg`) are `0px` in the `@theme inline` block, so the
-`rounded-sm` / `rounded-md` / `rounded-lg` utilities that remain scattered
-through the inherited primitives resolve to nothing. A drawing has no
-border-radius, and this is enforced at the token rather than component level so
-it cannot drift back one file at a time.
+Corners are square everywhere. All three radius tokens are `0px` in the
+`@theme inline` block, so the `rounded-sm` / `rounded-md` / `rounded-lg`
+utilities still scattered through the inherited Radix primitives resolve to
+nothing. This is enforced at the token rather than the component level so it
+cannot drift back one file at a time — but the literal classes are drift all the
+same, and a component that needs to be square should not be relying on a token to
+neutralise a radius it asked for.
 
-The form language is rectangles subdivided by rules. There is no card: the
-title-block field — a tracked `.field-label` above a monospace value, boxed in
-hairlines and butted against its neighbours — is the sheet's one container, and
-it composes into strips (the footer, the measurement bar) by sharing edges rather
-than by gaining gaps. The Radix primitives were squared to match: the switch is a
-rectangular track with a rectangular thumb, the slider is a 1px track with a
-2×4 rectangular handle, the toggle group is a ruled box whose selected item is
-filled rather than pill-shaped, and every button is a plain rectangle.
+The form language is rectangles subdivided by rules. There is no card component
+and no `--radius` above zero to build one with. Grouping is done by ruling a
+region and butting its neighbours against it: the footer strip, the measurement
+strip and the revision table are all the same move. The Radix primitives were
+squared to match — the switch is a rectangular track with a rectangular thumb,
+the slider is a 1px track with a 2×4 rectangular handle, the toggle group is a
+ruled box whose selected item is filled rather than pill-shaped.
 
-Round marks exist only where drafting itself is round: the delta glyph `△` that
-serves as the revision symbol and the logo, and the radio dot inside the export
-dialog. Those are marks, not containers, and the square-corner rule does not
-reach them.
+Round marks exist only where the mark itself is inherently round: the delta glyph
+`△` that serves as both revision symbol and wordmark, and the radio dot in the
+export dialog (`rounded-full`, the one radius in the codebase that is real).
+Those are marks, not containers.
+
+Box-drawing characters are the board's one structural flourish: a rule made of
+the content's own material rather than of a border. There is currently exactly
+one `.box-rule` in the product, at the top of the first band below the tool.
 
 ### Named Rules
 
 **The Square Corner Rule.** Every container, control, surface and overlay has a
-0px radius, set by the token, not by the component. If a new component needs a
-radius, the answer is no. The exception is a mark that is inherently round — a
-glyph, a radio dot — never a box.
+0px radius, set by the token and not by the component. If a new component wants a
+radius, the answer is no. The only exception is a mark that is inherently round —
+a glyph, a radio dot — never a box.
 
 **The No Card Rule.** There is no card component and none may be added. Group
 related information by ruling it and butting it against its neighbours. When
-something needs a container, it becomes a title-block field.
+something needs a container, it becomes a labelled field.
+
+**The Box-Drawing Rule.** Box-drawn chrome is spent sparingly and never inside
+the working area. One usage exists. A second needs a reason better than "it
+looked good", and a box-drawn frame around the diff itself is specifically
+refused: the working area is for the answer.
 
 ## Components
 
 ### Buttons
 
-- **Shape:** hard rectangle (0px), no shadow, `transition-colors` only.
-- **Stamp (primary):** the survey-orange call to action. Filled `{colors.signal}`
-  with `{colors.signal-ink}` type, 2.75rem tall, `0 1.5rem` padding, monospace at
-  0.875rem, prefixed by the `△` glyph. Used twice on the landing page and nowhere
-  else — it is the one action that opens the sheet.
-- **Hover / Focus:** the stamp inverts — the fill drops to transparent and the
-  type and border become orange, which reads as the stamp being lifted off the
-  sheet. Focus is a 2px orange ring with a 2px background-coloured offset
-  (`--ring` is `--signal`), applied via `focus-visible` only.
-- **Solid:** graphite fill, film type, 2.5rem tall. The default `Button` variant;
-  the confirming action inside a dialog.
-- **Outline:** transparent fill, Hairline border, 2.5rem tall; the border steps to
-  Hairline Strong on hover. Used for Clear, Cancel, and the "Specification"
-  jump link.
-- **Ghost:** type only, gaining the Tint background on hover. Every icon control
-  in the toolbars and the pane headers.
+- **Shape:** hard rectangle (0px), no shadow, `transition-colors` only, 2.5rem
+  tall at the default size and `h-8`/`h-9` for the small and icon variants used
+  in toolbars.
+- **Solid (default):** Ink fill, Ground type, hovering to 90% opacity. The
+  confirming action inside a dialog and the copy control beside the share link.
+- **Outline:** Ground fill with a Hairline border, taking Hover Fill on hover.
+  Clear, Cancel, Close.
+- **Ghost:** type only, gaining Hover Fill on hover. Every icon control in the
+  header, the pane headers, the toolbar and the revision table — which is most
+  of the buttons in the product.
+- **Focus:** a 2px Chrome ring with a 2px ground-coloured offset, on
+  `focus-visible` only.
+
+There is no filled-accent primary button anywhere in the product. The tool needs
+no call to action, because it is already the first thing on the page.
 
 ### Inputs / Fields
 
 - **Comparison pane:** a `.field-label` header strip with the Browse and Copy
   ghost controls flush right, hairlined and butted directly onto the textarea
   below it (`border-b-0` on the header, so the two share one rule). The textarea
-  is Field White, monospace 0.875rem at 1.55 line-height, `p-3`, spellcheck off,
-  no resize handle.
-- **Focus:** a 2px orange ring drawn _inside_ the pane (`ring-inset`), so the
+  is Surface, monospace 0.875rem at 1.55 line-height, `0.75rem` padding,
+  spellcheck off, no resize handle.
+- **Focus:** a 2px Chrome ring drawn _inside_ the pane (`ring-inset`), so the
   hairline geometry does not shift.
-- **Drag-over:** the pane's border turns orange and a full-cover monospace "Drop
-  to load" overlay appears at 85% background opacity. Dropping is just another
-  way to fill the pane — there is no separate upload surface.
-- **Title-block field:** `.field-label` above a monospace value, `0.5rem 0.75rem`
+- **Drag-over:** the pane's border turns Chrome and a full-cover monospace "Drop
+  to load" overlay appears over the ground at 85%. Dropping is just another way
+  to fill a pane; there is no separate upload surface.
+- **Labelled field:** `.field-label` above a monospace value, `0.5rem 0.75rem`
   padding, hairlines on the shared edges. This is the only container in the
-  system. It composes into the footer strip (5 facts + a source link) and the
-  measurement strip (Similar / Changes / Added-removed / Blocks, 2 columns rising
-  to 4).
+  system. It composes into the footer strip and the measurement strip by sharing
+  edges rather than by gaining gaps.
+- **Select:** the language picker is a native `<select>`, `h-8`, Hairline border,
+  monospace 0.75rem, ground fill.
+- **Switch / Slider:** a 2.25rem × 1.25rem ruled track whose thumb is a 0.875rem
+  square, going Chrome when checked over a 15% Chrome track; a 1px track with a
+  2×4 Chrome handle.
 
 ### Navigation
 
-- **Header:** 3rem tall, sticky, one hairline along the bottom, `bg-background/95`
-  with a light backdrop blur. The wordmark is the `△` glyph in orange beside
-  "diffit.tools" in monospace — there is no logo tile.
-- **Items:** monospace 0.75rem with wide tracking, Pencil at rest, Graphite on
-  hover. The active route is marked the way a drafter marks the current sheet: a
-  2px orange rule under it, not a colour change on the label.
+There is none, because there is one surface. The header is 3rem, sticky, ground
+at 95% with a light backdrop blur and one hairline along the bottom. The
+wordmark is the Chrome `△` glyph beside "diffit.tools" in monospace at 0.875rem
+— no logo tile. Only the theme toggle and a source link sit opposite it.
 
 ### The Revision Gutter (signature)
 
-The interaction the whole world exists to carry. On a drawing an altered region
-is circled with a revision cloud and tagged with a delta carrying the revision
-number; at 21px row height a literal scallop would read as noise, so it is drawn
-as a 1.5rem-wide gutter on the left of every row with a 2px orange rule down the
-entire changed run, and the delta tag (`△1`, `△2`, …) rendered on that run's
-first row only. The run the user is currently on gets full-strength orange plus a
-10% orange wash; the others sit at 45% and 60% opacity. Unchanged rows keep the
-gutter's width with a transparent border, so nothing shifts horizontally as you
-scroll.
+The mark the world exists to carry. Every row gets a `{spacing.gutter}` gutter on
+its left; rows inside a change block carry a 2px amber rule down the entire run,
+full strength on the block you are currently on (plus a 10% amber fill) and 45%
+elsewhere. Unchanged rows keep the gutter's width with a transparent border, so
+nothing shifts horizontally as you scroll. The delta tag (`△1`, `△2`, …) is
+rendered on the run's first row only.
 
-The gutter is `aria-hidden`. The change is already carried by the `+`/`-` marker,
-the line numbers and the row tint; announcing it a fourth time would be noise for
-a screen reader.
+The gutter is `aria-hidden`: the change is already carried by the `+`/`-` marker,
+the line numbers and the coloured text, and announcing it a fourth time would be
+noise.
 
 Beneath the viewer, **ChangeNav** states position as `△3 of 12` in tabular
-monospace with the current index in orange, and two chevron buttons that wrap
-modulo the block count and scroll the virtualizer to centre. The count is always
-the real number of change blocks.
+monospace with the current index in amber, and two chevron buttons that wrap
+modulo the block count and scroll the virtualizer to centre.
+
+Recorded as drift: the delta tag inside the gutter is painted Chrome
+(`text-signal`), which overrides the amber that `.delta-tag` sets, while the
+gutter rule beside it and the counter below it are amber. The same mark is
+therefore two colours in two places, and the tag should be amber in both.
 
 ### Diff Rows
 
 - **Split:** gutter, then two equal halves separated by a 1px divider, each with
-  a 3rem right-aligned line-number column in Pencil. A removed line takes the
-  Removed Wash, an added line the Added Wash; the empty half opposite an
-  insertion takes a 30% Wash tint so the gap reads as deliberate rather than as a
-  line that failed to render.
-- **Unified:** one row tinted by its own type, with both line-number columns and
-  a 1rem `+`/`-`/space marker column.
-- **Word level:** syntax colour and word-diff tint are independent channels over
-  the same characters. They are flattened into one run list (`mergeSpans`) and
-  never nested; the changed words carry the diff ink at 25% alpha on top of
+  a right-aligned line-number column in Dim. A removed line's text is Removed, an
+  added line's text is Added, and the row behind both is ordinary ground. The
+  empty half opposite an insertion takes Wash at 40% — the only row-level fill in
+  the system, and it marks absence, not change.
+- **Unified:** one row, its text coloured by its own type, with both line-number
+  columns and a 1rem `+`/`-`/space marker column.
+- **Word level:** syntax colour and the word-diff mark are independent channels
+  over the same characters. `mergeSpans` flattens them into one run list; they are
+  never nested. Changed words take a 22% wash of the row's own ink on top of
   whatever colour the grammar assigned.
-- **Collapsed gap:** a full-width button at exactly one row height, Wash
-  background, monospace 0.6875rem in Pencil, a chevron and "N unchanged lines".
-  It expands in place.
+- **Collapsed gap:** a full-width button at exactly one row height, Wash at 50%,
+  monospace 0.6875rem in Dim, a chevron and "N unchanged lines". It expands in
+  place.
+- **Syntax:** Shiki's `gruvbox-light-soft` and `gruvbox-dark-soft`, chosen
+  because they are warm. A cool blue-black syntax theme on this ground reads as a
+  bug rather than as highlighting. Documents past 200 kB are left unhighlighted.
 
 ### Overlays
 
-Dialogs, the command palette and toasts are square (the radius tokens zero the
-inherited `rounded-*` classes), sit on an 80% black overlay, and use
-`tw-animate-css` fade/zoom/slide at 200ms. They are the one place in the product
-where an inherited `shadow-lg` still survives; see Elevation & Depth.
+Dialogs, the command palette and toasts sit on an 80% black overlay and animate
+with `tw-animate-css` fade/zoom/slide at 200ms. Their radii resolve to zero
+through the tokens. Two things in this layer are drift: the `shadow-lg` noted
+under Elevation & Depth, and the destructive toast's close button, which is
+styled with literal Tailwind reds (`text-red-300`, `hover:text-red-50`,
+`focus:ring-red-400`, `ring-offset-red-600`) instead of the destructive tokens.
+Those reds are cool and outside the palette entirely.
+
+### Motion
+
+`transition-colors` is the default and covers almost everything. The switch
+animates transform and background colour together; the theme toggle crossfades
+its two icons with a rotate and scale; overlays use the 200ms enter/exit above.
+There is nothing else, and nothing autoplays.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** bound every region with a full-bleed 1px `{colors.rule}` hairline, and
-  step to `{colors.rule-strong}` for hover and emphasis. Those are the only two
-  strokes.
-- **Do** reserve `{colors.signal}` for revision marks: changed runs, delta tags,
-  the active block, the primary stamp, and focus rings.
-- **Do** keep `{colors.diff-added}` / `{colors.diff-removed}` inside the diff. The
-  "Added / removed" field is the single sanctioned exception, because it is
-  describing exactly those two things.
-- **Do** caption every value with `.field-label` (mono, 0.625rem, uppercase,
-  0.18em tracking) and set the value in monospace beneath it.
-- **Do** set prose in Inter at 1rem/1.625, held to 46–52ch.
-- **Do** convey depth with a rule plus a one-step fill lift from `{colors.sheet}`
-  to `{colors.field}`.
-- **Do** put `.sheet-grid` behind open staging areas — hero, closing band, empty
-  state — and leave dense data regions on plain film.
-- **Do** carry every change on at least two channels: colour plus the `+`/`-`
-  marker plus line numbers. Dark mode is a first-class condition, not a filter.
-- **Do** compute every displayed figure from the engine at render time.
+- **Do** colour changed lines by setting the text colour, and leave the row
+  behind them on the ordinary ground.
+- **Do** mark changed words with a 22% wash of that line's own ink, and nothing
+  wider.
+- **Do** carry every change on at least two channels: coloured text plus the
+  `+`/`-` glyph plus the line numbers. Dark is a first-class condition, not a
+  filter over the light one.
+- **Do** reserve amber for revision marks — delta tags, the gutter rule, the
+  active block.
+- **Do** use chrome for frames, keys and focus, and desaturate rather than
+  brighten when it needs to recede.
+- **Do** bound every region with a full-bleed 1px Hairline, stepping to Hairline
+  Strong only for hover and emphasis.
+- **Do** convey depth with a rule plus a one-step fill lift from Ground to
+  Surface.
+- **Do** caption every value with `.field-label` and set the value in monospace
+  beneath it.
+- **Do** keep the ground warm in both themes, and derive new surfaces from Ground
+  or Surface.
+- **Do** compute every displayed figure at render time.
 
 ### Don't:
 
-- **Don't** add a `box-shadow`, an elevation token, or a glow. Nothing in this
-  product floats.
-- **Don't** add a border radius. All three radius tokens are `0px`; new components
-  inherit square corners and must keep them. Only inherently round marks (the `△`
-  glyph, a radio dot) are exempt.
-- **Don't** introduce a card component, or reintroduce icon-tile feature cards.
-  Group by ruling and butting; when something needs a container, make it a
-  title-block field.
-- **Don't** use survey orange as a decorative accent, a heading colour, or a
-  brand wash. If you cannot name the revision it marks, it is the wrong colour.
-- **Don't** use red or green anywhere outside the diff and its one measurement
-  field — including for success states, warnings, or category tags.
-- **Don't** set paragraph prose in monospace. Monospace is annotation and
-  measurement, never atmosphere.
-- **Don't** add a gradient, a hero background image, a decorative illustration, or
-  a blurred colour blob. The material is flat film.
-- **Don't** animate anything beyond `transition-colors` and the overlay
-  enter/exit. No autoplay carousels — the landing demo's four-second autoplay was
-  removed because it cycled faster than a diff can be read.
+- **Don't** fill a diff row with a colour wash. Nothing in this product is read
+  through a tint.
+- **Don't** add a sixth ink. Reach for a hairline, a label, a weight, or nothing.
+- **Don't** use amber for anything that is not a revision, or chrome for anything
+  that is not chrome.
+- **Don't** use red or green outside the diff and the one measurement field that
+  describes exactly those two quantities.
+- **Don't** use pure black or pure white for a ground, a border, or type.
+- **Don't** add a `box-shadow`, an elevation token, or a glow.
+- **Don't** add a border radius. All three radius tokens are `0px`; only an
+  inherently round mark (the `△` glyph, a radio dot) is exempt.
+- **Don't** introduce a card component, or icon-tile feature cards. Group by
+  ruling and butting; when something needs a container, make it a labelled field.
+- **Don't** put box-drawn chrome inside the working area, or spend a second one
+  without a reason. There is exactly one in the product.
+- **Don't** put a grid, texture, gradient, illustration or blurred colour blob
+  behind anything a person is reading.
+- **Don't** set paragraph prose in monospace, or reach for it as atmosphere.
+- **Don't** animate beyond `transition-colors` and the 200ms overlay enter/exit.
 - **Don't** render a control that does nothing, a statistic that is not measured,
-  or a claim the page cannot demonstrate. This product has shipped all three
-  before.
+  or a claim the page cannot demonstrate.
 - **Don't** reach into the live DOM for anything needing the whole diff. The
   viewer is virtualized; export and print go through `toStandaloneHtml`.
