@@ -2,10 +2,13 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> **Provenance.** The interview round was not answered, so the facts below are
-> inferred from the repository and the user's stated brief. Every inferred item
-> is marked _(inferred)_. Facts read directly out of the code are unmarked.
-> Anything marked inferred should be confirmed before it is treated as settled.
+> **Provenance.** Most of this record was inferred from the repository when the
+> interview went unanswered. Inferred items are marked _(inferred)_ and should
+> be confirmed before they are treated as settled. Facts read directly out of
+> the code are unmarked. **Design ambition is confirmed** — see below.
+>
+> Still open: who the primary audience is, and which claim the product should
+> lead on. Both shape the copy more than the look.
 
 ## Platform
 
@@ -100,12 +103,15 @@ Constraints that are not negotiable:
   bytes of empty HTML to crawlers; search is a primary acquisition channel and
   that must not recur.
 - Documents above 200 kB are not syntax-highlighted, deliberately.
-- Two surfaces only: `/` and `/diff`.
+- One surface. The tool is at `/`; `/diff` renders the same page only so that
+  previously shared `/diff?data=` links keep working, and is canonicalised and
+  noindexed.
 
 Explicitly undecided:
 
 - _(inferred)_ Whether the primary audience should be treated as developers or
   as general users. Recorded as developers-first above; not confirmed.
+- _(inferred)_ Which positioning claim to lead on. Not confirmed.
 - Whether analytics will ever be added. Currently none.
 
 ## Brand Commitments
@@ -130,6 +136,31 @@ page itself.**
 
 What _can_ be demonstrated honestly: the tool working, live, on the page. A
 real diff is better proof than a number.
+
+## Design Ambition
+
+**Confirmed.** Quiet excellence blended with invisible utility.
+
+No signature look, but every detail correct — spacing, type scale, contrast,
+state. The visual world may be legible in the details, and never anywhere else.
+Concretely, and these are binding:
+
+- Expression lives in small precise moments: a gutter mark, a field label, a
+  delta tag. Never in a hero, a decorative frame, or an ornamental section.
+- Nothing decorative sits behind working text. No grid, no texture, no wash
+  under anything a person is reading.
+- The tool surface is close to expressionless. If a treatment competes with the
+  answer for attention, the answer wins and the treatment goes.
+- Fewer, quieter colours. A design that needs a second accent to work has not
+  finished editing itself.
+
+This is why the site is a single surface with the tool at the root.
+
+Not yet satisfied: the diff still fills changed rows with a colour wash, and
+reading text through a tint is the largest legibility cost a diff can pay. Both
+candidate directions under consideration drop row fills for that reason. Until
+one is chosen, this is a known gap between the stated ambition and the build,
+not a decision to keep the fills.
 
 ## Product Principles
 

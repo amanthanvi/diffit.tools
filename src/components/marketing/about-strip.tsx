@@ -85,7 +85,7 @@ export function AboutStrip() {
     <div data-print-hide>
       <section className="border-t border-rule">
         <div className="mx-auto max-w-[112rem] px-4 sm:px-6">
-          <div className="sheet-grid border-x border-rule px-5 py-10 sm:px-8">
+          <div className="border-x border-rule px-5 py-10 sm:px-8">
             <h2 className="max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-balance">
               Find what changed.
               <span className="block text-muted-foreground">Without sending it anywhere.</span>

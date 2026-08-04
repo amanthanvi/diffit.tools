@@ -171,7 +171,7 @@ export default function DiffContent() {
         ) : (
           /* The empty state says what to do, in the sheet's own voice, rather
              than leaving a blank region below the panes. */
-          <div className="sheet-grid border border-rule px-5 py-14 text-center" data-print-hide>
+          <div className="border border-rule px-5 py-12 text-center" data-print-hide>
             <p className="font-mono text-sm">Nothing to compare yet</p>
             <p className="mx-auto mt-2 max-w-[44ch] text-sm text-muted-foreground">
               Type, paste, or drop a file into either pane above. The comparison appears here as you

@@ -12,7 +12,10 @@
  *
  * Rules of the world:
  *   - Everything is drawn in hairlines. One weight, one colour, no shadows.
- *     Depth comes from the grid and the rules, not from elevation.
+ *     Depth comes from the rules alone, not from elevation. The drafting grid
+ *     was removed: the confirmed ambition forbids decoration behind text a
+ *     person is reading, and on a one-surface site there is nowhere else it
+ *     could go.
  *   - Corners are square. A drawing has no border-radius.
  *   - Signal orange belongs to revision marks only: clouds, delta tags, the
  *     active change. It is never a generic accent.
@@ -50,7 +53,6 @@
   /* Sheet furniture. Named for what they are on a drawing. */
   --color-rule: hsl(var(--rule));
   --color-rule-strong: hsl(var(--rule-strong));
-  --color-grid: hsl(var(--grid));
   --color-signal: hsl(var(--signal));
   --color-signal-ink: hsl(var(--signal-ink));
 
@@ -94,7 +96,6 @@
 
     --rule: 205 20% 76%;
     --rule-strong: 208 26% 52%;
-    --grid: 205 24% 85%;
     --border: 205 20% 76%;
     --input: 205 20% 76%;
     --ring: 22 88% 45%;
@@ -141,7 +142,6 @@
 
     --rule: 210 20% 27%;
     --rule-strong: 205 18% 48%;
-    --grid: 212 24% 16%;
     --border: 210 20% 27%;
     --input: 210 20% 27%;
     --ring: 28 92% 58%;
@@ -202,17 +202,6 @@
 }
 
 @layer components {
-  /*
-   * The drafting grid. 8mm minor squares, drawn once as a repeating gradient
-   * rather than as elements, so it costs nothing and never enters the DOM.
-   */
-  .sheet-grid {
-    background-image:
-      linear-gradient(to right, hsl(var(--grid)) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--grid)) 1px, transparent 1px);
-    background-size: 2rem 2rem;
-  }
-
   /*
    * A field in the title block: a small tracked label above a value, the
    * whole thing boxed in hairlines. This is the sheet's one container. It
