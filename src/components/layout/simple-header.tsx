@@ -1,29 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 
 import { GithubIcon } from '@/components/icons/github';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { cn } from '@/lib/utils';
-
-const navigation = [
-  { name: 'Overview', href: '/' },
-  { name: 'Sheet', href: '/diff' },
-];
 
 /**
  * The sheet's top edge.
  *
  * Drawn as drawing furniture rather than as a web nav bar: a single hairline
- * along the bottom, the sheet number set in the drawing's own monospace, and
- * the active route marked the way a drafter marks the current sheet — a rule
- * under it, not a colour change. Everything here reads from the theme tokens;
- * the previous version hardcoded gray-* and blue-* and ignored them entirely.
+ * along the bottom and the name set in the drawing's own monospace. There is no
+ * navigation because there is nowhere to navigate — the site is one surface, and
+ * a nav bar listing the page you are already on is chrome for its own sake.
  */
 export function SimpleHeader() {
-  const pathname = usePathname();
-
   return (
     <header
       className="sticky top-0 z-50 w-full border-b border-rule bg-background/95 backdrop-blur-sm"
@@ -38,27 +28,6 @@ export function SimpleHeader() {
           </span>
           <span className="text-sm font-semibold tracking-tight">diffit.tools</span>
         </Link>
-
-        <nav className="flex items-center gap-5">
-          {navigation.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'border-b-2 py-3 font-mono text-xs tracking-wide transition-colors',
-                  active
-                    ? 'border-signal text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
 
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />

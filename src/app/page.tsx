@@ -1,13 +1,22 @@
 import type { Metadata } from 'next';
 
-import HomeContent from '@/components/pages/home-content';
+import DiffContent from '@/components/pages/diff-content';
 
 export const metadata: Metadata = {
-  title: 'Diffit — Private text and code comparison',
+  title: 'diffit.tools — compare two versions of anything',
   description:
-    'Compare code and text in your browser. Nothing is uploaded, nothing is stored, no account needed.',
+    'Paste, type or drop two files and see exactly what changed. Runs entirely in your browser: nothing is uploaded, no account, no limits.',
+  alternates: { canonical: 'https://diffit.tools' },
 };
 
+/**
+ * The tool is the site.
+ *
+ * There is no separate landing page. Someone arriving at a diff tool came to
+ * compare two things, and making them read a pitch and click through to the
+ * product first is a step that earns nothing. Everything that is not the tool
+ * sits below it and is skippable.
+ */
 export default function Page() {
-  return <HomeContent />;
+  return <DiffContent />;
 }

@@ -6,8 +6,7 @@ const siteUrl = 'https://diffit.tools';
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: siteUrl, changeFrequency: 'monthly', priority: 1 },
-    { url: `${siteUrl}/diff`, changeFrequency: 'monthly', priority: 0.8 },
-  ];
+  // One surface. /diff still resolves for old share links but is marked
+  // noindex and canonicalised to the root, so it does not belong here.
+  return [{ url: siteUrl, changeFrequency: 'monthly', priority: 1 }];
 }

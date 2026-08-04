@@ -54,7 +54,7 @@ export function ShareDialog({ open, onOpenChange }: ShareDialogProps) {
   const url =
     tooLarge || !payload
       ? ''
-      : `${typeof window !== 'undefined' ? window.location.origin : ''}/diff?data=${payload}`;
+      : `${typeof window !== 'undefined' ? window.location.origin : ''}/?data=${payload}`;
 
   const handleOpenChange = (next: boolean) => {
     if (!next) setCopied(false);

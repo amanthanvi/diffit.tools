@@ -11,7 +11,9 @@ import { ExportDialog } from '@/components/diff/export-dialog';
 import { HistoryPanel } from '@/components/diff/history-panel';
 import { ShareDialog } from '@/components/diff/share-dialog';
 import { SharedDiffLoader, type SharedDiffPayload } from '@/components/diff/shared-diff-loader';
+import { SimpleFooter } from '@/components/layout/simple-footer';
 import { SimpleHeader } from '@/components/layout/simple-header';
+import { AboutStrip } from '@/components/marketing/about-strip';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_OPTIONS, type DiffOptions } from '@/components/ui/diff-filters';
 import { useHotkeys } from '@/hooks/use-hotkeys';
@@ -81,26 +83,33 @@ export default function DiffContent() {
   const hasContent = Boolean(leftContent || rightContent);
 
   return (
-    <div className={cn('min-h-screen bg-background', isFullscreen && 'fixed inset-0 z-50')}>
+    <div
+      className={cn(
+        'flex min-h-screen flex-col bg-background',
+        isFullscreen && 'fixed inset-0 z-50'
+      )}
+    >
       <Suspense fallback={null}>
         <SharedDiffLoader onLoad={handleSharedDiff} />
       </Suspense>
 
       {!isFullscreen && <SimpleHeader />}
 
-      <div
+      <main
         className={cn(
-          'mx-auto max-w-[112rem] px-4 sm:px-6',
+          'mx-auto w-full max-w-[112rem] px-4 sm:px-6',
           isFullscreen ? 'h-screen py-4' : 'py-6'
         )}
       >
         <div
-          className="mb-4 flex items-center justify-between border-b border-rule pb-3"
+          className="mb-4 flex items-center justify-between gap-4 border-b border-rule pb-3"
           data-print-hide
         >
-          <div>
-            <p className="field-label">Sheet</p>
-            <h1 className="mt-0.5 font-mono text-lg tracking-tight">Comparison</h1>
+          <div className="min-w-0">
+            <h1 className="font-mono text-lg tracking-tight">Compare two versions of anything</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Nothing is uploaded. Nothing is stored. No account.
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -172,7 +181,15 @@ export default function DiffContent() {
         )}
 
         {!isFullscreen && <HistoryPanel />}
-      </div>
+      </main>
+
+      {/* Everything that is not the tool lives below the tool. */}
+      {!isFullscreen && (
+        <>
+          <AboutStrip />
+          <SimpleFooter />
+        </>
+      )}
 
       <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
       <ExportDialog open={showExportDialog} onOpenChange={setShowExportDialog} result={result} />

@@ -1,7 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { CommandPalette as UICommandPalette } from '@/components/ui/command-palette';
 import { useDiffStore } from '@/stores/diff-store';
 
@@ -23,21 +21,12 @@ export interface CommandPaletteProps {
  * having both meant two listeners racing for the same state.
  */
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
-  const router = useRouter();
   const { clear } = useDiffStore();
 
+  // No Navigation group: the site is one surface, and offering to navigate
+  // from the page you are on to the page you are on is the kind of control
+  // that made the previous version of this palette useless.
   const commands = [
-    {
-      group: 'Navigation',
-      items: [
-        { label: 'Go to Home', keywords: ['home', 'landing'], onSelect: () => router.push('/') },
-        {
-          label: 'Go to Compare',
-          keywords: ['diff', 'compare', 'tool'],
-          onSelect: () => router.push('/diff'),
-        },
-      ],
-    },
     {
       group: 'Actions',
       items: [
