@@ -118,8 +118,14 @@ export default function DiffContent() {
         >
           <div className="min-w-0">
             <h1 className="font-mono text-lg tracking-tight">Compare two versions of anything</h1>
+            {/* "Nothing is stored" was false: both panes persist to
+                localStorage so a reload keeps your work, and recents keeps up
+                to 50 comparisons. The guarantee this tool can actually make is
+                about the network, not the disk — so say that, and say where the
+                text does live. A page whose premise is that every claim is
+                checkable cannot afford a comfortable one. */}
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Nothing is uploaded. Nothing is stored. No account.
+              Nothing is uploaded. No account. Your text stays in this browser.
             </p>
           </div>
 
