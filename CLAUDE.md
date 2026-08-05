@@ -39,7 +39,7 @@ A single app at the repo root. No monorepo, no workspaces, no `packages/`.
 src/app          App Router: / and /diff, plus robots.txt and sitemap.xml
 src/components   diff/ (the tool), ui/ (Radix + Tailwind), layout/, marketing/
 src/hooks
-src/lib          Pure logic — the only tested layer
+src/lib          Pure logic — where the tests mostly live
 src/stores       Zustand + persist
 src/styles
 ```

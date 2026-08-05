@@ -129,6 +129,12 @@ export const useDiffStore = create<DiffState & DiffActions>()(
             canUndo: index > 0,
             canRedo: true,
           });
+
+          // Undo changes the comparison, so recents has to follow it. Only
+          // typing used to write there, via the debounce this just cancelled,
+          // so the entry stayed at the pre-undo text and restoring it later
+          // resurrected the version the user had explicitly undone.
+          get().saveDiff();
         },
 
         redo: () => {
@@ -145,6 +151,8 @@ export const useDiffStore = create<DiffState & DiffActions>()(
             canUndo: true,
             canRedo: index < state.history.length - 1,
           });
+
+          get().saveDiff();
         },
 
         clear: () => {
