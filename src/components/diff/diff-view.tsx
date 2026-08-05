@@ -126,7 +126,20 @@ export function DiffView({
     return map;
   }, [blocks]);
 
-  const [activeBlock, setActiveBlock] = useState(0);
+  /**
+   * Which change block the navigator is pointing at.
+   *
+   * Clamped on read rather than reset in an effect. Editing the panes or
+   * toggling a filter can shrink the block list under a stored index, and the
+   * counter then read impossibly — `△3 of 1` — with no row marked active until
+   * a click happened to wrap it back into range. Deriving the clamp keeps the
+   * displayed value inside the list for the render that shrank it, with no
+   * second render and nothing for React 19's set-state-in-effect rule to
+   * catch. The stored index survives, so undoing the edit returns you to where
+   * you were.
+   */
+  const [storedBlock, setActiveBlock] = useState(0);
+  const activeBlock = Math.min(storedBlock, Math.max(0, blocks.length - 1));
 
   /**
    * Width the content needs before a line has to be clipped.
