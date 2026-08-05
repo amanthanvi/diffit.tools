@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-05T00:00:00Z",
+  "title": "Design System: diffit.tools",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Warm Parchment / Warm Charcoal",
+        "canonical": "hsl(44 24% 94%)",
+        "dark": "hsl(210 10% 9%)",
+        "cssVar": "--background (night value is a different hue: 210 10% 9%)",
+        "tonalRamp": [
+          "hsl(44 24% 15%)",
+          "hsl(44 24% 26%)",
+          "hsl(44 24% 37%)",
+          "hsl(44 24% 48%)",
+          "hsl(44 24% 59%)",
+          "hsl(44 24% 70%)",
+          "hsl(44 24% 82%)",
+          "hsl(44 24% 93%)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Board Ink",
+        "canonical": "hsl(220 8% 15%)",
+        "dark": "hsl(44 20% 82%)",
+        "cssVar": "--foreground, and --primary which carries the identical value",
+        "tonalRamp": [
+          "hsl(220 8% 15%)",
+          "hsl(220 8% 26%)",
+          "hsl(220 8% 37%)",
+          "hsl(220 8% 48%)",
+          "hsl(220 8% 59%)",
+          "hsl(220 8% 70%)",
+          "hsl(220 8% 82%)",
+          "hsl(220 8% 93%)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Half-Step Surface",
+        "canonical": "hsl(45 30% 97%)",
+        "dark": "hsl(208 12% 12%)",
+        "cssVar": "--card and --popover (same value)",
+        "tonalRamp": [
+          "hsl(45 30% 15%)",
+          "hsl(45 30% 26%)",
+          "hsl(45 30% 37%)",
+          "hsl(45 30% 48%)",
+          "hsl(45 30% 59%)",
+          "hsl(45 30% 70%)",
+          "hsl(45 30% 82%)",
+          "hsl(45 30% 93%)"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim",
+        "canonical": "hsl(70 3% 42%)",
+        "dark": "hsl(200 7% 59%)",
+        "cssVar": "--muted-foreground",
+        "tonalRamp": [
+          "hsl(70 3% 15%)",
+          "hsl(70 3% 26%)",
+          "hsl(70 3% 37%)",
+          "hsl(70 3% 48%)",
+          "hsl(70 3% 59%)",
+          "hsl(70 3% 70%)",
+          "hsl(70 3% 82%)",
+          "hsl(70 3% 93%)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "hsl(42 17% 78%)",
+        "dark": "hsl(210 14% 25%)",
+        "cssVar": "--rule, aliased by --border and --input",
+        "tonalRamp": [
+          "hsl(42 17% 15%)",
+          "hsl(42 17% 26%)",
+          "hsl(42 17% 37%)",
+          "hsl(42 17% 48%)",
+          "hsl(42 17% 59%)",
+          "hsl(42 17% 70%)",
+          "hsl(42 17% 82%)",
+          "hsl(42 17% 93%)"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "hsl(45 10% 52%)",
+        "dark": "hsl(205 10% 48%)",
+        "cssVar": "--rule-strong",
+        "tonalRamp": [
+          "hsl(45 10% 15%)",
+          "hsl(45 10% 26%)",
+          "hsl(45 10% 37%)",
+          "hsl(45 10% 48%)",
+          "hsl(45 10% 59%)",
+          "hsl(45 10% 70%)",
+          "hsl(45 10% 82%)",
+          "hsl(45 10% 93%)"
+        ]
+      },
+      "chrome": {
+        "role": "primary",
+        "displayName": "Chrome (Muted Teal)",
+        "canonical": "hsl(174 41% 31%)",
+        "dark": "hsl(172 24% 55%)",
+        "cssVar": "--signal, and --ring which carries the identical value",
+        "tonalRamp": [
+          "hsl(174 41% 15%)",
+          "hsl(174 41% 26%)",
+          "hsl(174 41% 37%)",
+          "hsl(174 41% 48%)",
+          "hsl(174 41% 59%)",
+          "hsl(174 41% 70%)",
+          "hsl(174 41% 82%)",
+          "hsl(174 41% 93%)"
+        ]
+      },
+      "tag": {
+        "role": "secondary",
+        "displayName": "Revision Amber",
+        "canonical": "hsl(39 79% 34%)",
+        "dark": "hsl(38 62% 59%)",
+        "cssVar": "--tag",
+        "tonalRamp": [
+          "hsl(39 79% 15%)",
+          "hsl(39 79% 26%)",
+          "hsl(39 79% 37%)",
+          "hsl(39 79% 48%)",
+          "hsl(39 79% 59%)",
+          "hsl(39 79% 70%)",
+          "hsl(39 79% 82%)",
+          "hsl(39 79% 93%)"
+        ]
+      },
+      "added": {
+        "role": "tertiary",
+        "displayName": "Added",
+        "canonical": "hsl(104 42% 29%)",
+        "dark": "hsl(92 38% 60%)",
+        "cssVar": "--diff-added",
+        "tonalRamp": [
+          "hsl(104 42% 15%)",
+          "hsl(104 42% 26%)",
+          "hsl(104 42% 37%)",
+          "hsl(104 42% 48%)",
+          "hsl(104 42% 59%)",
+          "hsl(104 42% 70%)",
+          "hsl(104 42% 82%)",
+          "hsl(104 42% 93%)"
+        ]
+      },
+      "removed": {
+        "role": "tertiary",
+        "displayName": "Removed",
+        "canonical": "hsl(6 53% 40%)",
+        "dark": "hsl(6 49% 66%)",
+        "cssVar": "--diff-removed",
+        "tonalRamp": [
+          "hsl(6 53% 15%)",
+          "hsl(6 53% 26%)",
+          "hsl(6 53% 37%)",
+          "hsl(6 53% 48%)",
+          "hsl(6 53% 59%)",
+          "hsl(6 53% 70%)",
+          "hsl(6 53% 82%)",
+          "hsl(6 53% 93%)"
+        ]
+      },
+      "fail": {
+        "role": "tertiary",
+        "displayName": "Failure",
+        "canonical": "hsl(6 53% 40%)",
+        "dark": "hsl(6 47% 65%)",
+        "cssVar": "--destructive; deliberately the same red as --diff-removed",
+        "tonalRamp": [
+          "hsl(6 53% 15%)",
+          "hsl(6 53% 26%)",
+          "hsl(6 53% 37%)",
+          "hsl(6 53% 48%)",
+          "hsl(6 53% 59%)",
+          "hsl(6 53% 70%)",
+          "hsl(6 53% 82%)",
+          "hsl(6 53% 93%)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "hsl(44 16% 90%)",
+        "dark": "hsl(209 12% 15%)",
+        "cssVar": "--muted",
+        "tonalRamp": [
+          "hsl(44 16% 15%)",
+          "hsl(44 16% 26%)",
+          "hsl(44 16% 37%)",
+          "hsl(44 16% 48%)",
+          "hsl(44 16% 59%)",
+          "hsl(44 16% 70%)",
+          "hsl(44 16% 82%)",
+          "hsl(44 16% 93%)"
+        ]
+      },
+      "band": {
+        "role": "neutral",
+        "displayName": "Band",
+        "canonical": "hsl(44 18% 89%)",
+        "dark": "hsl(209 12% 16%)",
+        "cssVar": "--secondary",
+        "tonalRamp": [
+          "hsl(44 18% 15%)",
+          "hsl(44 18% 26%)",
+          "hsl(44 18% 37%)",
+          "hsl(44 18% 48%)",
+          "hsl(44 18% 59%)",
+          "hsl(44 18% 70%)",
+          "hsl(44 18% 82%)",
+          "hsl(44 18% 93%)"
+        ]
+      },
+      "hover-fill": {
+        "role": "neutral",
+        "displayName": "Hover Fill",
+        "canonical": "hsl(44 18% 86%)",
+        "dark": "hsl(209 12% 20%)",
+        "cssVar": "--accent",
+        "tonalRamp": [
+          "hsl(44 18% 15%)",
+          "hsl(44 18% 26%)",
+          "hsl(44 18% 37%)",
+          "hsl(44 18% 48%)",
+          "hsl(44 18% 59%)",
+          "hsl(44 18% 70%)",
+          "hsl(44 18% 82%)",
+          "hsl(44 18% 93%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one statement below the tool, held to 24ch, second line dropped to Dim. One per page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The working surface's own name, and section headings a step or two down."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, held to 62ch, generally in Dim. Notes drop to 0.875rem."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Diff rows, textareas, measured values, history entries. Rows sit on a fixed 21px pitch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The .field-label class: uppercase mono caption above every value, without exception."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "state",
+        "value": "transition-property: color, background-color, border-color; duration: 150ms",
+        "purpose": "The default and near-only transition: hover, focus and checked states on every control."
+      },
+      {
+        "name": "switch",
+        "value": "transition-property: transform, background-color; duration: 150ms",
+        "purpose": "The switch thumb travelling across its ruled track."
+      },
+      {
+        "name": "overlay",
+        "value": "fade / zoom / slide via tw-animate-css, duration: 200ms",
+        "purpose": "Dialog, command palette and toast enter and exit. Nothing else in the product animates, and nothing autoplays."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px (48rem; stacks the three-up terms block, and decides split vs unified)"
+      },
+      {
+        "name": "lg",
+        "value": "1024px (the two comparison panes stop being stacked)"
+      },
+      {
+        "name": "split-view",
+        "value": "48rem, load-bearing. Decided once in diff-content.tsx via useMediaQuery('(min-width: 48rem)') and passed as a prop to both the toolbar and the viewer; below it the Split toggle is disabled and unified renders, while the stored preference is left intact."
+      }
+    ],
+    "drift": [
+      {
+        "where": "src/components/ui/dialog.tsx, src/components/ui/toast.tsx, src/components/ui/command-palette.tsx",
+        "what": "Inherited shadcn shadow-lg survives on the dialog content, the toast, and the command palette's dialog wrapper.",
+        "why": "The system has no shadow scale; depth is hairline plus a one-step fill lift. These three are a conversion backlog, not a pattern."
+      },
+      {
+        "where": "src/components/ui/toast.tsx (ToastClose, destructive variant)",
+        "what": "Literal Tailwind reds: text-red-300, hover:text-red-50, focus:ring-red-400, ring-offset-red-600.",
+        "why": "Outside the token system entirely, and cool where every red in this world is warm. Should use the destructive tokens."
+      },
+      {
+        "where": "src/components/ui/toast.tsx, dialog.tsx, command-palette.tsx, input.tsx, share-dialog.tsx",
+        "what": "rounded-sm / rounded-md / rounded-lg / sm:rounded-lg classes remain on inherited primitives.",
+        "why": "They render square only because the radius tokens are 0px. A component that should be square should not ask for a radius and rely on a token to cancel it."
+      },
+      {
+        "where": "src/components/diff/diff-view.tsx (RevisionGutter)",
+        "what": "The delta tag inside the gutter is painted text-signal on the active block and text-signal/60 elsewhere, overriding the amber that .delta-tag sets, while the gutter rule beside it and the ChangeNav counter below it are amber.",
+        "why": "The same revision mark is two colours in two places. This is not the wordmark's documented boundary case — the gutter tag marks a change, so amber owns it, and it should be amber in both."
+      },
+      {
+        "where": "src/lib/diff-export.ts (toStandaloneHtml)",
+        "what": "The exported HTML paints row backgrounds (#e6ffed / #ffeef0), uses a 6px border-radius, and a cool blue-black dark ground.",
+        "why": "The export is the one artefact that leaves the app, and it contradicts the two largest rules in the system: no row fills, and a warm ground with square corners."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Labelled Field",
+      "kind": "custom",
+      "refersTo": "field",
+      "description": "The system's only container: a tracked uppercase caption above a monospace value, boxed in hairlines and butted against its neighbours. Composes into the footer strip and the measurement strip.",
+      "html": "<div class=\"ds-field-strip\"><div class=\"ds-field\"><div class=\"ds-field-label\">Processing</div><div class=\"ds-field-value\">In browser</div></div><div class=\"ds-field\"><div class=\"ds-field-label\">Upload</div><div class=\"ds-field-value\">None</div></div><div class=\"ds-field\"><div class=\"ds-field-label\">Account</div><div class=\"ds-field-value\">Not required</div></div></div>",
+      "css": ".ds-field-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-left: 1px solid hsl(var(--rule)); border-top: 1px solid hsl(var(--rule)); } .ds-field { padding: 0.5rem 0.75rem; border-right: 1px solid hsl(var(--rule)); border-bottom: 1px solid hsl(var(--rule)); border-radius: 0; } .ds-field-label { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.18em; color: hsl(var(--muted-foreground)); } .ds-field-value { margin-top: 0.25rem; font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.75rem; color: hsl(var(--foreground)); font-feature-settings: 'tnum' 1; }"
+    },
+    {
+      "name": "Diff Row, Added",
+      "kind": "custom",
+      "refersTo": "diff-line-added",
+      "description": "The central decision, rendered: colour is carried by the text, the row behind it stays on the ordinary ground, and only the words that changed take a 22% wash of the row's own ink.",
+      "html": "<div class=\"ds-diff\"><div class=\"ds-row\"><span class=\"ds-gutter ds-gutter-active\"><span class=\"ds-delta\">&#9651;1</span></span><span class=\"ds-linenum\">42</span><span class=\"ds-marker\">+</span><span class=\"ds-line ds-line-added\">const timeout = <span class=\"ds-word-added\">5_000</span>;</span></div><div class=\"ds-row\"><span class=\"ds-gutter ds-gutter-active\"></span><span class=\"ds-linenum\">43</span><span class=\"ds-marker\">-</span><span class=\"ds-line ds-line-removed\">const timeout = <span class=\"ds-word-removed\">500</span>;</span></div><div class=\"ds-row\"><span class=\"ds-gutter\"></span><span class=\"ds-linenum\">44</span><span class=\"ds-marker\">&nbsp;</span><span class=\"ds-line\">export default client;</span></div></div>",
+      "css": ".ds-diff { border: 1px solid hsl(var(--rule)); background: hsl(var(--card)); font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.875rem; } .ds-row { display: flex; align-items: center; height: 21px; } .ds-gutter { display: inline-block; width: 1.5rem; height: 21px; flex: none; border-left: 2px solid transparent; text-align: center; user-select: none; } .ds-gutter-active { border-left-color: hsl(var(--tag)); background: hsl(var(--tag) / 0.1); } .ds-delta { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.625rem; line-height: 21px; color: hsl(var(--tag)); } .ds-linenum { width: 3rem; flex: none; padding-right: 0.5rem; text-align: right; font-size: 0.75rem; color: hsl(var(--muted-foreground)); user-select: none; } .ds-marker { width: 1rem; flex: none; text-align: center; user-select: none; color: hsl(var(--muted-foreground)); } .ds-line { flex: 1; min-width: 0; white-space: pre; overflow: hidden; padding-right: 1rem; color: hsl(var(--foreground)); background: none; } .ds-line-added { color: hsl(var(--diff-added)); } .ds-line-removed { color: hsl(var(--diff-removed)); } .ds-word-added { background: hsl(var(--diff-added) / 0.22); } .ds-word-removed { background: hsl(var(--diff-removed) / 0.22); }"
+    },
+    {
+      "name": "Change Navigator",
+      "kind": "nav",
+      "refersTo": "revision-gutter-active",
+      "description": "Position within the change blocks, stated in tabular monospace with the current index in amber, plus two chevrons that wrap modulo the block count.",
+      "html": "<div class=\"ds-changenav\"><span class=\"ds-changenav-count\"><span class=\"ds-changenav-at\">&#9651;3</span> of 12</span><button class=\"ds-changenav-btn\" aria-label=\"Previous change\">&lsaquo;</button><button class=\"ds-changenav-btn\" aria-label=\"Next change\">&rsaquo;</button></div>",
+      "css": ".ds-changenav { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; border-top: 1px solid hsl(var(--rule)); padding: 0.25rem 0.5rem; } .ds-changenav-count { margin-right: 0.25rem; font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.625rem; font-variant-numeric: tabular-nums; color: hsl(var(--muted-foreground)); } .ds-changenav-at { color: hsl(var(--tag)); } .ds-changenav-btn { height: 1.5rem; width: 1.5rem; border: 0; border-radius: 0; background: none; font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; color: hsl(var(--muted-foreground)); cursor: pointer; transition: color 150ms; } .ds-changenav-btn:hover { color: hsl(var(--foreground)); } .ds-changenav-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Solid Button",
+      "kind": "button",
+      "refersTo": "button-solid",
+      "description": "The page inverted: ink fill, ground type. The confirming action in a dialog. There is no accent-filled primary button anywhere in the product.",
+      "html": "<button class=\"ds-btn-solid\">Export</button>",
+      "css": ".ds-btn-solid { display: inline-flex; align-items: center; justify-content: center; height: 2.5rem; padding: 0.5rem 1rem; border: 0; border-radius: 0; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-btn-solid:hover { background: hsl(var(--primary) / 0.9); } .ds-btn-solid:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "A hairline rectangle taking the hover fill on hover. Clear, Cancel, Close.",
+      "html": "<button class=\"ds-btn-outline\">Clear</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid hsl(var(--input)); border-radius: 0; background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-btn-outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); } .ds-btn-outline:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; } .ds-btn-outline:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Type only, gaining the hover fill on hover. Most of the buttons in the product are this one, at h-8 or h-9 in toolbars.",
+      "html": "<button class=\"ds-btn-ghost\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/></svg>Export</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 0.375rem; height: 2.25rem; padding: 0 0.75rem; border: 0; border-radius: 0; background: none; color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-btn-ghost:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); } .ds-btn-ghost:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; } .ds-btn-ghost:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "View Toggle",
+      "kind": "chip",
+      "refersTo": "toggle-item",
+      "description": "A ruled box whose selected item is filled with the ground rather than shaped into a pill. Its one extra state is disabled: below 48rem two ~150px columns are not a split view, so Split is unavailable and titled rather than silently overridden.",
+      "html": "<div class=\"ds-toggle\" role=\"group\"><button class=\"ds-toggle-item\" aria-pressed=\"false\" disabled title=\"Needs a wider window\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"0\"/><path d=\"M12 3v18\"/></svg>Split</button><button class=\"ds-toggle-item\" aria-pressed=\"true\" data-state=\"on\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg>Unified</button></div>",
+      "css": ".ds-toggle { display: inline-flex; height: 2.25rem; align-items: center; border: 1px solid hsl(var(--rule)); border-radius: 0; background: hsl(var(--background)); } .ds-toggle-item { display: inline-flex; align-items: center; gap: 0.375rem; height: 100%; padding: 0.375rem 0.75rem; border: 0; border-radius: 0; background: transparent; color: hsl(var(--muted-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-toggle-item:hover:not(:disabled) { background: hsl(var(--muted)); } .ds-toggle-item[data-state=\"on\"] { background: hsl(var(--background)); color: hsl(var(--foreground)); } .ds-toggle-item:disabled { opacity: 0.5; pointer-events: none; } .ds-toggle-item:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Comparison Pane",
+      "kind": "input",
+      "refersTo": "pane",
+      "description": "One side of the comparison. A field-label header strip with its controls flush right, butted onto the textarea below so the two share one hairline. Focus rings inside, so the geometry never shifts.",
+      "html": "<div class=\"ds-pane\"><div class=\"ds-pane-head\"><span class=\"ds-pane-label\">Original</span></div><textarea class=\"ds-pane-input\" spellcheck=\"false\" placeholder=\"Type, paste, or drop a file\"></textarea></div>",
+      "css": ".ds-pane { display: flex; flex-direction: column; height: 10rem; } .ds-pane-head { display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0.5rem; border: 1px solid hsl(var(--rule)); border-bottom: 0; border-radius: 0; } .ds-pane-label { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.18em; color: hsl(var(--muted-foreground)); } .ds-pane-input { flex: 1; width: 100%; resize: none; padding: 0.75rem; border: 1px solid hsl(var(--rule)); border-radius: 0; background: hsl(var(--card)); color: hsl(var(--foreground)); font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.875rem; line-height: 1.55; outline: none; transition: border-color 150ms; } .ds-pane-input::placeholder { color: hsl(var(--muted-foreground)); } .ds-pane-input:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--ring)); }"
+    },
+    {
+      "name": "Collapsed Gap Row",
+      "kind": "custom",
+      "refersTo": "gap-row",
+      "description": "Unchanged regions folded to a count, at exactly one row height. Expands in place.",
+      "html": "<button class=\"ds-gap\"><svg viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m7 15 5 5 5-5\"/><path d=\"m7 9 5-5 5 5\"/></svg><span>128 unchanged lines</span></button>",
+      "css": ".ds-gap { display: flex; align-items: center; gap: 0.5rem; width: 100%; height: 21px; padding: 0 0.75rem; border: 0; border-top: 1px solid hsl(var(--rule) / 0.6); border-bottom: 1px solid hsl(var(--rule) / 0.6); border-radius: 0; background: hsl(var(--muted) / 0.5); color: hsl(var(--muted-foreground)); font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.6875rem; cursor: pointer; transition: background-color 150ms; } .ds-gap:hover { background: hsl(var(--muted)); } .ds-gap:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }"
+    },
+    {
+      "name": "Squared Switch",
+      "kind": "custom",
+      "refersTo": "button-ghost",
+      "description": "A ruled rectangular track with a rectangular thumb; chrome when checked. The Radix primitives were squared to match the world rather than left as pills.",
+      "html": "<span class=\"ds-switch ds-switch-on\" role=\"switch\" aria-checked=\"true\" tabindex=\"0\"><span class=\"ds-switch-thumb\"></span></span>",
+      "css": ".ds-switch { display: inline-flex; align-items: center; width: 2.25rem; height: 1.25rem; border: 1px solid hsl(var(--rule)); border-radius: 0; background: transparent; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-switch-thumb { display: block; width: 0.875rem; height: 0.875rem; margin-left: 0.15rem; background: hsl(var(--rule-strong)); transition: transform 150ms, background-color 150ms; } .ds-switch-on { border-color: hsl(var(--signal)); background: hsl(var(--signal) / 0.15); } .ds-switch-on .ds-switch-thumb { background: hsl(var(--signal)); transform: translateX(0.95rem); } .ds-switch:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Box Rule",
+      "kind": "custom",
+      "refersTo": "toolbar",
+      "description": "The board's one structural flourish: a rule made of the content's own characters rather than of a border. Exactly one exists in the product, and it sits outside the working area.",
+      "html": "<div class=\"ds-box-rule\" aria-hidden=\"true\">─────────────────────────────────────────────────────────────────────────────────────────────────</div>",
+      "css": ".ds-box-rule { overflow: hidden; white-space: nowrap; user-select: none; padding: 0.5rem 0.5rem 0; border-left: 1px solid hsl(var(--rule)); border-right: 1px solid hsl(var(--rule)); font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.75rem; line-height: 1; color: hsl(var(--signal)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Nightboard",
+    "overview": "A drafting sheet's discipline - hairlines, field labels, delta tags, everything landing on a monospace cell grid - carried on the warmth and character-grid construction of a dial-up board. Both parent worlds gave up their loudest parts to get here. The board loses its sixteen vibrating ANSI colours and its pure black. The sheet loses its drafting grid, because nothing decorative sits behind working text.\n\nThe ground is warm and stays warm: parchment by day, charcoal at night, never pure black on pure white. The single largest decision in the system is that colour is carried by text, never by the row behind it. A changed line is coloured ink on exactly the same ground as every unchanged line, so nothing in the diff is ever read through a tint. Word-level marks are the only fill inside the working area, and they are a 22% wash of the row's own ink over the handful of characters that actually changed.\n\nEverything else is rationed to match. Five inks and no more - ground, dim, chrome, added, removed - plus amber, which marks a revision and marks nothing else. Corners are square at the token level, depth comes from hairlines rather than shadow, and there is no card component in the codebase. The confirmed visual rejections are the category's gradient hero over four icon-tile cards, the tinted diff rows the category also ships, and any surface treatment that competes with the answer for attention.",
+    "keyCharacteristics": [
+      "Warm ground in both themes; deliberately never #000 on #fff.",
+      "No row fills anywhere in the diff - colour lands on the glyphs.",
+      "Five inks plus amber; a sixth means the design has not finished editing itself.",
+      "Amber tags a revision only; chrome (a muted teal) owns frames, keys and focus.",
+      "Square corners everywhere, enforced by the radius tokens rather than per component.",
+      "One hairline weight and one hairline colour; no shadow in the working surface.",
+      "Monospace for annotation, measurement, values and code; Inter for prose.",
+      "Gruvbox soft syntax themes, picked to agree with the warm ground.",
+      "Box-drawn chrome spent exactly once, and outside the working area."
+    ],
+    "rules": [
+      {
+        "name": "The Ink-Not-Row Rule",
+        "body": "Colour is carried by the text and never by the row behind it. A changed line is coloured glyphs on the ordinary ground. The only fill permitted inside a diff row is the 22% word-level mark on the characters that actually changed, and one exception that marks absence rather than change: the empty half opposite an insertion takes Wash at 40%, and it contains no text. Audit test: if you can see where a change is with the text hidden, the rule is broken.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Only-Colour Rule",
+        "body": "Colour is never the sole carrier of meaning. With syntax highlighting on, Shiki's inline colour wins on the text and the diff side is still carried by three other channels: the word mark, the +/- glyph, and the line numbers. Any new state must survive being rendered in one colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Rule",
+        "body": "Amber means a revision happened here. Delta tags, the gutter rule down a changed run, the active block. It is never a generic accent, never a heading colour, never a highlight. If you cannot name the revision it marks, it is the wrong colour. One boundary case exists and it is the only one: the triangle in the wordmark is set in Chrome (--signal), not amber, because there the glyph is the product's name rather than a mark against a change. A triangle that tags something takes amber; a triangle that names something takes chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Chrome Rule",
+        "body": "Chrome belongs to frames, keys and focus - the parts of the interface you operate rather than read. It is never used to mean “changed”, and it is never used to make something look important.",
+        "section": "colors"
+      },
+      {
+        "name": "The Five Inks Rule",
+        "body": "Ground, dim, chrome, added, removed, plus amber. That is the whole list. A design that needs a sixth ink has not finished editing itself; the answer is a hairline, a label, a weight change, or nothing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Ground Rule",
+        "body": "The ground is warm in both themes and is never pure black or pure white. Pure black on pure white halates, and it is the reason terminal screenshots are tiring to read. New surfaces derive from Ground or Surface; they do not introduce a neutral of their own.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lettering Rule",
+        "body": "Monospace is annotation and measurement - labels, values, counts, code, titles, and the words on a control. It is never used for a sentence someone has to read. Monospace worn over paragraph copy as “technical atmosphere” is costume, and this world does not wear it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Field Label Rule",
+        "body": "Any caption above a value uses .field-label verbatim. Do not invent a second small-caption style, do not vary its tracking, and do not set it in the sans face. It is the single mark that makes an arbitrary box read as a field on the board.",
+        "section": "typography"
+      },
+      {
+        "name": "The Measured Figure Rule",
+        "body": "Every number displayed is computed at render time. This product previously shipped a hardcoded change counter, a similarity field wired to a constant, and a chart that was a solid rectangle. A figure that cannot be measured does not get typeset.",
+        "section": "typography"
+      },
+      {
+        "name": "The Continuous Rule",
+        "body": "Region boundaries are full-bleed hairlines that reach their container's edges, and adjacent rows are separated with divide-y rather than gaps. Do not inset a border to imply a floating panel: a line either divides the board or it does not exist.",
+        "section": "layout"
+      },
+      {
+        "name": "The Nothing-Behind-Text Rule",
+        "body": "No grid, texture, gradient or wash sits behind anything a person is reading. Open areas are plain ground. This is why the predecessor world's drafting grid does not exist here in any form.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Depth Rule",
+        "body": "Nothing in the working surface casts a shadow. If a surface needs to separate from what is behind it, rule it and lift its fill one step. The moment something floats, the world is gone.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Two Strokes Rule",
+        "body": "There are exactly two stroke values: Hairline for every border at rest, Hairline Strong for emphasis and hover. A third weight, a gradient border, or a doubled rule is not available.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Corner Rule",
+        "body": "Every container, control, surface and overlay has a 0px radius, set by the token and not by the component. If a new component wants a radius, the answer is no. The only exception is a mark that is inherently round - a glyph, a radio dot - never a box.",
+        "section": "shapes"
+      },
+      {
+        "name": "The No Card Rule",
+        "body": "There is no card component and none may be added. Group related information by ruling it and butting it against its neighbours. When something needs a container, it becomes a labelled field.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Box-Drawing Rule",
+        "body": "Box-drawn chrome is spent sparingly and never inside the working area. One usage exists. A second needs a reason better than “it looked good”, and a box-drawn frame around the diff itself is specifically refused: the working area is for the answer.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Unavailable-Not-Overridden Rule",
+        "body": "When the app will not honour a control, disable the control and say why in a title. Do not leave it enabled and quietly render something else. The view toggle below 48rem is the worked example: Split is disabled and titled, not shown as selected while unified renders. A control that displays one state and produces another is worse than one that is plainly unavailable, and a disabled option sitting next to a selected one explains itself without any explanatory copy.",
+        "section": "components"
+      },
+      {
+        "name": "The One Decision Rule",
+        "body": "A responsive decision that changes what renders is made once, at the page, and passed down as a prop. Components below it do not re-read the store or re-run the media query to reach their own conclusion - that is how the toolbar and the viewer came to disagree about the mode in the first place. It is the same discipline as computing the diff once.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do colour changed lines by setting the text colour, and leave the row behind them on the ordinary ground.",
+      "Do mark changed words with a 22% wash of that line's own ink, and nothing wider.",
+      "Do carry every change on at least two channels: coloured text plus the +/- glyph plus the line numbers. Dark is a first-class condition, not a filter over the light one.",
+      "Do reserve amber for revision marks - delta tags, the gutter rule, the active block.",
+      "Do use chrome for frames, keys and focus, and desaturate rather than brighten when it needs to recede.",
+      "Do bound every region with a full-bleed 1px Hairline, stepping to Hairline Strong only for hover and emphasis.",
+      "Do convey depth with a rule plus a one-step fill lift from Ground to Surface.",
+      "Do caption every value with .field-label and set the value in monospace beneath it - or in sans body, held to 42ch, when the value is a sentence rather than a measurement.",
+      "Do disable a control the app will not honour, and name the reason in a title, rather than leaving it enabled and rendering something else.",
+      "Do make a responsive decision that changes what renders once, at the page, and pass it down as a prop.",
+      "Do keep the ground warm in both themes, and derive new surfaces from Ground or Surface.",
+      "Do compute every displayed figure at render time."
+    ],
+    "donts": [
+      "Don't fill a diff row with a colour wash. Nothing in this product is read through a tint.",
+      "Don't add a sixth ink. Reach for a hairline, a label, a weight, or nothing.",
+      "Don't use amber for anything that is not a revision, or chrome for anything that is not chrome.",
+      "Don't use red or green outside the diff and the one measurement field that describes exactly those two quantities.",
+      "Don't use pure black or pure white for a ground, a border, or type.",
+      "Don't add a box-shadow, an elevation token, or a glow.",
+      "Don't add a border radius. All three radius tokens are 0px; only an inherently round mark (the triangle glyph, a radio dot) is exempt.",
+      "Don't introduce a card component, or icon-tile feature cards. Group by ruling and butting; when something needs a container, make it a labelled field.",
+      "Don't put box-drawn chrome inside the working area, or spend a second one without a reason. There is exactly one in the product.",
+      "Don't put a grid, texture, gradient, illustration or blurred colour blob behind anything a person is reading.",
+      "Don't set paragraph prose in monospace, or reach for it as atmosphere.",
+      "Don't animate beyond transition-colors and the 200ms overlay enter/exit.",
+      "Don't render a control that does nothing, a statistic that is not measured, or a claim the page cannot demonstrate.",
+      "Don't let a control show one state while the app produces another. Below 48rem the split toggle is disabled, not silently overridden.",
+      "Don't reach into the live DOM for anything needing the whole diff. The viewer is virtualized; export and print go through toStandaloneHtml."
+    ]
+  }
+}

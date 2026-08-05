@@ -1,0 +1,277 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+ * NIGHTBOARD
+ *
+ * The drafting sheet's discipline — hairlines, field labels, delta tags,
+ * everything on a monospace cell grid — carried on the warmth and character-
+ * grid construction of a dial-up board. Its parent worlds gave up their loudest
+ * parts to get here: no sixteen vibrating ANSI colours, no pure black, and no
+ * drafting grid behind anything a person is reading.
+ *
+ * Rules of the world:
+ *   - The ground is warm. Charcoal at night, parchment by day — never pure
+ *     black on pure white, which halates and is the reason terminal screenshots
+ *     are tiring to read.
+ *   - Colour is carried by TEXT, never by the row behind it. A changed line is
+ *     coloured ink on the same ground as every other line. This is the single
+ *     largest legibility decision in the design: nothing is read through a
+ *     tint.
+ *   - Five inks and no more: parchment, dim, chrome, add, remove. Amber tags a
+ *     revision. A design needing a sixth has not finished editing itself.
+ *   - Corners are square, and chrome is drawn with box characters where it can
+ *     be, so the frame is made of the same material as the content.
+ *
+ * Tailwind 4 is CSS-first: the theme lives here rather than in
+ * tailwind.config.ts, which is deleted. `@theme inline` maps Tailwind's
+ * colour tokens onto the CSS variables below, so the light/dark switch stays
+ * a pure variable swap.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  /* Sheet furniture. Named for what they are on a drawing. */
+  --color-rule: hsl(var(--rule));
+  --color-rule-strong: hsl(var(--rule-strong));
+  --color-signal: hsl(var(--signal));
+  --color-signal-ink: hsl(var(--signal-ink));
+  --color-tag: hsl(var(--tag));
+
+  /* A drawing has square corners. */
+  --radius-lg: 0px;
+  --radius-md: 0px;
+  --radius-sm: 0px;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-stack);
+}
+
+@layer base {
+  :root {
+    /* Parchment. The board by day. */
+    --background: 44 24% 94%;
+    --foreground: 220 8% 15%;
+
+    --card: 45 30% 97%;
+    --card-foreground: 220 8% 15%;
+    --popover: 45 30% 97%;
+    --popover-foreground: 220 8% 15%;
+
+    --primary: 220 8% 15%;
+    --primary-foreground: 45 30% 97%;
+
+    --secondary: 44 18% 89%;
+    --secondary-foreground: 220 8% 15%;
+    --muted: 44 16% 90%;
+    --muted-foreground: 70 3% 42%;
+    --accent: 44 18% 86%;
+    --accent-foreground: 220 8% 15%;
+
+    --destructive: 6 53% 40%;
+    --destructive-foreground: 45 30% 97%;
+
+    --rule: 42 17% 78%;
+    --rule-strong: 45 10% 52%;
+    --border: 42 17% 78%;
+    --input: 42 17% 78%;
+    --ring: 174 41% 31%;
+
+    /* Chrome: the board's own structural ink — frames, keys, focus. */
+    --signal: 174 41% 31%;
+    --signal-ink: 45 30% 97%;
+
+    /* Amber tags a revision. Only delta tags and the active change use it. */
+    --tag: 39 79% 34%;
+
+    /*
+     * The diff's two inks. These colour TEXT. The -wash values are a low-alpha
+     * mark on changed words only, never a fill behind a whole row.
+     */
+    --diff-added: 104 42% 29%;
+    --diff-removed: 6 53% 40%;
+
+    --font-mono-stack:
+      ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  }
+
+  .dark {
+    /* Warm charcoal, not black. The board at 2am. */
+    --background: 210 10% 9%;
+    --foreground: 44 20% 82%;
+
+    --card: 208 12% 12%;
+    --card-foreground: 44 20% 82%;
+    --popover: 208 12% 12%;
+    --popover-foreground: 44 20% 82%;
+
+    --primary: 44 20% 82%;
+    --primary-foreground: 210 10% 9%;
+
+    --secondary: 209 12% 16%;
+    --secondary-foreground: 44 20% 82%;
+    --muted: 209 12% 15%;
+    --muted-foreground: 200 7% 59%;
+    --accent: 209 12% 20%;
+    --accent-foreground: 44 20% 82%;
+
+    --destructive: 6 47% 65%;
+    --destructive-foreground: 44 20% 88%;
+
+    --rule: 210 14% 25%;
+    --rule-strong: 205 10% 48%;
+    --border: 210 14% 25%;
+    --input: 210 14% 25%;
+    --ring: 172 24% 55%;
+
+    --signal: 172 24% 55%;
+    --signal-ink: 210 10% 9%;
+
+    --tag: 38 62% 59%;
+
+    --diff-added: 92 38% 60%;
+    --diff-removed: 6 49% 66%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--rule));
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--rule-strong));
+  }
+
+  [cmdk-root] {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  [cmdk-input] {
+    background: transparent;
+    color: hsl(var(--foreground));
+  }
+
+  [cmdk-item] {
+    color: hsl(var(--foreground));
+  }
+
+  [cmdk-item][aria-selected='true'] {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
+}
+
+@layer components {
+  /*
+   * A field in the title block: a small tracked label above a value, the
+   * whole thing boxed in hairlines. This is the sheet's one container. It
+   * replaces the card, which is why there is no card in this design.
+   */
+  .field-label {
+    @apply font-mono text-[0.625rem] uppercase tracking-[0.18em];
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* The delta tag marking a revision. Amber, and amber marks nothing else. */
+  .delta-tag {
+    @apply inline-flex items-center justify-center font-mono text-[0.625rem];
+    color: hsl(var(--tag));
+  }
+
+  /*
+   * Box-drawn chrome. A rule made of the content's own characters rather than
+   * of a border — the board's one structural flourish, used where a frame edge
+   * would otherwise be a plain hairline.
+   */
+  .box-rule {
+    @apply select-none overflow-hidden whitespace-nowrap font-mono text-xs leading-none;
+    color: hsl(var(--signal));
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/*
+ * Print — for an ad-hoc Ctrl/Cmd+P on the page.
+ *
+ * Export as PDF does NOT come through here: the diff is virtualized, so only
+ * the rows near the viewport exist in the DOM and printing the page would
+ * capture just those. That path renders the standalone HTML export into a
+ * hidden iframe instead (src/lib/print-html.ts), which contains every row.
+ * These rules only make an ad-hoc print of the visible portion legible.
+ */
+@media print {
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  /* The descendant selector matters: the scrolling element is a child of the
+     print area, and it is the one carrying an inline height. */
+  [data-print-area],
+  [data-print-area] * {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  [data-print-area] {
+    position: static !important;
+    height: auto !important;
+    border: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    word-break: break-all;
+  }
+}
