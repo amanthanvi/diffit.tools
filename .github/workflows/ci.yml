@@ -1,3 +1,9 @@
+# The only workflow in this repository.
+#
+# Code scanning is GitHub's default setup, which is enabled and running. An
+# advanced `codeql.yml` used to sit beside this file; it was deleted because
+# GitHub rejects advanced CodeQL analyses while default setup is enabled, so it
+# could only ever have failed.
 name: CI
 
 on:
