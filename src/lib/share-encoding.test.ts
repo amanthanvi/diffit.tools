@@ -82,3 +82,33 @@ describe('query-string safety', () => {
     }
   });
 });
+
+describe('the oldest format, whose payloads contain "+"', () => {
+  /** Exactly what the original encoder did: `btoa(JSON.stringify(data))`. */
+  const originalEncoder = (data: unknown) => btoa(JSON.stringify(data));
+
+  it('survives the query string turning its "+" into spaces', () => {
+    // Search until the base64 actually contains a '+', so the test is
+    // exercising the real hazard rather than asserting on a lucky string.
+    let payload = '';
+    let data: { left: string; right: string } | undefined;
+    for (let i = 0; i < 500 && !payload.includes('+'); i += 1) {
+      data = { left: `alpha ${i}`, right: `beta ${'x'.repeat(i % 17)}~${i}` };
+      payload = originalEncoder(data);
+    }
+    expect(payload).toContain('+');
+
+    // Put it through a real query string, which is what mangles it.
+    const returned = new URLSearchParams(`data=${payload}`).get('data');
+    expect(returned).not.toBeNull();
+    expect(returned).toContain(' ');
+    expect(returned).not.toContain('+');
+
+    expect(decodeSharePayload(returned as string)).toEqual(data);
+  });
+
+  it('still decodes when no "+" was involved', () => {
+    const data = { left: 'a', right: 'b' };
+    expect(decodeSharePayload(originalEncoder(data))).toEqual(data);
+  });
+});

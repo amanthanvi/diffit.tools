@@ -57,7 +57,13 @@ export function decodeSharePayload<T>(encoded: string): T {
   }
 
   // Legacy: UTF-8 base64url, and before that plain base64.
-  const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  //
+  // The space restore is for the oldest format. `btoa` emits `+`, and a query
+  // string decodes `+` as a space, so a link from that era arrives here with
+  // spaces where its padding characters were. A space is not in either base64
+  // alphabet, so putting `+` back is unambiguous — and without it `atob`
+  // throws on exactly the links this branch exists to rescue.
+  const base64 = encoded.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
   const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(bytes)) as T;
