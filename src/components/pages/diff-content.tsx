@@ -17,6 +17,7 @@ import { AboutStrip } from '@/components/marketing/about-strip';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_OPTIONS, type DiffOptions } from '@/components/ui/diff-filters';
 import { useHotkeys } from '@/hooks/use-hotkeys';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { computeDiff } from '@/lib/diff-engine';
 import { cn } from '@/lib/utils';
 import { type DiffMode, useDiffStore } from '@/stores/diff-store';
@@ -35,6 +36,7 @@ export default function DiffContent() {
     setRightContent,
     setSyntax,
     setDiffMode,
+    diffMode,
     clear,
   } = useDiffStore();
 
@@ -81,6 +83,12 @@ export default function DiffContent() {
   );
 
   const hasContent = Boolean(leftContent || rightContent);
+
+  // The stored preference is kept, but a viewport too narrow for two readable
+  // columns renders unified regardless. The toolbar is told both so it can show
+  // what is actually happening instead of the preference.
+  const splitAvailable = useMediaQuery('(min-width: 48rem)');
+  const effectiveMode = splitAvailable ? diffMode : 'unified';
 
   return (
     <div
@@ -158,10 +166,13 @@ export default function DiffContent() {
             <DiffToolbar
               onExport={() => setShowExportDialog(true)}
               onShare={() => setShowShareDialog(true)}
+              mode={effectiveMode}
+              splitAvailable={splitAvailable}
             />
             <div className="p-3">
               <DiffViewer
                 result={result}
+                mode={effectiveMode}
                 options={options}
                 onOptionsChange={handleOptionsChange}
                 onReset={handleReset}
