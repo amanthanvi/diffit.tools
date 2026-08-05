@@ -30,6 +30,8 @@ interface DiffActions {
   undo: () => void;
   redo: () => void;
   clear: () => void;
+  /** Apply a comparison decoded from a share link. */
+  loadShared: (shared: { left: string; right: string; syntax?: string; mode?: DiffMode }) => void;
   saveDiff: () => string | undefined;
   loadDiff: (id: string) => void;
 }
@@ -155,6 +157,35 @@ export const useDiffStore = create<DiffState & DiffActions>()(
             canUndo: false,
             canRedo: false,
             currentDiffId: undefined,
+          });
+        },
+
+        /**
+         * Apply a comparison that arrived in a share link.
+         *
+         * `currentDiffId` is cleared, and that is the whole point of this
+         * existing as one action rather than four setters. It is persisted, so
+         * a returning visitor still carries the id of their own last
+         * comparison; setting content through the ordinary setters would
+         * schedule the debounced save, which upserts against that id and
+         * overwrites their own history entry with a stranger's text. Opening
+         * someone's link is not an edit of your own work.
+         *
+         * Nothing is written to recents here. If the visitor goes on to edit
+         * the shared comparison it becomes theirs, as a new entry.
+         */
+        loadShared: ({ left, right, syntax, mode }) => {
+          cancelPendingHistory();
+          set({
+            leftContent: left,
+            rightContent: right,
+            ...(syntax ? { syntax } : {}),
+            ...(mode ? { diffMode: mode } : {}),
+            currentDiffId: undefined,
+            history: [{ leftContent: left, rightContent: right }],
+            historyIndex: 0,
+            canUndo: false,
+            canRedo: false,
           });
         },
 

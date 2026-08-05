@@ -34,9 +34,8 @@ export default function DiffContent() {
     rightContent,
     setLeftContent,
     setRightContent,
-    setSyntax,
-    setDiffMode,
     diffMode,
+    loadShared,
     clear,
   } = useDiffStore();
 
@@ -46,14 +45,18 @@ export default function DiffContent() {
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [showShareDialog, setShowShareDialog] = useState(false);
 
+  // One atomic action rather than four setters: applying a share link has to
+  // clear the persisted currentDiffId, or the debounced save that the content
+  // setters schedule overwrites the visitor's own history entry.
   const handleSharedDiff = useCallback(
-    (shared: SharedDiffPayload) => {
-      setLeftContent(shared.left || '');
-      setRightContent(shared.right || '');
-      if (shared.syntax) setSyntax(shared.syntax);
-      if (isDiffMode(shared.mode)) setDiffMode(shared.mode);
-    },
-    [setLeftContent, setRightContent, setSyntax, setDiffMode]
+    (shared: SharedDiffPayload) =>
+      loadShared({
+        left: shared.left || '',
+        right: shared.right || '',
+        syntax: shared.syntax,
+        mode: isDiffMode(shared.mode) ? shared.mode : undefined,
+      }),
+    [loadShared]
   );
 
   // cmd+F is deliberately absent: it belongs to the browser's find-in-page.
