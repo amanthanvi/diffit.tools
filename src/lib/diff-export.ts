@@ -106,26 +106,43 @@ export function toStandaloneHtml(result: DiffResult, options: HtmlExportOptions 
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
 <style>
+  /* The app's world, hardcoded. This file has to stand alone with no
+     stylesheet behind it, so the tokens cannot be referenced — but an export
+     that looks nothing like the tool it came from is a worse outcome than a
+     duplicated palette. Same rules apply: warm ground, square corners, and
+     colour carried by the text rather than by the row behind it. */
   :root { color-scheme: light dark; }
-  body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 2rem; }
-  h1 { font-size: 1.25rem; margin: 0 0 .25rem; }
-  .meta { color: #6b7280; font-size: .8125rem; margin-bottom: 1.5rem; }
-  .diff { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden;
+  body { font: 14px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+         margin: 2rem; background: #f4f2ec; color: #24262a; }
+  h1 { font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; margin: 0 0 .35rem; }
+  .meta { color: #8b8e88; font-size: .75rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          letter-spacing: .04em; margin-bottom: 1.5rem; }
+  .diff { border: 1px solid #cfcabd; background: #fbfaf6;
           font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
   .row { display: flex; white-space: pre; }
-  .row.added { background: #e6ffed; }
-  .row.removed { background: #ffeef0; }
+  .row.added { color: #35682a; }
+  .row.removed { color: #9c3b30; }
   .n { width: 3.5em; flex: none; text-align: right; padding-right: .75em;
-       color: #9ca3af; user-select: none; }
+       color: #a9a89f; user-select: none; }
   .s { width: 1.5em; flex: none; text-align: center; user-select: none; }
   .c { flex: 1; }
-  .gap { background: #f3f4f6; color: #6b7280; padding: .25rem .75rem; font-size: .75rem; }
+  .gap { border-top: 1px solid #e2ded1; border-bottom: 1px solid #e2ded1;
+         color: #8b8e88; padding: .25rem .75rem; font-size: .6875rem; }
   @media (prefers-color-scheme: dark) {
-    body { background: #0b0f19; color: #e5e7eb; }
-    .diff { border-color: #1f2937; }
-    .row.added { background: #06301a; }
-    .row.removed { background: #3b0d12; }
-    .gap { background: #111827; }
+    body { background: #14171a; color: #d8d2c4; }
+    .diff { background: #191d21; border-color: #38414a; }
+    .row.added { color: #8fbe72; }
+    .row.removed { color: #cf8a80; }
+    .n { color: #5c666c; }
+    .gap { border-color: #2b333a; color: #6f7a80; }
+  }
+  /* Colour is the only channel that print can drop, and the +/- glyph and the
+     line numbers already carry the same information, so nothing is lost if a
+     printer ignores this. */
+  @media print {
+    body { margin: 0; }
+    .diff { break-inside: auto; }
+    .row { break-inside: avoid; }
   }
 </style>
 </head>
