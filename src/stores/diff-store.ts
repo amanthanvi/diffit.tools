@@ -58,35 +58,54 @@ function cancelPendingHistory() {
 export const useDiffStore = create<DiffState & DiffActions>()(
   persist(
     (set, get) => {
+      const commitHistory = () => {
+        const state = get();
+        const current = state.history[state.historyIndex];
+        if (
+          current &&
+          current.leftContent === state.leftContent &&
+          current.rightContent === state.rightContent
+        ) {
+          return;
+        }
+
+        const history = state.history.slice(0, state.historyIndex + 1);
+        history.push({ leftContent: state.leftContent, rightContent: state.rightContent });
+        if (history.length > MAX_HISTORY) history.shift();
+
+        set({
+          history,
+          historyIndex: history.length - 1,
+          canUndo: history.length > 1,
+          canRedo: false,
+        });
+
+        // Recents ride the same pause. Deleting the Compare button removed
+        // saveDiff's only caller, so nothing was writing history at all.
+        get().saveDiff();
+      };
+
       const scheduleHistoryCommit = () => {
         cancelPendingHistory();
         historyTimer = setTimeout(() => {
           historyTimer = null;
-          const state = get();
-          const current = state.history[state.historyIndex];
-          if (
-            current &&
-            current.leftContent === state.leftContent &&
-            current.rightContent === state.rightContent
-          ) {
-            return;
-          }
-
-          const history = state.history.slice(0, state.historyIndex + 1);
-          history.push({ leftContent: state.leftContent, rightContent: state.rightContent });
-          if (history.length > MAX_HISTORY) history.shift();
-
-          set({
-            history,
-            historyIndex: history.length - 1,
-            canUndo: history.length > 1,
-            canRedo: false,
-          });
-
-          // Recents ride the same pause. Deleting the Compare button removed
-          // saveDiff's only caller, so nothing was writing history at all.
-          get().saveDiff();
+          commitHistory();
         }, HISTORY_DEBOUNCE_MS);
+      };
+
+      /**
+       * Commit an in-flight edit before navigating away from it.
+       *
+       * Undo and redo used to just cancel the pending timer, which threw the
+       * edit away — so typing and undoing inside the 500 ms window stepped past
+       * the text still on screen to the entry before it. Committing first makes
+       * undo mean "back one step from what I see", which is the only reading a
+       * user has. `commitHistory` no-ops when nothing is pending, so this is
+       * safe to call unconditionally.
+       */
+      const flushPendingHistory = () => {
+        cancelPendingHistory();
+        commitHistory();
       };
 
       return {
@@ -114,9 +133,10 @@ export const useDiffStore = create<DiffState & DiffActions>()(
         setDiffMode: (diffMode) => set({ diffMode }),
 
         undo: () => {
-          // Without this, a queued commit would immediately overwrite the step
-          // we just moved back to.
-          cancelPendingHistory();
+          // Commit whatever is on screen first, so undo steps back from it
+          // rather than over it. This also clears the queued commit that would
+          // otherwise overwrite the step we are about to move back to.
+          flushPendingHistory();
           const state = get();
           if (state.historyIndex <= 0) return;
 
@@ -138,7 +158,10 @@ export const useDiffStore = create<DiffState & DiffActions>()(
         },
 
         redo: () => {
-          cancelPendingHistory();
+          // Same reason as undo. Committing an edit truncates the forward
+          // entries, so a redo after typing correctly finds nothing to redo
+          // instead of discarding what was just typed.
+          flushPendingHistory();
           const state = get();
           if (state.historyIndex >= state.history.length - 1) return;
 

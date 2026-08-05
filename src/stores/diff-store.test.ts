@@ -42,3 +42,53 @@ describe('undo and redo keep recents in step', () => {
     expect(stored()).toEqual(['two']);
   });
 });
+
+/**
+ * Undo has to step back from what is on screen, not from the last thing that
+ * happened to survive the 500 ms typing debounce. Cancelling the pending
+ * commit — which is all undo used to do — threw the visible edit away and then
+ * stepped past it.
+ */
+describe('an edit still inside the debounce window', () => {
+  beforeEach(() => {
+    useDiffStore.setState({
+      leftContent: 'one',
+      rightContent: '',
+      history: [
+        { leftContent: '', rightContent: '' },
+        { leftContent: 'one', rightContent: '' },
+      ],
+      historyIndex: 1,
+      canUndo: true,
+      canRedo: false,
+      currentDiffId: undefined,
+    });
+    useRecentDiffsStore.setState({ recentDiffs: [] });
+  });
+
+  it('is committed by undo, so undo lands on the previous text', () => {
+    // Type "two" and undo before the debounce fires.
+    useDiffStore.getState().setLeftContent('two');
+    useDiffStore.getState().undo();
+
+    // Not '' — that is the entry before the one the user could still see.
+    expect(useDiffStore.getState().leftContent).toBe('one');
+    expect(useDiffStore.getState().canRedo).toBe(true);
+
+    // And "two" survives as a real step rather than being discarded.
+    useDiffStore.getState().redo();
+    expect(useDiffStore.getState().leftContent).toBe('two');
+  });
+
+  it('is not discarded by a redo that has nowhere to go', () => {
+    useDiffStore.getState().setLeftContent('two');
+    useDiffStore.getState().redo();
+    expect(useDiffStore.getState().leftContent).toBe('two');
+  });
+
+  it('does not add a step when nothing was typed', () => {
+    useDiffStore.getState().undo();
+    expect(useDiffStore.getState().leftContent).toBe('');
+    expect(useDiffStore.getState().history).toHaveLength(2);
+  });
+});
