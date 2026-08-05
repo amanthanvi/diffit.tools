@@ -250,36 +250,8 @@ function buildHunks(changes: DiffChange[], context: number): DiffHunk[] {
     const hunkChanges = changes.slice(startIndex, endIndex);
     if (hunkChanges.length === 0) continue;
 
-    // Scan for a change that actually carries each axis. Taking it from the
-    // first entry silently reports a new-side number as oldStart when a hunk
-    // begins with an added line.
-    //
-    // At zero context a hunk can be entirely additions, or entirely deletions,
-    // and then one axis has no line inside the hunk at all. It still needs an
-    // anchor: git's convention is the last line that exists *before* the hunk
-    // with a count of zero, so `@@ -2,0 +3,1 @@` reads "insert after old line
-    // 2". Only a hunk at the very start of that side gets 0.
-    const anchor = (axis: 'oldLineNumber' | 'newLineNumber') => {
-      const inside = hunkChanges.find((c) => c[axis] !== undefined)?.[axis];
-      if (inside !== undefined) return inside;
-      for (let j = startIndex - 1; j >= 0; j -= 1) {
-        const before = changes[j][axis];
-        if (before !== undefined) return before;
-      }
-      return 0;
-    };
-
-    const oldStart = anchor('oldLineNumber');
-    const newStart = anchor('newLineNumber');
-    const oldLines = hunkChanges.filter((c) => c.type !== 'added').length;
-    const newLines = hunkChanges.filter((c) => c.type !== 'removed').length;
-
     hunks.push({
-      oldStart,
-      oldLines,
-      newStart,
-      newLines,
-      header: `@@ -${oldStart},${oldLines} +${newStart},${newLines} @@`,
+      ...hunkBounds(changes, startIndex, endIndex),
       changes: hunkChanges,
       startIndex,
       endIndex,
@@ -287,4 +259,48 @@ function buildHunks(changes: DiffChange[], context: number): DiffHunk[] {
   }
 
   return hunks;
+}
+
+/**
+ * The `@@` line numbers and counts for `changes[startIndex, endIndex)`.
+ *
+ * Exported because the patch writer sometimes emits a wider range than the
+ * viewer's hunk — a zero-context hunk at EOF needs a line of context that the
+ * viewer has no use for — and the two must agree on how a header is derived.
+ *
+ * Each start scans for a change that actually carries that axis. Taking it
+ * from the first entry silently reports a new-side number as oldStart when a
+ * range begins with an added line.
+ *
+ * At zero context a range can be entirely additions, or entirely deletions,
+ * and then one axis has no line inside it at all. It still needs an anchor:
+ * git's convention is the last line that exists *before* the range with a
+ * count of zero, so `@@ -2,0 +3,1 @@` reads "insert after old line 2". Only a
+ * range at the very start of that side gets 0.
+ */
+export function hunkBounds(changes: DiffChange[], startIndex: number, endIndex: number) {
+  const slice = changes.slice(startIndex, endIndex);
+
+  const anchor = (axis: 'oldLineNumber' | 'newLineNumber') => {
+    const inside = slice.find((c) => c[axis] !== undefined)?.[axis];
+    if (inside !== undefined) return inside;
+    for (let j = startIndex - 1; j >= 0; j -= 1) {
+      const before = changes[j][axis];
+      if (before !== undefined) return before;
+    }
+    return 0;
+  };
+
+  const oldStart = anchor('oldLineNumber');
+  const newStart = anchor('newLineNumber');
+  const oldLines = slice.filter((c) => c.type !== 'added').length;
+  const newLines = slice.filter((c) => c.type !== 'removed').length;
+
+  return {
+    oldStart,
+    oldLines,
+    newStart,
+    newLines,
+    header: `@@ -${oldStart},${oldLines} +${newStart},${newLines} @@`,
+  };
 }

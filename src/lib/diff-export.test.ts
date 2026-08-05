@@ -81,6 +81,7 @@ describe('toUnifiedPatch', () => {
    * before this was fixed.
    */
   describe('zero context', () => {
+    const NO_NEWLINE = '\\ No newline at end of file';
     const header = (patch: string) => patch.split('\n').find((l) => l.startsWith('@@'));
 
     it('anchors a pure insertion to the old line it follows', () => {
@@ -106,6 +107,36 @@ describe('toUnifiedPatch', () => {
       // Nothing precedes it on the old side, so 0 is the correct anchor here —
       // `git diff -U0` agrees: `@@ -0,0 +1 @@`.
       expect(header(patch)).toBe('@@ -0,0 +1,1 @@');
+    });
+
+    /**
+     * A patch says "this file gained or lost its trailing newline" by putting
+     * the `\ No newline` marker next to a line git can anchor against. At zero
+     * context the final hunk can be nothing but the deleted EOF line, and then
+     * git strips the *previous* line's terminator along with it — the applied
+     * file ends `…b` where it should end `…b\n`.
+     *
+     * `git diff -U0` has the same hole: its own output for this input, applied
+     * with `--unidiff-zero`, loses the newline too. Verified against git 2.43,
+     * which is why the fix adds context rather than matching the reference.
+     */
+    it('carries a context line when the EOF newline state changes', () => {
+      const patch = toUnifiedPatch(computeDiff('\nc\nb\nb', '\n\t\nc\nb\n', { contextLines: 0 }), {
+        path: 'f.txt',
+      });
+
+      // The last hunk reaches back one unchanged line so the marker has an
+      // anchor; without it the header is `@@ -4,1 +4,0 @@` and the newline dies.
+      expect(patch).toContain('@@ -3,2 +4,1 @@');
+      expect(patch.split('\n').slice(-4, -1)).toEqual([' b', '-b', NO_NEWLINE]);
+    });
+
+    it('does not add context when both sides agree about the trailing newline', () => {
+      const patch = toUnifiedPatch(computeDiff('a\nb\nc\n', 'a\nB\nc\n', { contextLines: 0 }));
+      expect(patch).not.toContain(NO_NEWLINE);
+      // Still a bare zero-context hunk: nothing widened it.
+      expect(patch).toContain('@@ -2,1 +2,1 @@');
+      expect(patch.split('\n').filter((l) => l.startsWith(' '))).toEqual([]);
     });
 
     it('still anchors correctly when context is present', () => {

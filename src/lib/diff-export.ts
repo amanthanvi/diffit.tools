@@ -1,4 +1,4 @@
-import type { DiffChange, DiffResult } from './diff-engine';
+import { hunkBounds, type DiffChange, type DiffResult } from './diff-engine';
 
 /**
  * Serialise a diff as a unified patch that `git apply` accepts.
@@ -21,10 +21,42 @@ export function toUnifiedPatch(result: DiffResult, { path = 'comparison.txt' } =
 
   const out = [`--- a/${path}`, `+++ b/${path}`];
 
-  for (const hunk of hunks) {
-    out.push(hunk.header);
+  /**
+   * Whether the last hunk has to carry a line of context it would not
+   * otherwise have.
+   *
+   * A patch encodes "this file gained or lost its trailing newline" by putting
+   * the `\ No newline` marker next to a line git can anchor against. At zero
+   * context the final hunk can be nothing but the deleted EOF line, and then
+   * there is no anchor: git strips the previous line's terminator along with
+   * the deleted line, so a file that should end `…b\n` ends `…b`.
+   *
+   * `git diff -U0` has the same hole — its own output, applied with
+   * `--unidiff-zero`, loses the newline on this input too — so this is one
+   * place worth being better than the reference rather than bug-compatible
+   * with it. One leading context line is enough, and was verified to be.
+   */
+  const needsEofContext = eof.oldNoNewline !== eof.newNoNewline;
 
-    for (let i = hunk.startIndex; i < hunk.endIndex; i += 1) {
+  for (const [h, hunk] of hunks.entries()) {
+    let start = hunk.startIndex;
+
+    if (
+      needsEofContext &&
+      h === hunks.length - 1 &&
+      changes[start]?.type !== 'unchanged' &&
+      changes[start - 1]?.type === 'unchanged' &&
+      // Never reach back into a hunk already emitted; that would duplicate it.
+      start - 1 >= (hunks[h - 1]?.endIndex ?? 0)
+    ) {
+      start -= 1;
+    }
+
+    out.push(
+      start === hunk.startIndex ? hunk.header : hunkBounds(changes, start, hunk.endIndex).header
+    );
+
+    for (let i = start; i < hunk.endIndex; i += 1) {
       const change = changes[i];
       const prefix = change.type === 'added' ? '+' : change.type === 'removed' ? '-' : ' ';
       out.push(prefix + change.content);
