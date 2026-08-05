@@ -152,8 +152,17 @@ export function DiffView({
     const numbers = showLineNumbers ? 3 : 0; // one line-number column, in rem
     // `ch` is the mono advance width, so a line of N characters is N ch wide.
     if (mode === 'split') {
-      const side = (longest: number) => `(${numbers}rem + ${longest}ch + 1rem)`;
-      return `calc(${gutter}rem + ${side(longestLeft)} + ${side(longestRight)})`;
+      // Twice the wider side, not the sum of the two.
+      //
+      // The panes are `flex-1`, so they divide this width evenly however
+      // asymmetric the content is. Sizing it to the sum gave a 1,000-character
+      // line opposite a short replacement about half the room it needed — and
+      // each pane is `overflow-hidden`, so scrolling the row could never
+      // reveal the clipped tail. Measured at 1280px: 3,930px of the line was
+      // unreachable. Doubling the wider side gives each pane that side's full
+      // width, and keeps the two columns equal, which is what a split view is.
+      const widest = Math.max(longestLeft, longestRight);
+      return `calc(${gutter}rem + 1px + 2 * (${numbers}rem + ${widest}ch + 1rem))`;
     }
     return `calc(${gutter}rem + ${numbers * 2}rem + 1rem + ${Math.max(longestLeft, longestRight)}ch + 1rem)`;
   }, [rows, mode, showLineNumbers]);
