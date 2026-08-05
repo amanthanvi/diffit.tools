@@ -45,6 +45,14 @@ function push(out: Span[], span: Span): void {
  *
  * Either input may be absent: an unhighlighted line has no tokens, and a line
  * with no counterpart has no segments.
+ *
+ * **The rendered text always comes from `fallback`.** Tokens and segments
+ * contribute only lengths and styling. Both are supposed to describe exactly
+ * this string, but when they don't — tokens lagging a keystroke behind, or a
+ * grammar that rewrites what it tokenises — reading the text out of them drops
+ * or duplicates characters on screen. Slicing `fallback` instead means a
+ * mismatch can only ever cost colour, and the line a user reads is the line
+ * that is actually there.
  */
 export function mergeSpans(
   tokens: readonly SyntaxToken[] | undefined,
@@ -52,61 +60,49 @@ export function mergeSpans(
   fallback: string
 ): Span[] {
   const out: Span[] = [];
+  let pos = 0;
+
+  /** Style the next `length` characters of the line. */
+  const emit = (length: number, style: Omit<Span, 'value'>) => {
+    push(out, { ...style, value: fallback.substr(pos, length) });
+    pos += length;
+  };
+
+  if (!tokens?.length && !segments?.length) return [{ value: fallback }];
 
   if (!tokens?.length) {
-    if (!segments?.length) return [{ value: fallback }];
-    for (const seg of segments) {
-      push(out, { value: seg.value, added: seg.added, removed: seg.removed });
-    }
-    return out;
-  }
+    for (const seg of segments!) emit(seg.value.length, { added: seg.added, removed: seg.removed });
+  } else if (!segments?.length) {
+    for (const token of tokens) emit(token.content.length, { color: token.color });
+  } else {
+    let ti = 0;
+    let si = 0;
+    let tOffset = 0;
+    let sOffset = 0;
 
-  if (!segments?.length) {
-    for (const token of tokens) push(out, { value: token.content, color: token.color });
-    return out;
-  }
+    while (ti < tokens.length && si < segments.length) {
+      const token = tokens[ti];
+      const segment = segments[si];
+      const take = Math.min(token.content.length - tOffset, segment.value.length - sOffset);
 
-  let ti = 0;
-  let si = 0;
-  let tOffset = 0;
-  let sOffset = 0;
+      emit(take, { color: token.color, added: segment.added, removed: segment.removed });
 
-  while (ti < tokens.length && si < segments.length) {
-    const token = tokens[ti];
-    const segment = segments[si];
-    const tRemaining = token.content.length - tOffset;
-    const sRemaining = segment.value.length - sOffset;
-    const take = Math.min(tRemaining, sRemaining);
-
-    // Take the text from the token: Shiki normalises nothing, but the segment
-    // list is rebuilt from the same source, so either works — using one
-    // consistently avoids interleaving two representations.
-    push(out, {
-      value: token.content.substr(tOffset, take),
-      color: token.color,
-      added: segment.added,
-      removed: segment.removed,
-    });
-
-    tOffset += take;
-    sOffset += take;
-    if (tOffset >= token.content.length) {
-      ti += 1;
-      tOffset = 0;
-    }
-    if (sOffset >= segment.value.length) {
-      si += 1;
-      sOffset = 0;
+      tOffset += take;
+      sOffset += take;
+      if (tOffset >= token.content.length) {
+        ti += 1;
+        tOffset = 0;
+      }
+      if (sOffset >= segment.value.length) {
+        si += 1;
+        sOffset = 0;
+      }
     }
   }
 
-  // The two lists should cover the same string, but a grammar that rewrites
-  // text would break that assumption silently. Emitting the tail keeps the
-  // line complete rather than truncated.
-  for (; ti < tokens.length; ti += 1) {
-    push(out, { value: tokens[ti].content.slice(tOffset), color: tokens[ti].color });
-    tOffset = 0;
-  }
+  // Whatever the two lists failed to account for between them. Empty in the
+  // normal case, since both describe the whole line.
+  if (pos < fallback.length) push(out, { value: fallback.slice(pos) });
 
   return out;
 }

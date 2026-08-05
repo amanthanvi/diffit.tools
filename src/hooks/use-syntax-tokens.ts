@@ -70,10 +70,17 @@ export function useSyntaxTokens(left: string, right: string, language: string): 
   // Only use tokens that belong to exactly these inputs. Otherwise the frame
   // between a change and its tokens paints the previous document's colours
   // against the new text.
+  //
+  // Checked against the *live* strings, not the deferred ones. The diff on
+  // screen is computed from `left`/`right`, so those are the only inputs these
+  // tokens have to agree with; validating against the deferred copies means
+  // asking whether the tokens match some other, older document. Dropping
+  // highlighting for a frame costs colour. Keeping mismatched tokens costs
+  // characters — see the note in `mergeSpans`.
   const { source } = cached;
   const fresh =
-    source.left === deferredLeft &&
-    source.right === deferredRight &&
+    source.left === left &&
+    source.right === right &&
     source.language === language &&
     source.theme === theme;
 

@@ -81,12 +81,44 @@ describe('mergeSpans', () => {
   });
 
   it('preserves unicode', () => {
-    const tokens: SyntaxToken[] = [{ content: 'héllo 🎉 wörld', color: '#1' }];
+    // The fallback is the line itself; callers always pass it. Offsets are in
+    // UTF-16 code units on both sides, so an emoji outside the BMP has to stay
+    // intact across a span boundary.
+    const line = 'héllo 🎉 wörld';
+    const tokens: SyntaxToken[] = [{ content: line, color: '#1' }];
     const merged = mergeSpans(
       tokens,
       [{ value: 'héllo ' }, { value: '🎉 wörld', added: true }],
-      ''
+      line
     );
-    expect(text(merged)).toBe('héllo 🎉 wörld');
+    expect(text(merged)).toBe(line);
+  });
+
+  /**
+   * The rendered text comes from the line, never from the tokens.
+   *
+   * Tokens can lag the text they describe by a keystroke, and reading the
+   * output out of them then drops the character just typed — measured at
+   * exactly one lost character for a one-character edit. Styling may be wrong
+   * for a frame; the text may not.
+   */
+  it('renders the whole line when the tokens lag behind it', () => {
+    const line = 'const abc = 1;';
+    // Tokens from one keystroke ago, when the line read "const ab = 1;".
+    const stale: SyntaxToken[] = [
+      { content: 'const ', color: '#f00' },
+      { content: 'ab = 1;', color: '#0f0' },
+    ];
+    const segments = [{ value: 'const ' }, { value: 'abc', added: true }, { value: ' = 1;' }];
+
+    expect(text(mergeSpans(stale, segments, line))).toBe(line);
+    // Same when there is no word diff to walk alongside.
+    expect(text(mergeSpans(stale, undefined, line))).toBe(line);
+  });
+
+  it('renders the whole line when the tokens overrun it', () => {
+    const line = 'const ab = 1;';
+    const stale: SyntaxToken[] = [{ content: 'const abcdef = 1;', color: '#f00' }];
+    expect(text(mergeSpans(stale, undefined, line))).toBe(line);
   });
 });
