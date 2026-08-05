@@ -67,6 +67,56 @@ describe('toUnifiedPatch', () => {
       expect(patch).not.toContain(NO_NEWLINE);
     });
   });
+
+  /**
+   * At zero context a hunk can hold only additions, or only deletions, leaving
+   * one axis with no line inside the hunk to take a number from. The anchor
+   * then has to come from the line before the hunk, exactly as `git diff -U0`
+   * does it.
+   *
+   * Anchoring at 0 instead — which is what the `?? 0` fallback did — is not a
+   * cosmetic error. `git apply` rejects `@@ -0,0` outright, and
+   * `git apply --unidiff-zero` accepts it and inserts at the top of the file,
+   * silently editing the wrong place. Both were reproduced against git 2.43
+   * before this was fixed.
+   */
+  describe('zero context', () => {
+    const header = (patch: string) => patch.split('\n').find((l) => l.startsWith('@@'));
+
+    it('anchors a pure insertion to the old line it follows', () => {
+      const patch = toUnifiedPatch(
+        computeDiff('one\ntwo\nthree\nfour\n', 'one\ntwo\nINSERTED\nthree\nfour\n', {
+          contextLines: 0,
+        })
+      );
+      // `git diff -U0` emits `@@ -2,0 +3 @@` for this edit.
+      expect(header(patch)).toBe('@@ -2,0 +3,1 @@');
+    });
+
+    it('anchors a pure deletion to the new line it follows', () => {
+      const patch = toUnifiedPatch(computeDiff('a\nb\nc\nd\n', 'a\nc\nd\n', { contextLines: 0 }));
+      // `git diff -U0` emits `@@ -2 +1,0 @@`.
+      expect(header(patch)).toBe('@@ -2,1 +1,0 @@');
+    });
+
+    it('uses 0 only when the hunk really is at the start of that side', () => {
+      const patch = toUnifiedPatch(
+        computeDiff('one\ntwo\n', 'FIRST\none\ntwo\n', { contextLines: 0 })
+      );
+      // Nothing precedes it on the old side, so 0 is the correct anchor here —
+      // `git diff -U0` agrees: `@@ -0,0 +1 @@`.
+      expect(header(patch)).toBe('@@ -0,0 +1,1 @@');
+    });
+
+    it('still anchors correctly when context is present', () => {
+      const patch = toUnifiedPatch(
+        computeDiff('one\ntwo\nthree\nfour\n', 'one\ntwo\nINSERTED\nthree\nfour\n', {
+          contextLines: 1,
+        })
+      );
+      expect(header(patch)).toBe('@@ -2,2 +2,3 @@');
+    });
+  });
 });
 
 describe('toStandaloneHtml', () => {

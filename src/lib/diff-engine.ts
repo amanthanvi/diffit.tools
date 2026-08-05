@@ -253,8 +253,24 @@ function buildHunks(changes: DiffChange[], context: number): DiffHunk[] {
     // Scan for a change that actually carries each axis. Taking it from the
     // first entry silently reports a new-side number as oldStart when a hunk
     // begins with an added line.
-    const oldStart = hunkChanges.find((c) => c.oldLineNumber !== undefined)?.oldLineNumber ?? 0;
-    const newStart = hunkChanges.find((c) => c.newLineNumber !== undefined)?.newLineNumber ?? 0;
+    //
+    // At zero context a hunk can be entirely additions, or entirely deletions,
+    // and then one axis has no line inside the hunk at all. It still needs an
+    // anchor: git's convention is the last line that exists *before* the hunk
+    // with a count of zero, so `@@ -2,0 +3,1 @@` reads "insert after old line
+    // 2". Only a hunk at the very start of that side gets 0.
+    const anchor = (axis: 'oldLineNumber' | 'newLineNumber') => {
+      const inside = hunkChanges.find((c) => c[axis] !== undefined)?.[axis];
+      if (inside !== undefined) return inside;
+      for (let j = startIndex - 1; j >= 0; j -= 1) {
+        const before = changes[j][axis];
+        if (before !== undefined) return before;
+      }
+      return 0;
+    };
+
+    const oldStart = anchor('oldLineNumber');
+    const newStart = anchor('newLineNumber');
     const oldLines = hunkChanges.filter((c) => c.type !== 'added').length;
     const newLines = hunkChanges.filter((c) => c.type !== 'removed').length;
 
