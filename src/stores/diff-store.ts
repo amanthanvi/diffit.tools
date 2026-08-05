@@ -129,7 +129,24 @@ export const useDiffStore = create<DiffState & DiffActions>()(
           scheduleHistoryCommit();
         },
 
-        setSyntax: (syntax) => set({ syntax }),
+        /**
+         * The language is part of the comparison, not a global preference, so
+         * picking one has to reach the recents entry too. `loadDiff` restores
+         * `syntax` from that entry, and only content edits used to write it —
+         * so a language picked after the last edit was silently rolled back to
+         * whatever was stored the next time the comparison was restored.
+         *
+         * `saveDiff` ignores an empty comparison, so picking a language before
+         * typing anything still records nothing.
+         */
+        setSyntax: (syntax) => {
+          set({ syntax });
+          get().saveDiff();
+        },
+
+        // The view mode is a preference that spans comparisons rather than a
+        // property of one, so it is neither stored on nor restored from an
+        // entry. It persists on its own in diff-storage.
         setDiffMode: (diffMode) => set({ diffMode }),
 
         undo: () => {

@@ -92,6 +92,26 @@ describe('an edit still inside the debounce window', () => {
     expect(useDiffStore.getState().history).toHaveLength(2);
   });
 
+  it('records a language picked after the last content edit', () => {
+    useDiffStore.setState({ leftContent: 'const a = 1;', rightContent: 'const a = 2;' });
+    const id = useDiffStore.getState().saveDiff();
+    useDiffStore.getState().setSyntax('javascript');
+
+    expect(useRecentDiffsStore.getState().recentDiffs[0].syntax).toBe('javascript');
+
+    // Restoring reads syntax back off the entry, which is where the old
+    // behaviour surfaced: the pick was silently rolled back to 'text'.
+    useDiffStore.getState().clear();
+    useDiffStore.getState().loadDiff(id!);
+    expect(useDiffStore.getState().syntax).toBe('javascript');
+  });
+
+  it('does not record a language picked before anything is typed', () => {
+    useDiffStore.setState({ leftContent: '', rightContent: '' });
+    useDiffStore.getState().setSyntax('rust');
+    expect(useRecentDiffsStore.getState().recentDiffs).toHaveLength(0);
+  });
+
   it('survives restoring another comparison, which replaces the undo stack', () => {
     const id = useRecentDiffsStore.getState().upsertDiff(undefined, {
       leftContent: 'SAVED',
