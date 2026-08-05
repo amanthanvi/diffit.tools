@@ -104,6 +104,21 @@ components:
     typography: '{typography.label}'
     rounded: '{rounded.sm}'
     padding: '0.5rem 0.75rem'
+  field-prose:
+    backgroundColor: 'transparent'
+    textColor: '{colors.dim}'
+    typography: '{typography.body}'
+    rounded: '{rounded.sm}'
+    padding: '1.5rem 1.25rem'
+  toggle-item:
+    backgroundColor: 'transparent'
+    textColor: '{colors.dim}'
+    rounded: '{rounded.sm}'
+    padding: '0.375rem 0.75rem'
+    height: '2.25rem'
+  toggle-item-selected:
+    backgroundColor: '{colors.ground}'
+    textColor: '{colors.ink}'
   pane:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
@@ -175,8 +190,8 @@ chrome, added, removed — plus amber, which marks a revision and marks nothing
 else. Corners are square at the token level (`--radius-sm/md/lg` are all `0px`),
 depth comes from hairlines rather than shadow, and there is no card component in
 the codebase. The confirmed visual rejections are the category's gradient hero
-over four icon-tile cards, and any surface treatment that competes with the
-answer for attention.
+over four icon-tile cards, the tinted diff rows the category also ships, and any
+surface treatment that competes with the answer for attention.
 
 **Key Characteristics:**
 
@@ -209,7 +224,9 @@ values of the same variable.
   slider handle, the drag-over border on a pane, the delta glyph in the wordmark,
   the underline on the source link's hover, the current row's tag in the revision
   table, and the box-drawn rule. It is desaturated on purpose: chrome is meant to
-  be found, not noticed.
+  be found, not noticed. A paired `--signal-ink` (Surface by day, Ground at
+  night) is declared for type set on a chrome fill; nothing uses it yet, because
+  nothing in the product fills with chrome.
 
 ### Secondary
 
@@ -277,6 +294,11 @@ and the line numbers. Any new state must survive being rendered in one colour.
 gutter rule down a changed run, the active block. It is never a generic accent,
 never a heading colour, never a highlight. If you cannot name the revision it
 marks, it is the wrong colour.
+
+One boundary case exists and it is the only one: the `△` in the wordmark is set
+in Chrome (`--signal`), not amber, because there the glyph is the product's name
+rather than a mark against a change. A `△` that tags something takes amber; a
+`△` that names something takes chrome.
 
 **The Chrome Rule.** Chrome belongs to frames, keys and focus — the parts of the
 interface you operate rather than read. It is never used to mean "changed", and
@@ -360,8 +382,9 @@ fixed `h-64`); and then one bordered region containing the toolbar, the
 measurement strip, the filters and the virtualized diff. The revision table
 appears below that only once there is history to show. Bands below carry the
 statement, the specification (`sm:grid-cols-[9rem_11rem_minmax(0,1fr)]`,
-collapsing to stacked rows) and the six-field footer strip
-(2 / 3 / 6 columns at `base` / `sm` / `lg`).
+collapsing to stacked rows), the three-up terms block (`md:grid-cols-3`, stacked
+below `md`) and the six-field footer strip (2 / 3 / 6 columns at `base` / `sm` /
+`lg`).
 
 Inside the diff, the rhythm is fixed by the monospace cell: a `{spacing.gutter}`
 revision gutter on the left of every row, `{spacing.line-number}` right-aligned
@@ -374,8 +397,18 @@ Spacing is Tailwind's default scale at a deliberately narrow set of steps: field
 padding `{spacing.field-y} {spacing.field-x}`, band padding `{spacing.band-x}`
 rising to `{spacing.band-x-wide}` at `sm`, vertical band padding 1.5rem–2.5rem.
 Density is high and intentional — the viewer shrinks to fit short comparisons
-(`min(600px, rows × 21px)`) instead of reserving empty board, and below 48rem the
-split view falls back to unified because two ~150px columns are not a split view.
+(`min(600px, rows × 21px)`) instead of reserving empty board.
+
+Three breakpoints are in use, and one of them decides behaviour rather than
+wrapping. `sm` (40rem) steps page and band padding up; `md` (48rem) is where the
+terms block opens from stacked to three columns **and** where the split view
+becomes available; `lg` (64rem) is where the two comparison panes stop being
+stacked. 48rem is the load-bearing one: below it a split view would be two
+~150px columns, which is not a split view. That decision is made exactly once, in
+`diff-content.tsx`, via `useMediaQuery('(min-width: 48rem)')`, and the resulting
+mode is passed as a prop to both the toolbar and the viewer — neither reads the
+stored mode itself. The stored preference is left intact; the narrow viewport
+overrides what renders, never what the visitor chose.
 
 ### Named Rules
 
@@ -490,8 +523,27 @@ no call to action, because it is already the first thing on the page.
   padding, hairlines on the shared edges. This is the only container in the
   system. It composes into the footer strip and the measurement strip by sharing
   edges rather than by gaining gaps.
+- **Labelled field, prose variant:** the same `.field-label` caption over a sans
+  body paragraph in Dim (0.875rem, relaxed leading, held to 42ch) instead of over
+  a monospace value, with `1.5rem 1.25rem` padding rising to `2rem` at `sm`. This
+  is the same pattern, not a second one — the caption is identical and the
+  container is still made of shared edges. Only the value's voice changes,
+  because these values are sentences rather than measurements.
+- **Three-up field block:** three of the prose variant in a `md:grid-cols-3`
+  grid, ruled `border-b` while stacked and `border-r` once side by side, so the
+  run of rules always follows the reading direction and the last cell never
+  carries a trailing rule. It appears once, as the terms band below the
+  specification. Reach for it when three short checkable facts read faster as a
+  row of fields than as a sentence containing the same facts; it is not a card
+  grid and it must not grow a fill, a shadow or an icon.
 - **Select:** the language picker is a native `<select>`, `h-8`, Hairline border,
   monospace 0.75rem, ground fill.
+- **Toggle group:** a ruled box on Ground whose selected item is filled with
+  Ground and set in Ink against the toolbar's Band; unselected items are Dim.
+  There is no pill, no sliding indicator and no radius. Beyond selected and
+  hover it has exactly one state: **disabled**, at 50% opacity with pointer
+  events off. The view toggle uses it — Split is `disabled` below 48rem with a
+  `title` of "Needs a wider window".
 - **Switch / Slider:** a 2.25rem × 1.25rem ruled track whose thumb is a 0.875rem
   square, going Chrome when checked over a 15% Chrome track; a 1px track with a
   2×4 Chrome handle.
@@ -501,7 +553,9 @@ no call to action, because it is already the first thing on the page.
 There is none, because there is one surface. The header is 3rem, sticky, ground
 at 95% with a light backdrop blur and one hairline along the bottom. The
 wordmark is the Chrome `△` glyph beside "diffit.tools" in monospace at 0.875rem
-— no logo tile. Only the theme toggle and a source link sit opposite it.
+— no logo tile, and set in chrome rather than in the amber that tags revisions,
+because here the glyph is a name and not a mark against a change (see the Amber
+Rule). Only the theme toggle and a source link sit opposite it.
 
 ### The Revision Gutter (signature)
 
@@ -521,9 +575,11 @@ monospace with the current index in amber, and two chevron buttons that wrap
 modulo the block count and scroll the virtualizer to centre.
 
 Recorded as drift: the delta tag inside the gutter is painted Chrome
-(`text-signal`), which overrides the amber that `.delta-tag` sets, while the
-gutter rule beside it and the counter below it are amber. The same mark is
-therefore two colours in two places, and the tag should be amber in both.
+(`text-signal` on the active block, `text-signal/60` elsewhere), which overrides
+the amber that `.delta-tag` sets, while the gutter rule beside it and the counter
+below it are amber. The same mark is therefore two colours in two places. This is
+not the wordmark's documented boundary case — the gutter tag marks a change, so
+it should be amber in both.
 
 ### Diff Rows
 
@@ -562,6 +618,22 @@ animates transform and background colour together; the theme toggle crossfades
 its two icons with a rotate and scale; overlays use the 200ms enter/exit above.
 There is nothing else, and nothing autoplays.
 
+### Named Rules
+
+**The Unavailable-Not-Overridden Rule.** When the app will not honour a control,
+disable the control and say why in a `title`. Do not leave it enabled and
+quietly render something else. The view toggle below 48rem is the worked
+example: Split is disabled and titled, not shown as selected while unified
+renders. A control that displays one state and produces another is worse than one
+that is plainly unavailable, and a disabled option sitting next to a selected one
+explains itself without any explanatory copy.
+
+**The One Decision Rule.** A responsive decision that changes what renders is
+made once, at the page, and passed down as a prop. Components below it do not
+re-read the store or re-run the media query to reach their own conclusion — that
+is how the toolbar and the viewer came to disagree about the mode in the first
+place. It is the same discipline as computing the diff once.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -582,7 +654,12 @@ There is nothing else, and nothing autoplays.
 - **Do** convey depth with a rule plus a one-step fill lift from Ground to
   Surface.
 - **Do** caption every value with `.field-label` and set the value in monospace
-  beneath it.
+  beneath it — or in sans body, held to 42ch, when the value is a sentence
+  rather than a measurement.
+- **Do** disable a control the app will not honour, and name the reason in a
+  `title`, rather than leaving it enabled and rendering something else.
+- **Do** make a responsive decision that changes what renders once, at the page,
+  and pass it down as a prop.
 - **Do** keep the ground warm in both themes, and derive new surfaces from Ground
   or Surface.
 - **Do** compute every displayed figure at render time.
@@ -610,5 +687,7 @@ There is nothing else, and nothing autoplays.
 - **Don't** animate beyond `transition-colors` and the 200ms overlay enter/exit.
 - **Don't** render a control that does nothing, a statistic that is not measured,
   or a claim the page cannot demonstrate.
+- **Don't** let a control show one state while the app produces another. Below
+  48rem the split toggle is disabled, not silently overridden.
 - **Don't** reach into the live DOM for anything needing the whole diff. The
   viewer is virtualized; export and print go through `toStandaloneHtml`.
