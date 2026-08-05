@@ -65,6 +65,25 @@ export function decodeSharePayload<T>(encoded: string): T {
   // throws on exactly the links this branch exists to rescue.
   const base64 = encoded.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
-  const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes)) as T;
+
+  // `atob` returns one character per byte, so this string *is* the payload
+  // under a Latin-1 reading, and these are the same bytes under a UTF-8 one.
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+
+  let text: string;
+  try {
+    // The middle format encoded UTF-8 bytes.
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    // The oldest format did not. `btoa` accepts anything up to U+00FF, so a
+    // link containing "café" carries a bare 0xE9 — which is not valid UTF-8.
+    // A lenient decoder turns it into U+FFFD and JSON.parse then *succeeds*,
+    // handing back silently corrupted panes; `fatal` is what makes the two
+    // formats tellable apart. Latin-1 maps each byte to the same code point,
+    // so `atob`'s output is already the original text.
+    text = binary;
+  }
+
+  return JSON.parse(text) as T;
 }

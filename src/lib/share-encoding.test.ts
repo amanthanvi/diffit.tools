@@ -112,3 +112,34 @@ describe('the oldest format, whose payloads contain "+"', () => {
     expect(decodeSharePayload(originalEncoder(data))).toEqual(data);
   });
 });
+
+describe('the oldest format, which is Latin-1 rather than UTF-8', () => {
+  it('preserves accented text instead of replacing it with U+FFFD', () => {
+    // `btoa` accepts anything up to U+00FF and throws above it, so the oldest
+    // format can only ever have carried Latin-1 — which is exactly what makes
+    // reading it back as Latin-1 correct rather than a guess.
+    const data = { left: 'café ñ', right: 'naïve résumé' };
+    const payload = btoa(JSON.stringify(data));
+
+    // The hazard is silent: a lenient UTF-8 decode produces valid JSON, so
+    // nothing throws and the panes are simply wrong.
+    const bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));
+    const lenient = JSON.parse(new TextDecoder().decode(bytes));
+    expect(lenient.left).toContain('�');
+
+    expect(decodeSharePayload(payload)).toEqual(data);
+  });
+
+  it('does not misread the UTF-8 format as Latin-1', () => {
+    // Emoji and CJK are the case the middle format existed to fix; they must
+    // keep decoding as UTF-8 rather than falling into the Latin-1 branch.
+    const data = { left: 'héllo 🎉 世界', right: 'ok' };
+    const utf8 = new TextEncoder().encode(JSON.stringify(data));
+    const base64url = btoa(String.fromCharCode(...utf8))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    expect(decodeSharePayload(base64url)).toEqual(data);
+  });
+});
