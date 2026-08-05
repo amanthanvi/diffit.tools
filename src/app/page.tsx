@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import DiffContent from '@/components/pages/diff-content';
 
 export const metadata: Metadata = {
-  title: 'diffit.tools — compare two versions of anything',
+  title: 'diffit.tools | compare two versions of anything',
   description:
-    'Paste, type or drop two files and see exactly what changed. Runs entirely in your browser: nothing is uploaded, no account, no limits.',
+    'Paste, type or drop two files and see what changed. The comparison runs entirely in your browser.',
   alternates: { canonical: 'https://diffit.tools' },
 };
 

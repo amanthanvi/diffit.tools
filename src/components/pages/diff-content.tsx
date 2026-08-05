@@ -11,9 +11,7 @@ import { ExportDialog } from '@/components/diff/export-dialog';
 import { HistoryPanel } from '@/components/diff/history-panel';
 import { ShareDialog } from '@/components/diff/share-dialog';
 import { SharedDiffLoader, type SharedDiffPayload } from '@/components/diff/shared-diff-loader';
-import { SimpleFooter } from '@/components/layout/simple-footer';
 import { SimpleHeader } from '@/components/layout/simple-header';
-import { AboutStrip } from '@/components/marketing/about-strip';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_OPTIONS, type DiffOptions } from '@/components/ui/diff-filters';
 import { useHotkeys } from '@/hooks/use-hotkeys';
@@ -142,7 +140,7 @@ export default function DiffContent() {
 
       <main
         className={cn(
-          'mx-auto w-full max-w-[112rem] px-4 sm:px-6',
+          'mx-auto w-full max-w-[112rem] flex-1 px-4 sm:px-6',
           isFullscreen ? 'h-screen py-4' : 'py-6'
         )}
       >
@@ -152,14 +150,8 @@ export default function DiffContent() {
         >
           <div className="min-w-0">
             <h1 className="font-mono text-lg tracking-tight">Compare two versions of anything</h1>
-            {/* "Nothing is stored" was false: both panes persist to
-                localStorage so a reload keeps your work, and recents keeps up
-                to 50 comparisons. The guarantee this tool can actually make is
-                about the network, not the disk — so say that, and say where the
-                text does live. A page whose premise is that every claim is
-                checkable cannot afford a comfortable one. */}
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Nothing is uploaded. No account. Your text stays in this browser.
+              Your text stays in this browser, and you do not need an account.
             </p>
           </div>
 
@@ -229,21 +221,13 @@ export default function DiffContent() {
             <p className="font-mono text-sm">Nothing to compare yet</p>
             <p className="mx-auto mt-2 max-w-[44ch] text-sm text-muted-foreground">
               Type, paste, or drop a file into either pane above. The comparison appears here as you
-              type — there is no button to press.
+              type.
             </p>
           </div>
         )}
 
         {!isFullscreen && <HistoryPanel />}
       </main>
-
-      {/* Everything that is not the tool lives below the tool. */}
-      {!isFullscreen && (
-        <>
-          <AboutStrip />
-          <SimpleFooter />
-        </>
-      )}
 
       <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
       <ExportDialog
