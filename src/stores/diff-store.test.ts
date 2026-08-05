@@ -91,4 +91,22 @@ describe('an edit still inside the debounce window', () => {
     expect(useDiffStore.getState().leftContent).toBe('');
     expect(useDiffStore.getState().history).toHaveLength(2);
   });
+
+  it('survives restoring another comparison, which replaces the undo stack', () => {
+    const id = useRecentDiffsStore.getState().upsertDiff(undefined, {
+      leftContent: 'SAVED',
+      rightContent: '',
+      leftLines: 1,
+      rightLines: 1,
+      syntax: 'text',
+    });
+
+    useDiffStore.getState().setLeftContent('draft');
+    useDiffStore.getState().loadDiff(id);
+
+    expect(useDiffStore.getState().leftContent).toBe('SAVED');
+    // loadDiff resets history, so recents is the only place the draft can
+    // still be — and it has to be somewhere.
+    expect(useRecentDiffsStore.getState().recentDiffs.map((d) => d.leftContent)).toContain('draft');
+  });
 });

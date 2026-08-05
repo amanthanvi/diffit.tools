@@ -244,7 +244,13 @@ export const useDiffStore = create<DiffState & DiffActions>()(
           const diff = useRecentDiffsStore.getState().getDiff(id);
           if (!diff) return;
 
-          cancelPendingHistory();
+          // Restoring replaces both the panes and the undo stack, so an edit
+          // still inside the debounce would be unrecoverable from anywhere.
+          // Flushing files it under the entry being left, which is the whole
+          // point of recents. `clear` deliberately does not do this: it is an
+          // explicit throw-this-away, and someone clearing sensitive text
+          // should not have it written to storage on the way out.
+          flushPendingHistory();
           set({
             leftContent: diff.leftContent,
             rightContent: diff.rightContent,
