@@ -22,7 +22,14 @@ import { printHtml } from '@/lib/print-html';
 export interface ExportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The diff as rendered, filters and all. HTML and PDF serialise this. */
   result: DiffResult;
+  /**
+   * The same comparison with the ignore filters off. A patch has to reproduce
+   * the right-hand pane when applied, so it cannot omit edits the viewer is
+   * merely hiding. Identical to `result` when no filter is on.
+   */
+  patchResult: DiffResult;
 }
 
 type Format = 'patch' | 'html' | 'pdf';
@@ -51,9 +58,13 @@ function download(content: string, filename: string, mimeType: string) {
  * and JSON are gone: neither had a consumer, and the Markdown writer did not
  * escape fences, so exporting content containing ``` produced broken output.
  */
-export function ExportDialog({ open, onOpenChange, result }: ExportDialogProps) {
+export function ExportDialog({ open, onOpenChange, result, patchResult }: ExportDialogProps) {
   const [format, setFormat] = useState<Format>('patch');
   const { toast } = useToast();
+
+  // Say so rather than let the patch quietly disagree with the screen. The
+  // patch is the correct one; the difference is still worth disclosing.
+  const patchIgnoresFilters = patchResult !== result;
 
   const handleExport = () => {
     const stamp = new Date();
@@ -70,7 +81,7 @@ export function ExportDialog({ open, onOpenChange, result }: ExportDialogProps) 
       }
 
       if (format === 'patch') {
-        const patch = toUnifiedPatch(result);
+        const patch = toUnifiedPatch(patchResult);
         if (!patch) {
           toast({ title: 'Nothing to export', description: 'The two sides are identical.' });
           return;
@@ -117,7 +128,11 @@ export function ExportDialog({ open, onOpenChange, result }: ExportDialogProps) 
               <RadioGroupItem value={option.value} id={option.value} className="mt-1" />
               <Label htmlFor={option.value} className="cursor-pointer font-normal">
                 <span className="block font-medium">{option.label}</span>
-                <span className="block text-xs text-muted-foreground">{option.hint}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {option.value === 'patch' && patchIgnoresFilters
+                    ? 'Applies with git apply. Includes the changes your filters hide, or it would not reproduce the revised side.'
+                    : option.hint}
+                </span>
               </Label>
             </div>
           ))}

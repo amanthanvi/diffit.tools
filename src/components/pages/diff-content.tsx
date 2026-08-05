@@ -85,6 +85,33 @@ export default function DiffContent() {
     [leftContent, rightContent, options.ignoreWhitespace, options.ignoreCase, options.contextLines]
   );
 
+  /**
+   * The diff a `.patch` has to serialise, which is not always the one on
+   * screen.
+   *
+   * Ignore case and Ignore whitespace are *viewing* aids — "stop showing me
+   * changes I do not care about". A patch is not a view: applying it has to
+   * reproduce the right-hand pane exactly. Handing the filtered result to the
+   * patch writer silently dropped the ignored edits, so a patch exported with
+   * Ignore case on applied cleanly and left the file wrong; and two panes
+   * differing only by ignored text exported nothing at all, under a message
+   * claiming they were identical.
+   *
+   * HTML and PDF keep the filters, because those *are* renderings of what is
+   * on screen.
+   *
+   * Context lines are not a filter — they change how much unchanged text rides
+   * along, never which changes appear — so the patch keeps the chosen value.
+   */
+  const filtered = options.ignoreWhitespace || options.ignoreCase;
+  const patchResult = useMemo(
+    () =>
+      filtered
+        ? computeDiff(leftContent, rightContent, { contextLines: options.contextLines })
+        : result,
+    [filtered, result, leftContent, rightContent, options.contextLines]
+  );
+
   const hasContent = Boolean(leftContent || rightContent);
 
   // The stored preference is kept, but a viewport too narrow for two readable
@@ -212,7 +239,12 @@ export default function DiffContent() {
       )}
 
       <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
-      <ExportDialog open={showExportDialog} onOpenChange={setShowExportDialog} result={result} />
+      <ExportDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        result={result}
+        patchResult={patchResult}
+      />
       <ShareDialog open={showShareDialog} onOpenChange={setShowShareDialog} />
     </div>
   );
