@@ -27,6 +27,7 @@ account — the text you paste never leaves your machine.
 - **History** — recent comparisons are kept in this browser, and can be
   restored, deleted individually, or cleared
 - **Dark mode** — follows the system theme
+- **No account, no analytics, no ads** — nothing is gated and nothing is tracked
 
 ## Getting started
 
@@ -54,6 +55,19 @@ There are no environment variables to set. There is nothing to configure.
 | `pnpm lint`         | ESLint                                         |
 | `pnpm format`       | Prettier, writing in place                     |
 | `pnpm format:check` | Prettier, checking only — this is what CI runs |
+
+## Self-hosting
+
+The build is a folder of static files with no services behind it, so it runs on
+any static host — GitHub Pages, Netlify, S3, nginx, a USB stick.
+
+```bash
+pnpm build       # emits out/
+pnpm preview     # serve it locally to check
+```
+
+There is nothing to configure: no environment variables, no database, no API
+keys. Copy `out/` wherever you want it.
 
 ## Layout
 
@@ -104,6 +118,8 @@ second.
 
 ## Contributing
 
+Pull requests are welcome. Run the gate before opening one:
+
 ```bash
 pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
 ```
@@ -112,4 +128,6 @@ That is exactly what CI runs. If it passes locally, it passes there.
 
 ## License
 
-MIT
+MIT — the most permissive common licence, chosen on purpose. Read it, fork it,
+host it, sell a service around it. No attribution beyond the licence text is
+required.

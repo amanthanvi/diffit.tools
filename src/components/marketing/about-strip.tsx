@@ -17,8 +17,18 @@ FORM: Revision sheet blended with the dial-up board — the sheet's discipline o
 the board's warmth and character-grid construction. Chosen from the re-roll.
 */
 
+import { cn } from '@/lib/utils';
+
 /**
  * Everything that is not the tool.
+ *
+ * Three claims carry the product and none leads: it is better made, nothing is
+ * gated, and nothing is uploaded. The first is demonstrated rather than
+ * asserted — the specification table is the argument, and the tool running
+ * above it is the evidence. The competition is never named: a comparative
+ * claim would have to be maintained as someone else's product changes, and a
+ * stale one would be a false claim on a page whose premise is that every row
+ * is checkable.
  *
  * It sits below the working area because someone arriving at a diff tool came
  * to compare two things, not to read about comparing two things. There is no
@@ -83,6 +93,35 @@ const SPECIFICATION: { item: string; value: string; note: string }[] = [
   },
 ];
 
+/**
+ * Free and open, stated as three checkable facts.
+ *
+ * "No analytics" is deliberately public. Saying it out loud means adding
+ * analytics later would require editing this file and the page, which is
+ * exactly the friction it is there to create.
+ */
+const TERMS: { title: string; body: string }[] = [
+  {
+    title: 'Nothing is gated',
+    body:
+      'No account, no sign-in, no paywalled features, and no limit on how much you paste. ' +
+      'There is no pricing page, because there is nothing to charge for.',
+  },
+  {
+    title: 'No analytics, no ads',
+    body:
+      'There is no tracking code and no advertising anywhere in this site, and none is planned. ' +
+      'It is written down here so that adding any would mean changing this page first.',
+  },
+  {
+    title: 'Free and open source, MIT',
+    body:
+      'Read the source, open a pull request, fork it, or host your own copy — the build is a ' +
+      'folder of static files with no services behind it, so it runs anywhere. MIT is the most ' +
+      'permissive common licence, and that is the point.',
+  },
+];
+
 export function AboutStrip() {
   return (
     <div data-print-hide>
@@ -128,12 +167,30 @@ export function AboutStrip() {
                 </div>
               ))}
             </dl>
+          </div>
+        </div>
+      </section>
 
-            <p className="border-t border-rule px-5 py-3 text-sm text-muted-foreground sm:px-8">
-              No account, no paywalled features, no upload limit, no analytics, and no adverts.
-              There is no pricing page because there is nothing to charge for. The whole thing is a
-              static site and the source is public.
-            </p>
+      {/* The other two claims, as title-block fields rather than as a
+          paragraph: each is a short checkable fact, and a list of facts reads
+          faster than a sentence containing the same facts. */}
+      <section className="border-t border-rule">
+        <div className="mx-auto max-w-[112rem] px-4 sm:px-6">
+          <div className="grid border-x border-rule md:grid-cols-3">
+            {TERMS.map((term, i) => (
+              <div
+                key={term.title}
+                className={cn(
+                  'px-5 py-6 sm:px-8',
+                  i < TERMS.length - 1 && 'border-b border-rule md:border-b-0 md:border-r'
+                )}
+              >
+                <p className="field-label">{term.title}</p>
+                <p className="mt-2.5 max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
+                  {term.body}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

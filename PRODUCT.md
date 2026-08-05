@@ -5,10 +5,8 @@
 > **Provenance.** Most of this record was inferred from the repository when the
 > interview went unanswered. Inferred items are marked _(inferred)_ and should
 > be confirmed before they are treated as settled. Facts read directly out of
-> the code are unmarked. **Design ambition is confirmed** — see below.
->
-> Still open: which claim the product should lead on. It shapes the copy rather
-> than the look.
+> the code are unmarked. **Design ambition, audience and positioning are all
+> confirmed** — see those sections.
 
 ## Platform
 
@@ -51,23 +49,39 @@ mode, not engagement.
 
 ## Positioning
 
-_(inferred, but verifiable in this repository)_ The category leader for this
-search term uploads your text to a server, requires an account for real-time
-comparison, and paywalls the useful parts.
+**Confirmed.** Three claims carry the product together, and none of them ranks
+above the others. All three are true of the code as it stands, and any change
+that makes one false must also change this file.
 
-This product has no server to upload to. That is not a promise about conduct;
-it is a structural fact — the app is a static export with no backend, no
-database, no authentication, and no environment variables. Sharing works by
-compressing the whole comparison into the URL rather than storing it anywhere.
+1. **It is simply better made.** Live comparison with no compare step,
+   word-level tinting, real hunk collapsing, a patch `git apply` actually
+   accepts. This claim is demonstrated rather than asserted: the tool is the
+   first thing on the page, so a visitor sees it working before reading a word
+   about it.
+2. **No account, and nothing is gated.** There is no signup flow in the
+   codebase, no paywall, no upload limit, and no pricing page, because there is
+   nothing to charge for.
+3. **Nothing is uploaded.** Not a promise about conduct — a structural fact.
+   The app is a static export with no backend, no database, no authentication
+   and no environment variables. Sharing compresses the whole comparison into
+   the URL rather than storing it anywhere.
 
-Three claims follow, all true of the code as it stands:
+Two further commitments belong to the same set:
 
-1. Nothing is uploaded. There is nowhere to upload it to.
-2. No account, no paywall, no gated features.
-3. No analytics and no ad code — there is currently none of either in the
-   codebase.
+- **No analytics and no advertising.** There is currently none of either in the
+  codebase, and stating it publicly is deliberate: adding analytics later would
+  require changing this file and the page, which is the point.
+- **Free and open source, MIT.** The most permissive common licence, chosen so
+  that anyone can read the source, contribute, fork it, and self-host it. Self-
+  hosting is real rather than notional: `pnpm build` emits a static `out/`
+  directory with no environment variables and no services behind it, so it runs
+  on any static host.
 
-Any future change that makes one of these false must also change this file.
+**The competition is never named.** Standing on what is true of this tool ages
+well, needs no maintenance, and does not hand a competitor recognition on its
+own page. A comparative claim would have to be kept accurate as someone else's
+product changes, and a stale one would be a false claim on a page whose whole
+premise is that every row is verifiable.
 
 ## Operating Context
 
@@ -117,14 +131,14 @@ Constraints that are not negotiable:
   previously shared `/diff?data=` links keep working, and is canonicalised and
   noindexed.
 
-Explicitly undecided:
-
-- _(inferred)_ Which positioning claim to lead on. Not confirmed.
-- Whether analytics will ever be added. Currently none.
+Explicitly undecided: nothing material. The product record is confirmed.
 
 ## Brand Commitments
 
 - The name is **diffit.tools**.
+- **MIT licence**, chosen deliberately as the most permissive common option.
+  Contribution, forking and self-hosting are supported outcomes, not tolerated
+  ones.
 - `public/favicon.ico` is the only brand asset in the repository. There is no
   logo, no wordmark, no typeface commitment, no palette file.
 - _(inferred)_ Nothing about the current visual treatment is load-bearing. It
