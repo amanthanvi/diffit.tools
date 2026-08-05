@@ -89,27 +89,34 @@ export default function DiffContent() {
    * The diff a `.patch` has to serialise, which is not always the one on
    * screen.
    *
-   * Ignore case and Ignore whitespace are *viewing* aids — "stop showing me
-   * changes I do not care about". A patch is not a view: applying it has to
-   * reproduce the right-hand pane exactly. Handing the filtered result to the
-   * patch writer silently dropped the ignored edits, so a patch exported with
-   * Ignore case on applied cleanly and left the file wrong; and two panes
-   * differing only by ignored text exported nothing at all, under a message
-   * claiming they were identical.
+   * Every control in the filter bar is a *viewing* control. A patch is not a
+   * view — it is a transformation that has to apply, and to reproduce the
+   * right-hand pane when it does — so two of them are overridden here:
    *
-   * HTML and PDF keep the filters, because those *are* renderings of what is
-   * on screen.
+   * Ignore case and Ignore whitespace hide changes. Serialising the filtered
+   * result silently dropped those edits, so a patch exported with Ignore case
+   * on applied cleanly and left the file wrong, and two panes differing only
+   * by ignored text exported nothing at all under a message claiming they were
+   * identical.
    *
-   * Context lines are not a filter — they change how much unchanged text rides
-   * along, never which changes appear — so the patch keeps the chosen value.
+   * Context 0 produces hunks that plain `git apply` rejects outright — every
+   * case measured, replacement, insertion and deletion alike. They need
+   * `--unidiff-zero`, which nobody moving a slider labelled Context has agreed
+   * to. One line is enough to make the export universally applyable, and it is
+   * the honest reading of a control that means "show me less", not "emit a
+   * patch that needs a flag".
+   *
+   * HTML and PDF keep every filter, because those really are renderings of
+   * what is on screen.
    */
   const filtered = options.ignoreWhitespace || options.ignoreCase;
+  const patchContext = Math.max(1, options.contextLines);
   const patchResult = useMemo(
     () =>
-      filtered
-        ? computeDiff(leftContent, rightContent, { contextLines: options.contextLines })
+      filtered || patchContext !== options.contextLines
+        ? computeDiff(leftContent, rightContent, { contextLines: patchContext })
         : result,
-    [filtered, result, leftContent, rightContent, options.contextLines]
+    [filtered, patchContext, options.contextLines, result, leftContent, rightContent]
   );
 
   const hasContent = Boolean(leftContent || rightContent);
@@ -244,6 +251,7 @@ export default function DiffContent() {
         onOpenChange={setShowExportDialog}
         result={result}
         patchResult={patchResult}
+        patchIncludesFilteredChanges={filtered}
       />
       <ShareDialog open={showShareDialog} onOpenChange={setShowShareDialog} />
     </div>

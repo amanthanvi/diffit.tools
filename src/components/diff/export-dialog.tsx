@@ -25,11 +25,17 @@ export interface ExportDialogProps {
   /** The diff as rendered, filters and all. HTML and PDF serialise this. */
   result: DiffResult;
   /**
-   * The same comparison with the ignore filters off. A patch has to reproduce
-   * the right-hand pane when applied, so it cannot omit edits the viewer is
-   * merely hiding. Identical to `result` when no filter is on.
+   * The same comparison, serialised for applying rather than for reading: the
+   * ignore filters off, and never fewer than one line of context. Identical to
+   * `result` when neither override applies.
    */
   patchResult: DiffResult;
+  /**
+   * Whether `patchResult` carries changes the viewer is hiding. Only the
+   * ignore filters cause that; restoring context adds surrounding text, not
+   * changes, so it needs no disclosure.
+   */
+  patchIncludesFilteredChanges: boolean;
 }
 
 type Format = 'patch' | 'html' | 'pdf';
@@ -58,13 +64,15 @@ function download(content: string, filename: string, mimeType: string) {
  * and JSON are gone: neither had a consumer, and the Markdown writer did not
  * escape fences, so exporting content containing ``` produced broken output.
  */
-export function ExportDialog({ open, onOpenChange, result, patchResult }: ExportDialogProps) {
+export function ExportDialog({
+  open,
+  onOpenChange,
+  result,
+  patchResult,
+  patchIncludesFilteredChanges,
+}: ExportDialogProps) {
   const [format, setFormat] = useState<Format>('patch');
   const { toast } = useToast();
-
-  // Say so rather than let the patch quietly disagree with the screen. The
-  // patch is the correct one; the difference is still worth disclosing.
-  const patchIgnoresFilters = patchResult !== result;
 
   const handleExport = () => {
     const stamp = new Date();
@@ -129,7 +137,7 @@ export function ExportDialog({ open, onOpenChange, result, patchResult }: Export
               <Label htmlFor={option.value} className="cursor-pointer font-normal">
                 <span className="block font-medium">{option.label}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {option.value === 'patch' && patchIgnoresFilters
+                  {option.value === 'patch' && patchIncludesFilteredChanges
                     ? 'Applies with git apply. Includes the changes your filters hide, or it would not reproduce the revised side.'
                     : option.hint}
                 </span>
