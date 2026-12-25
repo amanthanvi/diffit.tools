@@ -180,7 +180,7 @@ test('newer comparisons push out old ones, but not one that is open', async ({
     const stores = ['comparisons', 'summaries'];
     const transaction = request.result.transaction(stores, 'readwrite');
     for (let i = 0; i < 60; i++) {
-      const [id, at] = [`other-${i}`, Date.now() + 1000 + i];
+      const [id, at] = [`other-${i}`, Date.now() + 60_000 + i];
       transaction.objectStore('comparisons').put({ id, at, a: 'x', b: `newer ${i}` });
       transaction.objectStore('summaries').put({ id, at, title: `newer ${i}`, size: 10 });
     }

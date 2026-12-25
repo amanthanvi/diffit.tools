@@ -118,7 +118,9 @@ test('takes a change from one side to the other, and can undo it', async ({ app,
   await page.getByRole('button', { name: 'Use the original on both sides' }).first().click();
   await expect(app.result).toContainText('1 change');
   await expect(app.b).toContainText('b');
-  await page.getByRole('button', { name: 'Use the changed text on both sides' }).click();
+  const takeChanged = page.getByRole('button', { name: 'Use the changed text on both sides' });
+  await expect(takeChanged).toHaveCount(1);
+  await takeChanged.click();
   await expect(app.result).toContainText('No differences.');
   await app.a.focus();
   await page.keyboard.press('ControlOrMeta+z');
