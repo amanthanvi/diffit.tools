@@ -1,120 +1,78 @@
 # CLAUDE.md
 
-Guidance for Claude Code (claude.ai/code) working in this repository.
+diffit is a text comparison tool at https://diffit.tools. It is one static page:
+real HTML in `index.html`, plain TypeScript, and CodeMirror 6. There is no
+framework, server or environment variable. `README.md` has the commands and the
+folder layout, `PRODUCT.md` the intent, `DESIGN.md` the look.
 
-## Project overview
-
-diffit.tools is a client-side text diff tool. A single Next.js 16 app, statically
-exported, deployed on Vercel. No backend, no database, no authentication, no
-environment variables. Everything happens in the browser.
-
-Uses the `diff` npm package (Myers) for line and word comparison.
-
-**Live at:** https://diffit.tools
-
-## Commands
+## Before you finish
 
 ```bash
-pnpm install
-pnpm dev            # localhost:3000
-pnpm build          # static export to out/
-pnpm preview        # serve the built out/
-pnpm test           # vitest
-pnpm typecheck      # tsc --noEmit
-pnpm lint           # eslint
-pnpm format:check   # prettier --check (CI runs this, not `format`)
+pnpm lint && pnpm typecheck && pnpm test && pnpm e2e
 ```
 
-The full gate, which is what CI runs:
+`pnpm e2e` reuses a preview server on port 4173 if one is running, and that
+server shows the last `pnpm build`. Rebuild first, or stop it.
 
-```bash
-pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
-```
+## How it works
 
-## Architecture
+1. `src/diff/compare.ts` turns two texts into `Block`s of changed lines. It has
+   no DOM, so it also runs in a worker.
+2. `DiffView` (`src/editor/diff-view.ts`) owns both editors and the current
+   comparison. Every edit goes through its `dispatch`.
+3. Short texts are compared inside the keystroke, and the edit and its new
+   highlights reach the screen as one update. Longer ones go to a worker
+   (`comparer.ts`), and the old highlights move along until the answer is in.
+4. `src/main.ts` connects everything else.
 
-A single app at the repo root. No monorepo, no workspaces, no `packages/`.
+## Things that break quietly
 
-```
-src/app          App Router: / and /diff, plus robots.txt and sitemap.xml
-src/components   diff/ (the tool), ui/ (Radix + Tailwind), layout/, marketing/
-src/hooks
-src/lib          Pure logic — where the tests mostly live
-src/stores       Zustand + persist
-src/styles
-```
+After changing anything in `src/editor`, `e2e/random.spec.ts` is the test to
+trust. It edits at random and checks the page after every step. For anything that
+keeps, saves or deletes the user's text, it is `e2e/random-history.spec.ts`, which
+does the same with links, Back, reloads and a second tab. Try other seeds:
+`SEEDS=5,6,7 pnpm e2e random`.
 
-### Where the logic lives
-
-`src/lib` is pure and framework-free by design, so it can be unit-tested without
-a DOM. Put computation there, not in components.
-
-- `diff-engine.ts` — `computeDiff()` returns the complete line list, hunks that
-  index into it, EOF-newline state, and insights.
-- `diff-rows.ts` — turns a `DiffResult` into rendered rows. Collapses the gaps
-  between hunks; `pairSides` zips deletions with their replacements for the
-  split view.
-- `diff-export.ts` — unified patch and standalone HTML.
-- `spans.ts` — merges syntax tokens with word-diff segments.
-- `highlighter.ts` — Shiki, loaded on demand.
-- `share-encoding.ts`, `hotkeys.ts`, `read-file.ts`, `print-html.ts`.
-
-### Key invariants
-
-**The diff is computed once, in `diff-content.tsx`, and passed down.** Do not
-recompute it in a child. Export, share and the viewer must agree about what the
-diff is; they did not, once, and every export format serialised the raw inputs
-instead of the diff.
-
-**The textareas bind directly to `diff-store`.** There is no local mirror. A
-local mirror previously broke persistence, undo, and the history cap all at
-once.
-
-**The diff viewer is virtualized.** Only the rows near the viewport exist in the
-DOM. Anything that needs the whole diff — printing above all — must go through
-`toStandaloneHtml`, not the live DOM.
-
-**Syntax colour and word-diff tint compose, they do not nest.** They describe
-overlapping spans of the same line. `mergeSpans` flattens them into one run
-list; do not try to nest elements.
-
-### Storage
-
-- `diff-storage` — current comparison, language, view mode, current history id
-- `recent-diffs-storage` — recent comparisons, capped at 50
-
-Undo history is deliberately _not_ persisted; `onRehydrateStorage` reseeds it
-from the restored content, or the first undo after a reload jumps to blank.
-
-## SSR safety
-
-The app is statically exported, so every page is prerendered on the server.
-
-1. Never read `document`, `window` or `localStorage` during render or at module
-   scope.
-2. Anything driven by `localStorage` must wait for `useHydrated()` before
-   rendering, or the first client paint disagrees with the server HTML.
-3. Never add `export const dynamic = 'force-dynamic'` to the root layout — it
-   disables prerendering everywhere. Both pages previously used
-   `next/dynamic({ ssr: false })`, which shipped 6,917 bytes of empty HTML to
-   crawlers. Do not reintroduce it.
-
-## Build notes
-
-- `typescript.ignoreBuildErrors: false` and `eslint.ignoreDuringBuilds: false` —
-  type and lint errors are real blockers. Keep them that way.
-- React 19's compiler lint rules are on. `set-state-in-effect` in particular
-  catches real bugs; prefer `useSyncExternalStore` or an event handler over
-  reaching for a suppression.
-- Watch for deprecated `@types/*` stub packages (`@types/lz-string`,
-  `@types/minimatch`). They break builds, and the real package ships its own
-  types.
-- Shiki grammars use static import specifiers in `highlighter.ts` so the bundler
-  can split them. A computed `import()` defeats that, and importing
-  `shiki/langs` pulls a map of ~200 lazy imports.
+- **Alignment.** Both editors sit in one scrolling element, and spacers
+  (`align.ts`) make up for lines the other side lacks. Anything that changes the
+  width of the text after it was measured puts wrapped lines out of step. That is
+  why the change map and the line numbers reserve their space. CodeMirror only
+  measures lines that are in the page and estimates the rest, so `align.ts`
+  settles the rest first and never trusts an estimate for a line on screen.
+- **Old comparisons.** While a long text is being compared, the last comparison is
+  still on screen and its line numbers fit the old text. `Shown` carries the texts
+  it was made from. Look lines up there, never in the editor.
+- **Layout cost.** `.scroller` has `contain: strict` and the change map is out of
+  flow. Without either, every scroll frame lays out both editors several times.
+- **Large pastes.** Both panes must stretch to the height of the taller one. If
+  one is out of view when text arrives, CodeMirror renders the whole document.
+- **Patches compare again.** `toPatch` does not use the comparison on screen. A
+  patch must contain what the view ignores, and git counts lines differently
+  from an editor.
+- **No network.** The content security policy in `vite.config.ts` allows no
+  connections. A feature that needs `fetch` breaks the promise the product makes.
+- **Links.** Shared text goes after the `#`, never in the query. Old `?data=`
+  links must keep opening.
+- **Line endings.** Editors hold `\n` only. What a file used is kept with its name
+  in the editor's state (`source.ts`), so that undo restores it, and is put back
+  when a patch is written.
+- **What a tab remembers.** `tab.ts` keeps the text through reloads, Back and
+  Forward, apart from the list of recent comparisons, which the user can empty or
+  turn off. A duplicated tab starts with the same session, so nothing may be saved
+  before `claimed` says that no other tab is working on the same comparison. Any
+  write can be cut off by the page closing. That is why `isWaiting` stays on until
+  a save is done, and why what is older than `emptiedAt` never counts as saved. A
+  save names the versions it came from (`cameFrom`). If the list has another one,
+  the text becomes a comparison of its own, so nothing unseen is ever replaced.
+- **Links and later versions.** An address with a link shows the text of the link,
+  even if that comparison has changed since. Then the two are separate.
+- **WebKit's history.** After an old `?data=` link, a second click on Back stays
+  where it is in WebKit. A page without any of this code does the same.
+- **Undo.** Each editor has its own. Anything that changes both texts at once goes
+  through one call of `DiffView.replace`, which ties the two halves together.
 
 ## Deployment
 
-Vercel, from GitHub, on push to `main`. Static output in `out/`. Config is
-`vercel.json` (headers only). Nothing else to configure — no env vars, no
-secrets, no database.
+Vercel builds `main` and serves `dist/`. `vercel.json` holds the headers. The
+project's Bot Filter answers `curl` with a 429 challenge, so check the live site
+in a browser.

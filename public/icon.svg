@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke-width="3.2">
+  <title>diffit</title>
+  <style>
+    .plus { stroke: #0a7347 }
+    .minus { stroke: #b3261e }
+    @media (prefers-color-scheme: dark) {
+      .plus { stroke: #56c795 }
+      .minus { stroke: #f28b80 }
+    }
+  </style>
+  <path class="plus" d="M10 1.5v11M4.5 7h11" />
+  <path class="minus" d="M4.5 17h11" />
+</svg>
