@@ -29,6 +29,7 @@ describe('decodeText', () => {
 
   it('refuses binary data', () => {
     expect(decodeText(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0]))).toBeNull();
+    expect(decodeText(new TextEncoder().encode('%PDF-1.4\n1 0 obj'))).toBeNull();
   });
 });
 

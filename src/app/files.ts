@@ -55,6 +55,8 @@ export function decodeText(bytes: Uint8Array): { text: string; encoding: Encodin
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return decode('utf-16le', 'UTF-16 LE');
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return decode('utf-16be', 'UTF-16 BE');
   if (bytes.subarray(0, 8000).includes(0)) return null;
+  // A short PDF can go without the zero bytes that give other binary files away.
+  if (String.fromCharCode(...bytes.subarray(0, 5)) === '%PDF-') return null;
   const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
   try {
     return decode('utf-8', hasBom ? 'UTF-8 with BOM' : 'UTF-8');

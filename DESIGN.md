@@ -1,42 +1,41 @@
 ---
-
 name: diffit
 description: A grey tool in which the only colour is the difference.
 colors:
-paper: '#ffffff'
-paper-dark: '#181818'
-chrome: '#f5f5f5'
-chrome-dark: '#212121'
-edge: '#e0e0e0'
-edge-dark: '#363636'
-ink: '#1b1b1b'
-ink-dark: '#e6e6e6'
-ink-2: '#5c5c5c'
-ink-2-dark: '#a8a8a8'
-removed: '#fdeeec'
-removed-dark: '#36211f'
-removed-word: '#f8c4be'
-removed-word-dark: '#7d362f'
-removed-ink: '#b3261e'
-removed-ink-dark: '#f28b80'
-added: '#e5f6ed'
-added-dark: '#182e24'
-added-word: '#a6e0c3'
-added-word-dark: '#1f6847'
-added-ink: '#0a7347'
-added-ink-dark: '#56c795'
+  paper: '#ffffff'
+  paper-dark: '#181818'
+  chrome: '#f5f5f5'
+  chrome-dark: '#212121'
+  edge: '#e0e0e0'
+  edge-dark: '#363636'
+  ink: '#1b1b1b'
+  ink-dark: '#e6e6e6'
+  ink-2: '#5c5c5c'
+  ink-2-dark: '#a8a8a8'
+  removed: '#fdeeec'
+  removed-dark: '#36211f'
+  removed-word: '#f8c4be'
+  removed-word-dark: '#7d362f'
+  removed-ink: '#b3261e'
+  removed-ink-dark: '#f28b80'
+  added: '#e5f6ed'
+  added-dark: '#182e24'
+  added-word: '#a6e0c3'
+  added-word-dark: '#1f6847'
+  added-ink: '#0a7347'
+  added-ink-dark: '#56c795'
 typography:
-interface:
-fontFamily: 'system-ui, sans-serif'
-fontSize: '13px'
-lineHeight: '20px'
-text:
-fontFamily: "ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace"
-fontSize: '13px'
-lineHeight: '20px'
+  interface:
+    fontFamily: 'system-ui, sans-serif'
+    fontSize: '13px'
+    lineHeight: '20px'
+  text:
+    fontFamily: "ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace"
+    fontSize: '13px'
+    lineHeight: '20px'
 rounded:
-control: '6px'
-menu: '10px'
+  control: '6px'
+  menu: '10px'
 ---
 
 # Design

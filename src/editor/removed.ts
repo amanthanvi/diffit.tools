@@ -84,9 +84,16 @@ class RemovedWidget extends WidgetType {
       more.className = 'fold';
       more.textContent = `${(this.lines.length - visible).toLocaleString()} more removed lines`;
       more.addEventListener('click', () => {
+        const hadFocus = more === more.ownerDocument.activeElement;
         more.remove();
         draw(this.lines.slice(visible));
         view.requestMeasure();
+        if (!hadFocus) return;
+        // The button is gone. Carry on reading at the first line it held back.
+        const next = dom.children[visible] as HTMLElement;
+        next.tabIndex = -1;
+        next.addEventListener('blur', () => next.removeAttribute('tabindex'), { once: true });
+        next.focus({ preventScroll: true });
       });
     }
     return dom;
