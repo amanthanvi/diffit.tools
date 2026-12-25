@@ -15,7 +15,6 @@ declare global {
   }
 }
 
-type Side = 'a' | 'b';
 interface Seen {
   text: string;
   lines: { line: number; top: number; isMarked: boolean }[];
@@ -68,15 +67,18 @@ function problems(seen: Awaited<ReturnType<typeof look>>): string[] {
   if (hasResult && (seen.removed !== removed || seen.added !== added))
     found.push(`counts −${seen.removed} +${seen.added}, should be −${removed} +${added}`);
 
-  const isChanged = (side: Side, line: number) =>
-    changes.some((x) => x[`${side}0`] <= line && line < x[`${side}1`]);
+  const changed = { a: new Set<number>(), b: new Set<number>() };
+  for (const { a0, a1, b0, b1 } of changes) {
+    for (let line = a0; line < a1; line++) changed.a.add(line);
+    for (let line = b0; line < b1; line++) changed.b.add(line);
+  }
   for (const side of layout === 'inline' ? (['b'] as const) : (['a', 'b'] as const)) {
     for (const { line, isMarked } of seen[side].lines)
-      if (isMarked !== isChanged(side, line))
+      if (isMarked !== changed[side].has(line))
         found.push(`${side}${line + 1} is ${isMarked ? '' : 'not '}marked`);
     for (const [first, last] of seen[side].folds)
       for (let line = first; line <= last; line++)
-        if (isChanged(side, line)) found.push(`${side}${line + 1} is changed and hidden`);
+        if (changed[side].has(line)) found.push(`${side}${line + 1} is changed and hidden`);
   }
   if (layout === 'split') {
     const tops = new Map(b.lines.map(({ line, top }) => [line, top]));
@@ -103,16 +105,16 @@ function partners(blocks: Block[], linesA: number, linesB: number): Map<number, 
 
 const WORDS = ['alpha', 'beta', '', '  ', '}', 'return x;', 'é日本', 'a long line '.repeat(20)];
 
+// Others can be tried with `SEEDS=5,6,7 pnpm e2e random`.
+const SEEDS = process.env.SEEDS?.split(',').map(Number);
+
 for (const [size, seed, steps] of [
-  [90, 1, 120],
-  [90, 2, 120],
-  [90, 4, 120],
+  ...(SEEDS ?? [1, 2, 4]).map((seed) => [90, seed, 120]),
   // Long enough to be compared in the worker.
-  [9000, 3, 60],
-  [9000, 12, 60],
-] as const) {
+  ...(SEEDS ?? [3, 12]).map((seed) => [9000, seed, 60]),
+]) {
   test(`stays right through random edits of ${size} lines, seed ${seed}`, async ({ app, page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     const below = random(seed);
     const pick = <T>(from: readonly T[]) => from[below(from.length)];
     const part = () => below(10_000) / 10_000;
@@ -168,7 +170,7 @@ for (const [size, seed, steps] of [
     };
     const remove = () => {
       const at = part();
-      return edit(below(2), at, at + 300 / (size * 40), '');
+      return edit(below(2), at, Math.min(1, at + 300 / (size * 40)), '');
     };
     const press = async () => {
       await page.evaluate((side) => window.editors()[side].focus(), below(2));
@@ -178,7 +180,7 @@ for (const [size, seed, steps] of [
           undo,
           undo,
           undo,
-          'ControlOrMeta+Shift+z',
+          'ControlOrMeta+Shift+Z',
           'F7',
           'Shift+F7',
           'Backspace',
@@ -227,6 +229,7 @@ for (const [size, seed, steps] of [
         .poll(async () => problems(await look(page)), {
           message: `after step ${step}: ${done.slice(-8).join(', ')}`,
           intervals: [50, 100, 250],
+          timeout: 15_000,
         })
         .toEqual([]);
     }

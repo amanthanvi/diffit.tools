@@ -1,8 +1,17 @@
 import { placeholder } from '@codemirror/view';
 import { EXAMPLE } from './app/example.ts';
-import { download, print, readTextFile, type TextFile, UnreadableFile } from './app/files.ts';
+import {
+  download,
+  print,
+  rawTexts,
+  readTextFile,
+  type Source,
+  sourceDifferences,
+  type TextFile,
+  UnreadableFile,
+} from './app/files.ts';
 import * as recent from './app/recent.ts';
-import { loadSettings, saveSettings } from './app/settings.ts';
+import { loadSettings, SETTINGS_KEY, saveSetting } from './app/settings.ts';
 import {
   decodeOldShare,
   decodeShare,
@@ -10,7 +19,9 @@ import {
   LONG_LINK,
   LONGEST_LINK,
   type SharedComparison,
+  Unavailable,
 } from './app/share.ts';
+import { Tab, type Work } from './app/tab.ts';
 import { compareTexts } from './diff/compare.ts';
 import { toHtml } from './diff/html.ts';
 import { formatJson } from './diff/json.ts';
@@ -54,100 +65,34 @@ const view = new DiffView({
 
 /* The comparison being worked on */
 
-/** Each tab has its own, so a new tab starts empty and a reload keeps its text. */
-let id = '';
-let release = () => {};
-let saveTimer = 0;
-
-/**
- * Work on the comparison with this id, unless another tab does: a duplicated tab
- * starts with a copy of the original's session. Two tabs that save to one place
- * would overwrite each other, so the second one gets a new id.
- */
-async function setId(wanted: string = crypto.randomUUID()): Promise<void> {
-  id = (await claim(wanted)) ? wanted : crypto.randomUUID();
-  if (id !== wanted) claim(id);
-  try {
-    sessionStorage.setItem('diffit:id', id);
-  } catch {}
-}
-
-/** Hold on to an id until `release` is called. False if another tab has it. */
-function claim(wanted: string): Promise<boolean> {
-  release();
-  if (!navigator.locks) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const released = new Promise<void>((done) => {
-      release = done;
-    });
-    // After a reload, the page before this one can still be letting go of it.
-    const signal = AbortSignal.timeout(500);
-    const hold = () => {
-      resolve(true);
-      return released;
-    };
-    navigator.locks.request(`diffit:${wanted}`, { signal }, hold).catch(() => resolve(false));
-  });
-}
-
-function onEdit(): void {
-  // The address no longer describes what is on screen.
-  if (location.hash) history.replaceState(null, '', location.pathname);
-  clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(saveNow, 600);
-  updateLanguage();
-}
-
 const onScreen = (): SharedComparison => ({
   a: view.text('a'),
   b: view.text('b'),
-  nameA: view.source('a').name,
-  nameB: view.source('b').name,
-  lineEndingA: view.source('a').lineEnding,
-  lineEndingB: view.source('b').lineEnding,
+  sources: { a: view.source('a'), b: view.source('b') },
   language: chosenLanguage,
 });
 
-const snapshot = (): recent.Saved => ({ ...onScreen(), id, at: Date.now() });
+const tab = new Tab({
+  read: onScreen,
+  size: () => view.a.state.doc.length + view.b.state.doc.length,
+  keeps: () => loadSettings(settings).keep,
+});
 
-async function saveNow(): Promise<void> {
-  clearTimeout(saveTimer);
-  saveTimer = 0;
-  if (!settings.keep) return;
-  if (view.isEmpty('a') && view.isEmpty('b')) {
-    // Emptying both sides by hand means not wanting this text around.
-    await recent.remove(id);
-    return;
-  }
-  await recent.save(snapshot());
+/** Counts what was asked for, so that a slow answer can't replace a newer one. */
+let requests = 0;
+
+function onEdit(): void {
+  // Something still being opened must not replace what the user just typed.
+  requests++;
+  if (!tab.id) tab.begin();
+  // The address no longer describes what is on screen.
+  clearAddress();
+  tab.edited();
+  updateLanguage();
 }
 
-/**
- * A page that is closing can't wait for the database. Leave the last edits
- * where this tab, and only this tab, finds them after a reload.
- */
-addEventListener('pagehide', () => {
-  release();
-  if (!saveTimer || !settings.keep) return;
-  try {
-    sessionStorage.setItem('diffit:unsaved', JSON.stringify(snapshot()));
-  } catch {}
-});
-/** The Back button can bring this very page back, with everything still in it. */
-addEventListener('pageshow', ({ persisted }) => {
-  if (!persisted) return;
-  claim(id);
-  try {
-    sessionStorage.removeItem('diffit:unsaved');
-  } catch {}
-});
-
-async function restoreUnsaved(): Promise<void> {
-  try {
-    const unsaved = sessionStorage.getItem('diffit:unsaved');
-    sessionStorage.removeItem('diffit:unsaved');
-    if (unsaved) await recent.save(JSON.parse(unsaved));
-  } catch {}
+function clearAddress(): void {
+  if (location.hash || location.search) history.replaceState(history.state, '', location.pathname);
 }
 
 function show(comparison: SharedComparison): void {
@@ -156,31 +101,73 @@ function show(comparison: SharedComparison): void {
   chosenLanguage = language === 'text' ? language : language && languageOfId(language);
   pastedLanguage = undefined;
   $<HTMLSelectElement>('#language').value = chosenLanguage ?? '';
-  view.load(comparison, {
-    a: { name: comparison.nameA, lineEnding: comparison.lineEndingA },
-    b: { name: comparison.nameB, lineEnding: comparison.lineEndingB },
-  });
+  view.load(comparison, comparison.sources ?? { a: {}, b: {} });
   updateLanguage();
   if (narrow.matches) setTab(view.isEmpty('a') ? 'a' : view.isEmpty('b') ? 'b' : 'inline');
 }
 
-/** Carry on with a saved comparison, or with a copy if another tab has it open. */
-async function reopen(saved: recent.Saved): Promise<void> {
-  await setId(saved.id);
-  show(saved);
-  if (id !== saved.id) saveNow();
+/** Show something else in this tab. */
+function open(work: SharedComparison & Partial<Work>): void {
+  requests++;
+  tab.leave();
+  tab.begin(work);
+  show(work);
+  if (work.isWaiting) tab.saveSoon();
 }
 
-async function startNew(): Promise<void> {
-  if (saveTimer) await saveNow();
-  if (location.hash) history.replaceState(null, '', location.pathname);
-  await setId();
+/**
+ * Show what the address and the browser's history ask for: when the page opens,
+ * after a click on Back or Forward, and when a link is opened in this tab.
+ */
+async function openAddress(): Promise<void> {
+  const request = ++requests;
+  const isStart = !tab.id;
+  const id: string | undefined = history.state?.id;
+  if (id && id === tab.id) return;
+
+  try {
+    const link = (await decodeShare(location.hash)) ?? (await decodeOldShare(location.search));
+    if (request !== requests) return;
+    if (link) {
+      open({ ...link, id });
+      // An old link. Keep its text out of any further request to the server.
+      if (location.search) {
+        const address = `/${await encodeShare(link)}`;
+        if (location.search) history.replaceState(history.state, '', address);
+      }
+      return;
+    }
+  } catch (error) {
+    if (request !== requests) return;
+    if (error instanceof Unavailable)
+      toast('Opening this link needs a connection. Reload the page once you have one.');
+    else {
+      clearAddress();
+      toast('That link is damaged or incomplete, so it could not be opened.');
+    }
+  }
+
+  const wanted = id ?? (isStart ? tab.lastId : undefined);
+  const work = wanted ? await tab.find(wanted) : undefined;
+  if (request !== requests) return;
+  if (work) open(work);
+  else if (isStart) {
+    tab.begin();
+    if (!narrow.matches && document.activeElement === document.body) view.a.focus();
+  } else if (id) open({ id, a: '', b: '' });
+  // An address that means nothing here, such as "#top". Stay on this comparison.
+  else history.replaceState({ id: tab.id }, '');
+}
+
+function startNew(): void {
+  tab.leave();
+  clearAddress();
+  tab.begin();
   chosenLanguage = undefined;
   pastedLanguage = undefined;
   $<HTMLSelectElement>('#language').value = '';
   // As an edit, so that undo brings the text back even with the list turned off.
-  view.replace('a', '');
-  view.replace('b', '');
+  view.replace({ a: { text: '' }, b: { text: '' } });
   if (narrow.matches) setTab('a');
   else view.a.focus();
 }
@@ -300,13 +287,15 @@ function messageFor(empty: Record<Side, boolean>): string {
 
   if (ignored() && view.text('a') !== view.text('b'))
     return `No differences other than ${ignored()}.`;
-  return lineEndingsDiffer() ? 'Only the line endings differ.' : 'No differences.';
+  const hidden = differencesBesidesText();
+  if (hidden.length > 0)
+    return `Only ${hidden.join(' and ')} ${hidden.at(-1) === 'the encoding' ? 'differs' : 'differ'}.`;
+  if (view.source('a').lineEnding === 'mixed' && view.source('b').lineEnding === 'mixed')
+    return 'No differences in the text. Both files mix line endings, which are not compared.';
+  return 'No differences.';
 }
 
-function lineEndingsDiffer(): boolean {
-  const [a, b] = [view.source('a').lineEnding, view.source('b').lineEnding];
-  return a !== undefined && b !== undefined && a !== b;
-}
+const differencesBesidesText = () => sourceDifferences(view.source('a'), view.source('b'));
 
 let notesTimer = 0;
 
@@ -316,12 +305,14 @@ function updateNotes(): void {
   notesTimer = window.setTimeout(() => {
     for (const side of ['a', 'b'] as const) {
       const head = $(`.head[data-side="${side}"]`);
-      const ending = lineEndingsDiffer() ? view.source(side).lineEnding : undefined;
-      head.querySelector('.note')!.textContent = ending
-        ? ending === 'mixed'
-          ? 'Mixed line endings'
-          : `${ending} line endings`
-        : '';
+      const { encoding, lineEnding } = view.source(side);
+      const different = differencesBesidesText();
+      head.querySelector('.note')!.textContent = [
+        different.includes('the encoding') && encoding,
+        different.includes('the line endings') && `${lineEnding} line endings`,
+      ]
+        .filter(Boolean)
+        .join(', ');
       const { doc } = view[side].state;
       const text = doc.length < 2_000_000 ? doc.toString() : '';
       const formatted = formatJson(text);
@@ -369,18 +360,15 @@ async function openFiles(files: Iterable<File>, first: Side): Promise<void> {
         ['b', two],
       ]
     : [[first, one]];
-  const read = await Promise.allSettled(
-    wanted.map(async ([side, file]): Promise<[Side, TextFile]> => [side, await readTextFile(file)]),
-  );
-  for (const result of read) {
-    if (result.status === 'rejected') {
-      const { reason } = result;
-      toast(reason instanceof UnreadableFile ? reason.message : 'That file could not be read.');
-      continue;
+  const texts: Partial<Record<Side, TextFile>> = {};
+  for (const [side, file] of wanted) {
+    try {
+      texts[side] = await readTextFile(file);
+    } catch (error) {
+      toast(error instanceof UnreadableFile ? error.message : 'That file could not be read.');
     }
-    const [side, { name, text, lineEnding }] = result.value;
-    view.replace(side, text, { name, lineEnding });
   }
+  view.replace(texts);
   if (narrow.matches) updateLayout();
 }
 
@@ -466,7 +454,7 @@ addEventListener(
 
 function fill(side: Side, text: string): void {
   if (!text) return;
-  view.replace(side, text.replace(/\r\n?/g, '\n'));
+  view.replace({ [side]: { text: text.replace(/\r\n?/g, '\n') } });
   onPaste(side);
 }
 
@@ -491,11 +479,11 @@ async function share(): Promise<void> {
   try {
     await copy(Promise.resolve(url));
   } catch {
-    history.replaceState(null, '', url);
+    history.replaceState(history.state, '', url);
     toast('The link is in the address bar. This browser did not allow copying it.');
     return;
   }
-  history.replaceState(null, '', url);
+  history.replaceState(history.state, '', url);
   toast(
     url.length > LONG_LINK
       ? `Link copied. It is ${url.length.toLocaleString()} characters long, which some apps cut off.`
@@ -503,13 +491,21 @@ async function share(): Promise<void> {
   );
 }
 
-function makePatch(): string {
-  const [a, b] = [view.source('a'), view.source('b')];
-  const ending = (side: Side) =>
-    (side === 'a' ? (a.lineEnding ?? b.lineEnding) : (b.lineEnding ?? a.lineEnding)) ?? 'LF';
-  const raw = (side: Side) =>
-    ending(side) === 'CRLF' ? view.text(side).replaceAll('\n', '\r\n') : view.text(side);
-  return toPatch(raw('a'), raw('b'), { nameA: b.name ?? a.name ?? 'file.txt' });
+/** The patch, or null after telling why there is none. */
+function makePatch(): string | null {
+  const { a, b, sources } = onScreen();
+  try {
+    const raw = rawTexts({ a, b }, sources!);
+    const patch = toPatch(raw.a, raw.b, {
+      nameA: sources!.b.name ?? sources!.a.name ?? 'file.txt',
+    });
+    if (patch) return patch;
+    toast('The files are identical, so there is nothing to put in a patch.');
+  } catch (error) {
+    if (!(error instanceof UnreadableFile)) throw error;
+    toast(error.message);
+  }
+  return null;
 }
 
 async function exportAs(kind: string): Promise<void> {
@@ -517,8 +513,8 @@ async function exportAs(kind: string): Promise<void> {
   const base = (nameB ?? nameA ?? 'comparison').replace(/[\\/:*?"<>|]/g, '-');
   if (kind === 'copy' || kind === 'patch') {
     const patch = makePatch();
-    if (!patch) toast('The texts are identical, so there is nothing to put in a patch.');
-    else if (kind === 'patch') download(`${base}.patch`, 'text/x-patch', patch);
+    if (!patch) return;
+    if (kind === 'patch') download(`${base}.patch`, 'text/x-patch', patch);
     else {
       try {
         await copy(Promise.resolve(patch));
@@ -553,15 +549,11 @@ function age(at: number): string {
   return relative.format(-Math.floor(minutes / 1440), 'day');
 }
 
-function titleOf({ a, b, nameA, nameB }: recent.Saved): string {
-  if (nameA || nameB)
-    return nameA && nameB && nameA !== nameB ? `${nameA}, ${nameB}` : (nameB ?? nameA)!;
-  const firstLine = (text: string) => text.slice(0, 500).trim().split('\n')[0];
-  return firstLine(b) || firstLine(a) || 'Blank lines';
-}
+const imported = recent.importOld();
 
 async function renderRecent(): Promise<void> {
-  if (saveTimer) await saveNow();
+  await imported;
+  if (tab.isWaiting) await tab.save();
   const all = await recent.list();
   $('#recent-list').replaceChildren(
     ...all.map((saved) => {
@@ -569,28 +561,32 @@ async function renderRecent(): Promise<void> {
       const openButton = item.appendChild(document.createElement('button'));
       openButton.type = 'button';
       openButton.className = 'item';
-      openButton.ariaCurrent = saved.id === id ? 'true' : null;
+      openButton.ariaCurrent = saved.id === tab.id ? 'true' : null;
       const title = openButton.appendChild(document.createElement('span'));
       title.className = 'title';
-      title.textContent = titleOf(saved);
+      title.textContent = saved.title;
       const time = openButton.appendChild(document.createElement('span'));
       time.className = 'time';
-      time.textContent = saved.id === id ? 'open' : age(saved.at);
+      time.textContent = saved.id === tab.id ? 'open' : age(saved.at);
       openButton.addEventListener('click', async () => {
         $('#recent-menu').hidePopover();
-        if (saved.id === id) return;
-        if (location.hash) history.replaceState(null, '', location.pathname);
-        await reopen(saved);
+        if (saved.id === tab.id) return;
+        const request = ++requests;
+        const work = await tab.find(saved.id);
+        if (!work || request !== requests) return;
+        clearAddress();
+        open(work);
       });
       const deleteButton = item.appendChild(document.createElement('button'));
       deleteButton.type = 'button';
       deleteButton.className = 'button small icon-only';
-      deleteButton.ariaLabel = `Delete ${titleOf(saved)}`;
+      deleteButton.ariaLabel = `Delete ${saved.title}`;
       deleteButton.title = 'Delete';
       deleteButton.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>';
       deleteButton.addEventListener('click', async () => {
         const index = [...$('#recent-list').children].indexOf(item);
         await recent.remove(saved.id);
+        tab.forget(saved.id);
         await renderRecent();
         // Leave focus on the entry that moved up, so the next one can follow.
         const { children } = $('#recent-list');
@@ -610,21 +606,17 @@ const press = (selector: string, action: () => void) =>
   $(selector).addEventListener('click', action);
 
 press('#new', startNew);
-press('#example', async () => {
-  await setId();
-  show(EXAMPLE);
-});
+press('#example', () => open(EXAMPLE));
 press('#previous', () => view.step(-1));
 press('#next', () => view.step(1));
 press('#share', share);
 press('#swap', () => {
-  const [a, b] = [view.text('a'), view.text('b')];
-  const [sourceA, sourceB] = [view.source('a'), view.source('b')];
-  view.replace('a', b, sourceB);
-  view.replace('b', a, sourceA);
+  const { a, b, sources } = onScreen();
+  view.replace({ a: { text: b, source: sources!.b }, b: { text: a, source: sources!.a } });
 });
 press('#clear-recent', async () => {
   await recent.removeAll();
+  tab.forget();
   renderRecent();
 });
 
@@ -653,13 +645,16 @@ for (const head of document.querySelectorAll<HTMLElement>('.head[data-side]')) {
           toast('This browser did not allow copying.');
         }
         break;
-      case 'format':
+      case 'format': {
+        const texts: Partial<Record<Side, { text: string; source: Source }>> = {};
         for (const each of ['a', 'b'] as const) {
-          const formatted = formatJson(view.text(each));
-          if (formatted !== null && formatted !== view.text(each))
-            view.replace(each, formatted, view.source(each));
+          const text = formatJson(view.text(each));
+          if (text !== null && text !== view.text(each))
+            texts[each] = { text, source: view.source(each) };
         }
+        view.replace(texts);
         break;
+      }
     }
   });
 }
@@ -688,24 +683,32 @@ for (const name of ['ignoreWhitespace', 'ignoreCase'] as const) {
 const checkbox = (name: 'wrap' | 'hideUnchanged' | 'keep', apply: (on: boolean) => void) => {
   input(name).checked = settings[name];
   input(name).addEventListener('change', () => {
-    settings[name] = input(name).checked;
-    saveSettings(settings);
+    saveSetting(settings, name, input(name).checked);
     apply(settings[name]);
   });
 };
 checkbox('wrap', (on) => view.setWrap(on));
 checkbox('hideUnchanged', (on) => view.setHideUnchanged(on));
 checkbox('keep', async (on) => {
-  if (on) await saveNow();
-  else await recent.removeAll();
+  if (on) await tab.save();
+  else {
+    await recent.removeAll();
+    tab.forget();
+  }
   renderRecent();
+});
+// Turned off in one tab means off in all of them.
+addEventListener('storage', ({ key }) => {
+  if (key !== SETTINGS_KEY && key !== null) return;
+  settings.keep = loadSettings(settings).keep;
+  input('keep').checked = settings.keep;
+  if (!settings.keep) tab.forget();
 });
 
 for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="view"]')) {
   radio.checked = radio.value === settings.view;
   radio.addEventListener('change', () => {
-    settings.view = radio.value as 'split' | 'inline';
-    saveSettings(settings);
+    saveSetting(settings, 'view', radio.value as 'split' | 'inline');
     view.setLayout(settings.view);
   });
 }
@@ -720,14 +723,13 @@ languages.addEventListener('change', async () => {
   chosenLanguage = languages.value || undefined;
   updateLanguage();
   // Not if it was deleted from the list, or was never on it.
-  if (saveTimer === 0 && (await recent.find(id))) saveNow();
+  if (!tab.isWaiting && (await recent.find(tab.id))) tab.save();
 });
 
 const theme = $<HTMLSelectElement>('#theme');
 theme.value = settings.theme;
 theme.addEventListener('change', () => {
-  settings.theme = theme.value as typeof settings.theme;
-  saveSettings(settings);
+  saveSetting(settings, 'theme', theme.value as typeof settings.theme);
   if (settings.theme === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = settings.theme;
   view.redraw();
@@ -743,7 +745,7 @@ addEventListener('keydown', (event) => {
     if (!event.defaultPrevented) action = () => view.openSearch();
   } else if (primary && key.toLowerCase() === 'p' && !altKey && !shiftKey) {
     // The same goes for printing.
-    if (view.comparison) action = () => exportAs('print');
+    if (!view.isEmpty('a') && !view.isEmpty('b')) action = () => exportAs('print');
   } else if (key === 'F7') action = () => view.step(shiftKey ? -1 : 1);
   else if (altKey && !shiftKey && !ctrlKey && !metaKey) {
     if (key === 'ArrowDown') action = () => view.step(1);
@@ -758,46 +760,10 @@ $('#previous').title = 'Previous change (Alt+Up or Shift+F7)';
 
 /* Start */
 
-async function openAddress(): Promise<boolean> {
-  try {
-    const shared = (await decodeShare(location.hash)) ?? (await decodeOldShare(location.search));
-    if (!shared) return false;
-    if (saveTimer) await saveNow();
-    await setId();
-    show(shared);
-    if (location.search) {
-      // An old link. Keep its text out of any further request to the server.
-      history.replaceState(null, '', `/${await encodeShare(shared)}`);
-    }
-    return true;
-  } catch {
-    history.replaceState(null, '', location.pathname);
-    toast('That link is damaged or incomplete, so it could not be opened.');
-    return false;
-  }
-}
-
-async function start(): Promise<void> {
-  view.setWrap(settings.wrap);
-  view.setHideUnchanged(settings.hideUnchanged);
-  updateLayout();
-  await recent.importOld();
-  await restoreUnsaved();
-  if (await openAddress()) return;
-  let previous: string | null = null;
-  try {
-    previous = sessionStorage.getItem('diffit:id');
-  } catch {}
-  const saved = previous ? await recent.find(previous) : undefined;
-  // Something may have been pasted while storage was being read.
-  if (saved && view.isEmpty('a') && view.isEmpty('b')) {
-    await reopen(saved);
-    return;
-  }
-  await setId();
-  if (!narrow.matches && document.activeElement === document.body) view.a.focus();
-}
-
+view.setWrap(settings.wrap);
+view.setHideUnchanged(settings.hideUnchanged);
+updateLayout();
+openAddress();
+addEventListener('popstate', openAddress);
 addEventListener('hashchange', openAddress);
-start();
 if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(() => {});

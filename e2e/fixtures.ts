@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { encodeShare, type SharedComparison } from '../src/app/share.ts';
 
 /** Lines that are all different, so a line can be recognised on both sides. */
 export const numbered = (count: number) =>
@@ -78,6 +79,35 @@ export class App {
       .toBeLessThan(1);
   }
 }
+
+/** Drop files on the left or right half of the page. */
+export async function dropFiles(page: Page, files: { name: string; bytes: number[] }[], x = 100) {
+  await page.evaluate(
+    ([list, clientX]) => {
+      const dataTransfer = new DataTransfer();
+      for (const { name, bytes } of list)
+        dataTransfer.items.add(new File([new Uint8Array(bytes)], name));
+      const target = document.elementFromPoint(clientX, 300)!;
+      for (const type of ['dragover', 'drop'])
+        target.dispatchEvent(
+          new DragEvent(type, {
+            dataTransfer,
+            clientX,
+            clientY: 300,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+    },
+    [files, x] as const,
+  );
+}
+export const file = (name: string, text: string) => ({
+  name,
+  bytes: [...new TextEncoder().encode(text)],
+});
+
+export const linkTo = async (shared: SharedComparison) => `/${await encodeShare(shared)}`;
 
 export const test = base.extend<{ app: App }>({
   app: async ({ page }, use) => {

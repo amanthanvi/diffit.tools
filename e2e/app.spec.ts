@@ -1,34 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, numbered, test } from './fixtures.ts';
+import { dropFiles, expect, file, numbered, test } from './fixtures.ts';
 
 const [A, B] = ['one\ntwo\nthree\n', 'one\n2\nthree\n'];
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
-
-/** Drop files on the left or right half of the page. */
-async function dropFiles(page: Page, files: { name: string; bytes: number[] }[], x = 100) {
-  await page.evaluate(
-    ([list, clientX]) => {
-      const dataTransfer = new DataTransfer();
-      for (const { name, bytes } of list)
-        dataTransfer.items.add(new File([new Uint8Array(bytes)], name));
-      const target = document.elementFromPoint(clientX, 300)!;
-      for (const type of ['dragover', 'drop'])
-        target.dispatchEvent(
-          new DragEvent(type, {
-            dataTransfer,
-            clientX,
-            clientY: 300,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-    },
-    [files, x] as const,
-  );
-}
-const file = (name: string, text: string) => ({ name, bytes: [...new TextEncoder().encode(text)] });
 
 test.describe('links', () => {
   test('a copied link opens the same comparison without telling the server', async ({
@@ -190,42 +166,16 @@ test.describe('recent comparisons', () => {
     await page.getByRole('button', { name: 'Options' }).click();
     await page.getByLabel('Syntax').selectOption('python');
     await page.reload();
-    await expect(app.result).toContainText('Paste two versions');
+    await expect(app.b).toHaveText('to delete');
+    await page.getByRole('button', { name: 'Recent' }).click();
+    await expect(page.locator('#recent-list li')).toHaveCount(0);
+    await page.keyboard.press('Escape');
 
-    await app.compare('y', 'kept until turned off');
+    await app.b.fill('kept until turned off');
     await page.getByRole('button', { name: 'Recent' }).click();
     await expect(page.locator('#recent-list li')).toHaveCount(1);
     await page.getByRole('checkbox', { name: 'Keep recent comparisons' }).uncheck();
     await expect(page.locator('#recent-list li')).toHaveCount(0);
-  });
-
-  test('a duplicated tab gets its own, and does not overwrite the first', async ({
-    app,
-    page,
-    context,
-  }) => {
-    await app.open();
-    await app.compare('a', 'first tab');
-    await page.waitForFunction(() => sessionStorage.getItem('diffit:id'));
-    await page.getByRole('button', { name: 'Recent' }).click();
-    await expect(page.locator('#recent-list li')).toHaveCount(1);
-    // Like "Duplicate tab", this copies the session.
-    const [copy] = await Promise.all([
-      context.waitForEvent('page'),
-      page.evaluate(() => void window.open(location.href)),
-    ]);
-    const editor = copy.getByRole('textbox', { name: 'Changed text' });
-    await expect(editor).toHaveText('first tab');
-    await editor.fill('second tab');
-    await copy.getByRole('button', { name: 'Recent' }).click();
-    await expect(copy.locator('#recent-list .title')).toHaveText(['second tab', 'first tab']);
-    for (const [tab, text] of [
-      [page, 'first tab'],
-      [copy, 'second tab'],
-    ] as const) {
-      await tab.reload();
-      await expect(tab.getByRole('textbox', { name: 'Changed text' })).toHaveText(text);
-    }
   });
 
   test('coming back with the Back button does not bring old text back', async ({ app, page }) => {
@@ -241,29 +191,6 @@ test.describe('recent comparisons', () => {
     await expect(page.locator('#recent-list .title')).toHaveText(['newer']);
     await page.reload();
     await expect(app.b).toHaveText('newer');
-  });
-
-  test('those of the previous version are moved over', async ({ app, page }) => {
-    await page.addInitScript(() => {
-      if (sessionStorage.getItem('seeded')) return;
-      sessionStorage.setItem('seeded', '1');
-      const old = {
-        id: 'diff_1',
-        leftContent: 'l',
-        rightContent: 'from before',
-        syntax: 'text',
-        createdAt: '2026-08-01T00:00:00Z',
-      };
-      localStorage.setItem(
-        'recent-diffs-storage',
-        JSON.stringify({ state: { recentDiffs: [old] } }),
-      );
-      localStorage.setItem('diff-storage', '{}');
-    });
-    await app.open();
-    await page.getByRole('button', { name: 'Recent' }).click();
-    await expect(page.locator('#recent-list .title')).toHaveText(['from before']);
-    expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain('diff-storage');
   });
 });
 

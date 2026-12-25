@@ -1,0 +1,468 @@
+import { readFile } from 'node:fs/promises';
+import type { BrowserContext, Page } from '@playwright/test';
+import { App, dropFiles, expect, file, linkTo, numbered, test } from './fixtures.ts';
+
+/** The user's text is never lost, and never replaced by an older one. */
+
+const openInSameTab = (page: Page, address: string) =>
+  page.evaluate((to) => location.assign(to), address);
+const saved = (page: Page) =>
+  expect.poll(() => page.evaluate(() => sessionStorage.getItem('diffit:id'))).toBeTruthy();
+const titles = (page: Page) => page.locator('#recent-list .title');
+
+async function openRecent(page: Page) {
+  await page.getByRole('button', { name: 'Recent' }).click();
+  await expect(page.locator('#recent-menu')).toBeVisible();
+}
+async function keepRecent(page: Page, on: boolean) {
+  await openRecent(page);
+  await page.getByRole('checkbox', { name: 'Keep recent comparisons' }).setChecked(on);
+  await page.keyboard.press('Escape');
+}
+/** Like "Duplicate tab", this copies the session. */
+async function duplicate(page: Page, context: BrowserContext) {
+  const [copy] = await Promise.all([
+    context.waitForEvent('page'),
+    page.evaluate(() => void window.open(location.href)),
+  ]);
+  return new App(copy);
+}
+
+for (const isKept of [true, false]) {
+  test(`Back returns to the work a link replaced, with the list ${isKept ? 'on' : 'off'}`, async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await keepRecent(page, isKept);
+    await app.compare('mine', 'my own work');
+    await openInSameTab(page, await linkTo({ a: 'link', b: 'first link' }));
+    await expect(app.b).toHaveText('first link');
+    // An edit takes the link out of the address, so both entries look the same.
+    await app.b.fill('first link, edited');
+    await openInSameTab(page, await linkTo({ a: 'link', b: 'second link' }));
+    await expect(app.b).toHaveText('second link');
+
+    await page.goBack();
+    await expect(app.b).toHaveText('first link, edited');
+    await page.goBack();
+    await expect(app.b).toHaveText('my own work');
+    await page.reload();
+    await expect(app.b).toHaveText('my own work');
+    await page.goForward();
+    await expect(app.b).toHaveText('first link, edited');
+    await page.goForward();
+    await expect(app.b).toHaveText('second link');
+  });
+
+  test(`Back works after an old link too, with the list ${isKept ? 'on' : 'off'}`, async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await keepRecent(page, isKept);
+    await app.compare('mine', 'my own work');
+    const data = btoa(JSON.stringify({ left: 'old', right: 'an old link', syntax: 'text' }));
+    await app.open(`/?data=${encodeURIComponent(data)}`);
+    await expect(app.b).toHaveText('an old link');
+    await page.goBack();
+    await expect(app.b).toHaveText('my own work');
+  });
+
+  test(`a reload keeps what was typed last, with the list ${isKept ? 'on' : 'off'}`, async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await keepRecent(page, isKept);
+    await app.compare('one', 'two');
+    await page.reload();
+    await expect(app.b).toHaveText('two');
+    await app.b.fill('three');
+    await page.reload();
+    await expect(app.b).toHaveText('three');
+    await openRecent(page);
+    await expect(titles(page)).toHaveText(isKept ? ['three'] : []);
+  });
+}
+
+test('a reload never goes back to an older text because the newer one is large', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await app.compare('small', 'older');
+  await openRecent(page);
+  await expect(titles(page)).toHaveText(['older']);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const dataTransfer = new DataTransfer();
+    for (const name of ['a.log', 'b.log'])
+      dataTransfer.items.add(new File([`${name}\n${'some line\n'.repeat(700_000)}`], name));
+    const at = { dataTransfer, clientX: 100, clientY: 300, bubbles: true, cancelable: true };
+    document.querySelector('#pane-a')!.dispatchEvent(new DragEvent('drop', at));
+  });
+  await expect(app.b).toContainText('b.log');
+  await openRecent(page);
+  await expect(titles(page)).toHaveText(['a.log, b.log']);
+  await page.reload();
+  await expect(app.b).toContainText('b.log', { timeout: 15_000 });
+});
+
+test('asks before leaving with a text that fits nowhere', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new Error('blocked');
+    };
+  });
+  await app.open();
+  await app.compare('a', 'line of text\n'.repeat(600_000));
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    dialog.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
+  await app.compare('a', 'short');
+  await page.reload();
+  await expect(app.b).toHaveText('short');
+  expect(asked).toHaveLength(1);
+});
+
+test('deleting everything empties the list for good, and leaves the screen alone', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await app.compare('a', 'still here');
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Delete all' }).click();
+  await expect(titles(page)).toHaveCount(0);
+  await page.reload();
+  await expect(app.b).toHaveText('still here');
+  await openRecent(page);
+  await expect(page.locator('#recent-empty')).toBeVisible();
+  await expect(titles(page)).toHaveCount(0);
+});
+
+test('works on after the browser cleared the data of the site', async ({ app, page, context }) => {
+  await app.open();
+  await app.compare('a', 'before');
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  const devtools = await context.newCDPSession(page);
+  const origin = new URL(page.url()).origin;
+  await devtools.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' });
+  await app.b.fill('after');
+  await openRecent(page);
+  await expect(titles(page)).toHaveText(['after']);
+  await page.reload();
+  await expect(app.b).toHaveText('after');
+});
+
+test('newer comparisons push out old ones, but not one that is open', async ({
+  app,
+  page,
+  context,
+}) => {
+  await app.open();
+  await app.compare('a', 'open all along');
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(1);
+  await page.evaluate(async () => {
+    const request = indexedDB.open('diffit');
+    await new Promise((resolve) => {
+      request.onsuccess = resolve;
+    });
+    const stores = ['comparisons', 'summaries'];
+    const transaction = request.result.transaction(stores, 'readwrite');
+    for (let i = 0; i < 60; i++) {
+      const [id, at] = [`other-${i}`, Date.now() + 1000 + i];
+      transaction.objectStore('comparisons').put({ id, at, a: 'x', b: `newer ${i}` });
+      transaction.objectStore('summaries').put({ id, at, title: `newer ${i}`, size: 10 });
+    }
+    await new Promise((resolve) => {
+      transaction.oncomplete = resolve;
+    });
+    request.result.close();
+  });
+  const other = new App(await context.newPage());
+  await other.open();
+  await other.a.fill('makes the list tidy up');
+  await openRecent(other.page);
+  await expect(titles(other.page).filter({ hasText: 'newer' })).toHaveCount(50);
+  await expect(titles(other.page).last()).toHaveText('open all along');
+});
+
+test('a duplicated tab gets its own copy, and nothing typed into it is lost', async ({
+  app,
+  page,
+  context,
+}) => {
+  await app.open();
+  await app.compare('a', 'first tab');
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(1);
+  const copy = await duplicate(page, context);
+  await expect(copy.b).toHaveText('first tab');
+  // At once, before the copy can know that another tab has the same text open.
+  await copy.b.fill('second tab');
+  await openRecent(copy.page);
+  await expect(titles(copy.page)).toHaveText(['second tab', 'first tab']);
+  for (const [tab, text] of [
+    [app, 'first tab'],
+    [copy, 'second tab'],
+  ] as const) {
+    await tab.page.reload();
+    await expect(tab.b).toHaveText(text);
+  }
+});
+
+test('typing right after opening a recent comparison is not undone by it', async ({
+  app,
+  page,
+  context,
+}) => {
+  await app.open();
+  await app.compare('a', 'shared by two');
+  await saved(page);
+  await openRecent(page);
+  const other = new App(await context.newPage());
+  await other.open();
+  await openRecent(other.page);
+  await titles(other.page).first().click();
+  await expect(other.b).toHaveText('shared by two');
+  await other.b.fill('typed at once');
+  await other.page.waitForTimeout(1200);
+  await expect(other.b).toHaveText('typed at once');
+  await expect(app.b).toHaveText('shared by two');
+  await openRecent(other.page);
+  await expect(titles(other.page)).toHaveText(['typed at once', 'shared by two']);
+});
+
+test('turning the list off counts in every tab', async ({ app, page, context }) => {
+  await app.open();
+  const other = new App(await context.newPage());
+  await other.open();
+  await other.compare('a', 'secret');
+  await openRecent(other.page);
+  await expect(titles(other.page)).toHaveCount(1);
+  await other.page.keyboard.press('Escape');
+
+  await page.bringToFront();
+  await keepRecent(page, false);
+  await other.page.bringToFront();
+  await other.b.fill('another secret');
+  await other.option('Wrap long lines', false);
+  await other.page.waitForTimeout(900);
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Keep recent' })).not.toBeChecked();
+  await page.reload();
+  await openRecent(page);
+  await expect(page.getByRole('checkbox', { name: 'Keep recent' })).not.toBeChecked();
+});
+
+test('clearing both sides and reloading leaves nothing in the list', async ({ app, page }) => {
+  await app.open();
+  await app.compare('a', 'to be cleared');
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await app.a.fill('');
+  await app.b.fill('');
+  await page.reload();
+  await expect(app.result).toContainText('Paste two versions');
+  await page.waitForTimeout(800);
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(0);
+});
+
+test.describe('from the previous version', () => {
+  const old = (i: number) => ({
+    id: `diff_${i}`,
+    leftContent: 'l',
+    rightContent: `old ${i}`,
+    syntax: 'text',
+    createdAt: new Date(Date.UTC(2026, 6, 1, 0, 60 - i)).toISOString(),
+  });
+  const seed = (page: Page, isBlocked: boolean) =>
+    page.addInitScript(
+      ([recentDiffs, isBlocked]) => {
+        if (isBlocked)
+          indexedDB.open = () => {
+            throw new Error('blocked');
+          };
+        if (sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        const store = (key: string, state: unknown) =>
+          localStorage.setItem(key, JSON.stringify({ state }));
+        store('recent-diffs-storage', { recentDiffs });
+        store('diff-storage', { leftContent: 'l', rightContent: 'old 0', syntax: 'text' });
+      },
+      [Array.from({ length: 50 }, (_, i) => old(i)), isBlocked] as const,
+    );
+  const kept = (page: Page) =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.endsWith('-storage')));
+
+  test('all 50 comparisons move over', async ({ app, page }) => {
+    await seed(page, false);
+    await app.open();
+    await openRecent(page);
+    await expect(titles(page)).toHaveCount(50);
+    await expect(titles(page).first()).toHaveText('old 0');
+    expect(await kept(page)).toEqual([]);
+  });
+
+  test('nothing is deleted when they can not be moved', async ({ app, page }) => {
+    await seed(page, true);
+    await app.open();
+    await openRecent(page);
+    await expect(page.locator('#recent-empty')).toBeVisible();
+    expect(await kept(page)).toHaveLength(2);
+  });
+});
+
+test.describe('undo', () => {
+  test('takes back a swap on both sides at once', async ({ app, page }) => {
+    await app.open();
+    await app.compare('AAA', 'BBB');
+    await page.getByRole('button', { name: 'Swap' }).click();
+    await expect(app.a).toHaveText('BBB');
+    await app.a.click();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(app.a).toHaveText('AAA');
+    await expect(app.b).toHaveText('BBB');
+    await page.keyboard.press('ControlOrMeta+Shift+Z');
+    await expect(app.a).toHaveText('BBB');
+    await expect(app.b).toHaveText('AAA');
+    // An edit on the other side since then goes back with it.
+    await app.b.click();
+    await page.keyboard.type('!');
+    await app.a.click();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(app.a).toHaveText('AAA');
+    await expect(app.b).toHaveText('BBB');
+  });
+
+  test('brings back both texts after New, also in the inline view', async ({ app, page }) => {
+    await app.open();
+    await app.compare('AAA', 'BBB');
+    await page.getByRole('radio', { name: 'Inline' }).check();
+    await page.getByRole('button', { name: 'New' }).click();
+    await expect(app.result).toContainText('Paste two versions');
+    await app.b.click();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.locator('#pane-b .cm-line')).toHaveText(['BBB']);
+    await expect(page.locator('.removed-lines .removed')).toHaveText(['AAA']);
+  });
+});
+
+test.describe('files', () => {
+  const bytes = (name: string, ...parts: (string | number[])[]) => ({
+    name,
+    bytes: parts.flatMap((x) => (typeof x === 'string' ? [...new TextEncoder().encode(x)] : x)),
+  });
+  const BOM = [0xef, 0xbb, 0xbf];
+
+  test('that differ in more than their text say so', async ({ app, page }) => {
+    await app.open();
+    await dropFiles(page, [bytes('a.txt', BOM, 'same'), bytes('b.txt', 'same')]);
+    await expect(app.result).toContainText('Only the encoding differs.');
+    await expect(page.locator('.note')).toHaveText(['UTF-8 with BOM', 'UTF-8']);
+    await dropFiles(page, [bytes('a.txt', 'caf', [0xe9], '\r\n'), bytes('b.txt', 'café\n')]);
+    await expect(app.result).toContainText('Only the encoding and the line endings differ.');
+    await dropFiles(page, [bytes('a.txt', 'a\r\nb\n'), bytes('b.txt', 'a\nb\r\n')]);
+    await expect(app.result).toContainText('Both files mix line endings, which are not compared.');
+  });
+
+  test('get a patch that fits them, or an explanation', async ({ app, page }) => {
+    const patch = async () => {
+      await page.getByRole('button', { name: 'Export' }).click();
+      await page.getByRole('button', { name: 'Download patch' }).click();
+    };
+    await app.open();
+    await dropFiles(page, [bytes('a.txt', BOM, 'one\r\n'), bytes('a.txt', BOM, 'two\r\n')]);
+    await expect(app.result).toContainText('1 change');
+    const [download] = await Promise.all([page.waitForEvent('download'), patch()]);
+    expect(await readFile(await download.path(), 'utf8')).toContain('-\uFEFFone\r\n+\uFEFFtwo\r\n');
+    await dropFiles(page, [bytes('mixed.txt', 'a\r\nb\n'), bytes('b.txt', 'c\n')]);
+    await patch();
+    await expect(page.locator('#toast')).toContainText('mixed.txt mixes line endings');
+  });
+
+  test('keep their name when they were empty', async ({ app, page }) => {
+    await app.open();
+    await dropFiles(page, [file('empty.txt', ''), file('b.txt', 'text')]);
+    await expect(page.locator('.head h2')).toHaveText(['empty.txt', 'b.txt']);
+    await app.a.click();
+    await page.keyboard.type('x');
+    await expect(page.locator('.head h2')).toHaveText(['empty.txt', 'b.txt']);
+  });
+});
+
+test('an old link opens without a connection', async ({ app, page, context }) => {
+  const { default: lz } = await import('lz-string');
+  const old = { left: 'l', right: 'opened offline', syntax: 'text' };
+  const data = lz.compressToEncodedURIComponent(JSON.stringify(old)).replaceAll('+', '.');
+  await app.open();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => caches.keys())).toHaveLength(1);
+  await context.setOffline(true);
+  await app.open(`/?data=${data}`);
+  await expect(app.b).toHaveText('opened offline');
+});
+
+test.describe('during a long comparison', () => {
+  const long = numbered(60_000);
+
+  test('the print shortcut prints the comparison', async ({ app, page }) => {
+    await page.addInitScript(() => {
+      window.print = () => window.parent.document.body.setAttribute('data-printed', 'yes');
+    });
+    await app.open();
+    await app.compare(long.join('\n'), 'x');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.evaluate((text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', text);
+      const paste = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(paste);
+      const key = { key: 'p', ctrlKey: true, metaKey: true, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', key);
+      document.body.dispatchEvent(event);
+      document.body.setAttribute('data-handled', String(event.defaultPrevented));
+    }, long.with(10, 'changed').join('\n'));
+    await expect(page.locator('body')).toHaveAttribute('data-handled', 'true');
+    await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes');
+  });
+
+  test('line numbers are marked beside the lines they belong to', async ({ app, page }) => {
+    await app.open();
+    await app.option('Hide unchanged lines', false);
+    await app.compare(
+      long.join('\n'),
+      long.map((line, i) => (i % 5 === 2 ? `${line}!` : line)).join('\n'),
+    );
+    await expect(app.result).toContainText('12,000 changes');
+    await app.b.focus();
+    await page.keyboard.press('ControlOrMeta+Home');
+    const wrong = await page.evaluate(async () => {
+      document.execCommand('insertText', false, 'new\nnew\nnew\n');
+      await new Promise(requestAnimationFrame);
+      const rows = (selector: string) =>
+        [...document.querySelectorAll(`#pane-b ${selector}`)].map((element) => ({
+          top: Math.round(element.getBoundingClientRect().top),
+          isMarked: element.classList.contains('added'),
+        }));
+      const lines = new Map(rows('.cm-line').map(({ top, isMarked }) => [top, isMarked]));
+      return rows('.line-numbers .cm-gutterElement').filter(
+        ({ top, isMarked }) => lines.has(top) && lines.get(top) !== isMarked,
+      );
+    });
+    expect(wrong).toEqual([]);
+  });
+});

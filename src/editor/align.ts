@@ -55,11 +55,12 @@ class Walk {
   private readonly addedTo = new Set<number>();
   private passed = 0;
   /** How far the replacements made so far move everything below them. */
-  private shift = 0;
+  private shift: number;
 
   constructor(view: EditorView, replaces: (line: number) => boolean) {
     this.view = view;
     this.replaces = replaces;
+    this.shift = drift(view);
     const { doc } = view.state;
     for (const at = view.state.field(spacerField).iter(); at.value; at.next()) {
       const line = at.value.spec.side > 0 ? doc.lines : doc.lineAt(at.from).number - 1;
@@ -122,6 +123,28 @@ class Walk {
     const widget = new Spacer(height, kind);
     return Decoration.widget({ widget, block: true, side }).range(this.position(line));
   }
+}
+
+/**
+ * How much lower the lines in the page are drawn than CodeMirror says they are.
+ *
+ * It draws one empty element for each run of lines that are not in the page, as
+ * tall as it thinks they are up to the end of the last one. Its estimate for a
+ * single line can reach a little past the end of the run.
+ */
+function drift(view: EditorView): number {
+  const { viewport, state } = view;
+  // The ends of the selection are always in the page, so a run can end there too.
+  const { anchor, head } = state.selection.main;
+  const ends = new Set([viewport.from]);
+  for (const position of [anchor, head]) {
+    const { from } = view.lineBlockAt(position);
+    if (from < viewport.from) ends.add(from);
+  }
+  let sum = 0;
+  for (const end of ends)
+    if (end > 0) sum += view.lineBlockAt(end - 1).bottom - view.lineBlockAt(end).top;
+  return sum;
 }
 
 const widgetOf = ({ value }: Range<Decoration>) => value.spec.widget as Spacer;

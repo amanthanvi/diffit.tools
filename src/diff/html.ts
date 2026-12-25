@@ -27,7 +27,20 @@ export function toHtml(
     );
 
   const visible = blocks.filter((block) => !block.ignored);
-  let i = 0;
+  /** Index in `blocks` of the first one that does not end before line `j`. */
+  let next = 0;
+  /** The number in the original of an unchanged line, if it has one there. */
+  const oldNumber = (j: number): number | '' => {
+    while (next < blocks.length && blocks[next].b1 <= j) next++;
+    const block = blocks[next];
+    if (block && block.b0 <= j) {
+      // Ignored blocks can have more lines on one side than on the other.
+      const row = block.rows.find(({ b }) => b === j);
+      return row ? row.a + 1 : '';
+    }
+    const previous = blocks[next - 1];
+    return j + (previous ? previous.a1 - previous.b1 : 0) + 1;
+  };
   let j = 0;
   /** Write the unchanged lines up to line `end` of the changed text. */
   const unchanged = (end: number, isFirst: boolean, isLast: boolean) => {
@@ -37,12 +50,10 @@ export function toHtml(
     while (j < end) {
       if (hidden > 1 && end - j === hidden + keepBefore) {
         rows.push(`<tr class="gap"><td colspan="4">${hidden} unchanged lines</td></tr>`);
-        i += hidden;
         j += hidden;
         continue;
       }
-      row('', i + 1, j + 1, '', escapeHtml(linesB[j]));
-      i++;
+      row('', oldNumber(j), j + 1, '', escapeHtml(linesB[j]));
       j++;
     }
   };
@@ -50,10 +61,10 @@ export function toHtml(
   for (const block of visible) {
     // Between two shown blocks there may be ignored ones, which can hold a
     // different number of lines on each side. The changed text is shown.
-    unchanged(block.b0, i === 0 && j === 0, false);
-    i = block.a0;
+    unchanged(block.b0, block === visible[0], false);
     const words = wordSpans(block, linesA, linesB, options);
-    for (; i < block.a1; i++) row('del', i + 1, '', '−', mark(linesA[i], words.a.get(i)));
+    for (let i = block.a0; i < block.a1; i++)
+      row('del', i + 1, '', '−', mark(linesA[i], words.a.get(i)));
     for (; j < block.b1; j++) row('ins', '', j + 1, '+', mark(linesB[j], words.b.get(j)));
   }
   unchanged(linesB.length, visible.length === 0, true);

@@ -1,7 +1,6 @@
 /** Shown on request, so that a first visit can see the tool work. */
 export const EXAMPLE = {
-  nameA: 'server.old.yaml',
-  nameB: 'server.yaml',
+  sources: { a: { name: 'server.old.yaml' }, b: { name: 'server.yaml' } },
   a: `# API server
 server:
   host: localhost

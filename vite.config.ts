@@ -49,11 +49,20 @@ function offline(): Plugin {
         const files = Object.values(bundle);
         const essential = files
           .filter(
-            (file) => /\.css$|worker/.test(file.fileName) || ('isEntry' in file && file.isEntry),
+            (file) =>
+              // The last one reads old links, which has to work offline as well.
+              /\.css$|worker|lz-string/.test(file.fileName) || ('isEntry' in file && file.isEntry),
           )
           .map((file) => `/${file.fileName}`)
           .filter((name) => !name.endsWith('.html'));
-        const version = createHash('sha256').update(essential.join()).digest('hex').slice(0, 12);
+        const page = files.find((file) => file.fileName === 'index.html');
+        if (page?.type !== 'asset') throw new Error('The page is missing from the build');
+        // The names contain a hash of what is in the files. The page's name does not.
+        const version = createHash('sha256')
+          .update(essential.join())
+          .update(page.source)
+          .digest('hex')
+          .slice(0, 12);
         const source = readFileSync('src/service-worker.js', 'utf8')
           .replace("'__VERSION__'", JSON.stringify(version))
           .replace("['__FILES__']", JSON.stringify(essential));

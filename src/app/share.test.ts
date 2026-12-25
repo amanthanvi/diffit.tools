@@ -1,3 +1,4 @@
+import { deflateRawSync } from 'node:zlib';
 import lz from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { decodeOldShare, decodeShare, encodeShare } from './share.ts';
@@ -7,8 +8,7 @@ describe('share links', () => {
     const shared = {
       a: 'café ☕ 日本語\n\ttab\n',
       b: '🎉 <b>&amp;</b>',
-      nameA: 'a.txt',
-      nameB: 'b.txt',
+      sources: { a: { name: 'a.txt' }, b: { name: 'b.txt' } },
       language: 'html',
     };
     expect(await decodeShare(await encodeShare(shared))).toEqual(shared);
@@ -37,16 +37,23 @@ describe('share links', () => {
 });
 
 describe('links from someone else', () => {
-  it('can bring line endings along, but nothing made up', async () => {
-    const shared = { a: 'x', b: 'y', lineEndingA: 'CRLF', lineEndingB: 'LF' } as const;
-    expect(await decodeShare(await encodeShare(shared))).toMatchObject(shared);
-    const odd = { a: 'x', b: 'y', lineEndingA: '<b>', nameA: 7 } as never;
-    expect(await decodeShare(await encodeShare(odd))).toEqual({ a: 'x', b: 'y' });
+  it('can bring details of the files along, but nothing made up', async () => {
+    const a = { name: 'a', lineEnding: 'CRLF', encoding: 'UTF-8 with BOM' } as const;
+    const shared = { a: 'x', b: 'y', sources: { a, b: {} } };
+    expect(await decodeShare(await encodeShare(shared))).toEqual(shared);
+    for (const sources of [7, 'x', { a: 7 }, { a: { name: 7, lineEnding: '<b>', encoding: [] } }]) {
+      const odd = { a: 'x', b: 'y', sources } as never;
+      expect(await decodeShare(await encodeShare(odd))).toEqual({
+        a: 'x',
+        b: 'y',
+        sources: { a: {}, b: {} },
+      });
+    }
   });
 
   it('are refused when they unpack to far more than anyone would share', async () => {
-    const text = 'a'.repeat(30_000_000);
-    await expect(decodeShare(await encodeShare({ a: text, b: text }))).rejects.toThrow('Too large');
+    const packed = deflateRawSync(Buffer.alloc(60_000_000, 'a'), { level: 1 });
+    await expect(decodeShare(`#d=${packed.toString('base64url')}`)).rejects.toThrow('Too large');
     // The packing of version 2 can't be stopped halfway, so its length counts.
     const old = lz.compressToEncodedURIComponent(
       JSON.stringify({ left: Array.from({ length: 4000 }, (_, i) => i * i).join(), right: '' }),

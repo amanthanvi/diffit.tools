@@ -4,84 +4,178 @@ import type { SharedComparison } from './share.ts';
  * Recent comparisons, in IndexedDB. Unlike localStorage it holds large texts
  * and does not block the page while it saves them.
  *
- * Every function here resolves even when storage is blocked or full. Losing
- * the list is not a reason to interrupt a comparison.
+ * Nothing here throws when storage is blocked or full. Losing the list is not a
+ * reason to interrupt a comparison.
  */
 export interface Saved extends SharedComparison {
   id: string;
-  /** Milliseconds since 1970, updated on every save. */
+  /** When it was last edited, in milliseconds since 1970. */
   at: number;
 }
 
-const MOST = 30;
-/** Characters in one comparison. Larger ones are not kept. */
-const LARGEST = 10_000_000;
+/** What the list shows, kept apart so that opening it does not load every text. */
+export interface Summary {
+  id: string;
+  at: number;
+  title: string;
+  /** In characters, both sides together. */
+  size: number;
+}
+
+const MOST = 50;
+/** Characters in all of them together. */
+const LARGEST = 100_000_000;
 
 let database: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   database ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('diffit', 1);
+    const request = indexedDB.open('diffit', 2);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore('comparisons', { keyPath: 'id' }).createIndex('at', 'at');
+      for (const name of request.result.objectStoreNames) request.result.deleteObjectStore(name);
+      request.result.createObjectStore('comparisons', { keyPath: 'id' });
+      request.result.createObjectStore('summaries', { keyPath: 'id' });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      // Happens when someone clears the site's data while it is open.
+      request.result.onclose = () => {
+        database = undefined;
+      };
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error);
   });
   return database;
 }
 
+/** Resolves once the data is really there. A second attempt gets a new connection. */
 async function run<T>(
   mode: IDBTransactionMode,
-  action: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T | undefined> {
+  action: (comparisons: IDBObjectStore, summaries: IDBObjectStore) => IDBRequest<T>,
+  isSecond = false,
+): Promise<T> {
   try {
-    const store = (await open()).transaction('comparisons', mode).objectStore('comparisons');
-    const request = action(store);
+    const transaction = (await open()).transaction(['comparisons', 'summaries'], mode);
+    const [comparisons, summaries] = ['comparisons', 'summaries'].map((name) =>
+      transaction.objectStore(name),
+    );
+    const request = action(comparisons, summaries);
     return await new Promise((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
     });
+  } catch (error) {
+    database = undefined;
+    if (isSecond) throw error;
+    return run(mode, action, true);
+  }
+}
+
+/** Tells whether it worked. If not, no older version is left that could pass for this one. */
+export async function save(comparison: Saved): Promise<boolean> {
+  const { id, at, a, b } = comparison;
+  const summary: Summary = { id, at, title: titleOf(comparison), size: a.length + b.length };
+  try {
+    await run('readwrite', (comparisons, summaries) => {
+      comparisons.put(comparison);
+      return summaries.put(summary);
+    });
+  } catch {
+    await remove(id);
+    return false;
+  }
+  await trim();
+  return true;
+}
+
+/** Drop the oldest ones, but never one that a tab is working on. */
+async function trim(): Promise<void> {
+  const all = await list();
+  const { held = [] } = (await navigator.locks?.query()) ?? {};
+  const isOpen = new Set(held.map(({ name }) => name));
+  let size = 0;
+  for (const [index, summary] of all.entries()) {
+    size += summary.size;
+    if ((index >= MOST || size > LARGEST) && !isOpen.has(lockName(summary.id)))
+      await remove(summary.id);
+  }
+}
+
+/** The lock that a tab holds for the comparison it works on. */
+export const lockName = (id: string) => `diffit:${id}`;
+
+export async function find(id: string): Promise<Saved | undefined> {
+  try {
+    return await run<Saved | undefined>('readonly', (comparisons) => comparisons.get(id));
   } catch {
     return undefined;
   }
 }
 
-export async function save(comparison: Saved): Promise<void> {
-  if (comparison.a.length + comparison.b.length > LARGEST) return;
-  await run('readwrite', (store) => store.put(comparison));
-  const keys = await run('readonly', (store) => store.index('at').getAllKeys());
-  // The index is sorted by time, so the oldest come first.
-  for (const key of keys?.slice(0, -MOST) ?? [])
-    await run('readwrite', (store) => store.delete(key));
+export async function remove(id: string): Promise<void> {
+  try {
+    await run('readwrite', (comparisons, summaries) => {
+      comparisons.delete(id);
+      return summaries.delete(id);
+    });
+  } catch {}
 }
 
-export const find = (id: string) => run<Saved | undefined>('readonly', (store) => store.get(id));
-
-export const remove = (id: string) => run('readwrite', (store) => store.delete(id));
-
-export const removeAll = () => run('readwrite', (store) => store.clear());
-
-export async function list(): Promise<Saved[]> {
-  const all = (await run<Saved[]>('readonly', (store) => store.index('at').getAll())) ?? [];
-  return all.reverse();
+export async function removeAll(): Promise<void> {
+  try {
+    await run('readwrite', (comparisons, summaries) => {
+      comparisons.clear();
+      return summaries.clear();
+    });
+  } catch {}
 }
 
-/** Move what version 2 kept in localStorage, and leave no copy behind there. */
+/** Newest first. */
+export async function list(): Promise<Summary[]> {
+  try {
+    const all = await run<Summary[]>('readonly', (_, summaries) => summaries.getAll());
+    return all.sort((x, y) => y.at - x.at);
+  } catch {
+    return [];
+  }
+}
+
+function titleOf({ a, b, sources }: SharedComparison): string {
+  const [nameA, nameB] = [sources?.a.name, sources?.b.name];
+  if (nameA || nameB)
+    return nameA && nameB && nameA !== nameB ? `${nameA}, ${nameB}` : (nameB ?? nameA)!;
+  const firstLine = (text: string) => text.slice(0, 500).trim().split('\n')[0];
+  return firstLine(b) || firstLine(a) || 'Blank lines';
+}
+
+interface OldComparison {
+  id?: string;
+  leftContent: string;
+  rightContent: string;
+  syntax: string;
+  createdAt?: string;
+}
+
+/** Move what version 2 kept in localStorage. Nothing is deleted there until it is safe here. */
 export async function importOld(): Promise<void> {
   try {
-    const raw = localStorage.getItem('recent-diffs-storage');
-    if (raw) {
-      const { state } = JSON.parse(raw);
-      for (const old of state.recentDiffs.slice(0, MOST).reverse()) {
-        await save({
-          id: old.id,
-          a: String(old.leftContent),
-          b: String(old.rightContent),
-          language: old.syntax === 'text' ? undefined : old.syntax,
-          at: Date.parse(old.createdAt) || 0,
-        });
-      }
+    const stored = (key: string) => JSON.parse(localStorage.getItem(key) ?? 'null')?.state;
+    const all: OldComparison[] = [...(stored('recent-diffs-storage')?.recentDiffs ?? [])];
+    // The text that was on screen is usually in the list, but does not have to be.
+    const last: OldComparison | undefined = stored('diff-storage');
+    const isListed = all.some(
+      (x) => x.leftContent === last?.leftContent && x.rightContent === last.rightContent,
+    );
+    if (last && !isListed && (last.leftContent || last.rightContent)) all.push(last);
+    for (const old of all) {
+      const isSaved = await save({
+        id: old.id ?? 'version-2',
+        a: String(old.leftContent),
+        b: String(old.rightContent),
+        language: old.syntax === 'text' ? undefined : old.syntax,
+        at: old.createdAt ? Date.parse(old.createdAt) || 0 : Date.now(),
+      });
+      if (!isSaved) return;
     }
   } catch {
     // Unreadable data from an old version is not worth keeping.

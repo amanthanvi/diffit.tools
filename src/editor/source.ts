@@ -1,12 +1,6 @@
 import { invertedEffects } from '@codemirror/commands';
 import { EditorState, StateEffect, StateField, type Transaction } from '@codemirror/state';
-import type { LineEnding } from '../app/files.ts';
-
-/** What is known about a text besides its characters. */
-export interface Source {
-  name?: string;
-  lineEnding?: LineEnding;
-}
+import type { Source } from '../app/files.ts';
 
 export const setSource = StateEffect.define<Source>();
 
@@ -36,8 +30,9 @@ export const source = [
 
 export function replacesAll(tr: Transaction): boolean {
   let all = false;
+  const { length } = tr.startState.doc;
   tr.changes.iterChangedRanges((from, to) => {
-    if (from === 0 && to === tr.startState.doc.length) all = true;
+    if (length > 0 && from === 0 && to === length) all = true;
   });
   return all;
 }

@@ -7,7 +7,7 @@ export interface Settings {
   keep: boolean;
 }
 
-const KEY = 'diffit:settings';
+export const SETTINGS_KEY = 'diffit:settings';
 const DEFAULTS: Settings = {
   view: 'split',
   wrap: true,
@@ -16,17 +16,26 @@ const DEFAULTS: Settings = {
   keep: true,
 };
 
-export function loadSettings(): Settings {
+/** Storage can be blocked. Then `current` is all there is. */
+export function loadSettings(current = DEFAULTS): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { ...current, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') };
   } catch {
-    // Storage can be blocked. The defaults work without it.
-    return { ...DEFAULTS };
+    return { ...current };
   }
 }
 
-export function saveSettings(settings: Settings): void {
+/** Saves this one only. Another tab may have changed the others since. */
+export function saveSetting<K extends keyof Settings>(
+  settings: Settings,
+  name: K,
+  value: Settings[K],
+): void {
+  settings[name] = value;
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...loadSettings(settings), [name]: value }),
+    );
   } catch {}
 }

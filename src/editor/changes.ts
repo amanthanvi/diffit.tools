@@ -1,6 +1,7 @@
 import {
   type EditorState,
   Facet,
+  type Line,
   RangeSetBuilder,
   StateEffect,
   StateField,
@@ -184,6 +185,21 @@ const highlights = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
+/** Whether a line is marked as changed. Holds while the next comparison is still being made. */
+export function isMarked(view: EditorView, line: Line): boolean {
+  const shown = view.state.field(shownField);
+  if (!shown) return false;
+  const side = view.state.facet(sideOf);
+  if ((side === 'a' ? shown.a.doc : shown.b) === view.state.doc)
+    return blockAt(shown, line.number - 1, side) !== undefined;
+  // The comparison counts the lines of an older text, but its marks have moved along.
+  let isFound = false;
+  view.plugin(highlights)?.decorations.between(line.from, line.from, (from, _, { spec }) => {
+    if (from === line.from && spec === lineStyle[side].spec) isFound = true;
+  });
+  return isFound;
+}
+
 /** A line number, and a sign so that colour is never the only cue. */
 class LineMarker extends GutterMarker {
   private readonly number: number;
@@ -236,11 +252,13 @@ export const lineNumbers = gutter({
   },
   lineMarker(view, block) {
     const { state } = view;
-    const number = state.doc.lineAt(block.from).number;
+    const line = state.doc.lineAt(block.from);
     const side = state.facet(sideOf);
-    const changed = blockAt(state.field(shownField), number - 1, side);
-    const current = changed !== undefined && changed === state.field(currentField);
-    return new LineMarker(number, changed ? side : null, current);
+    const isChanged = isMarked(view, line);
+    const current = state.field(currentField);
+    const isCurrent =
+      isChanged && !!current && blockAt(state.field(shownField), line.number - 1, side) === current;
+    return new LineMarker(line.number, isChanged ? side : null, isCurrent);
   },
   lineMarkerChange: ({ startState, state }) =>
     startState.field(shownField) !== state.field(shownField) ||

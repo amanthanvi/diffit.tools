@@ -10,7 +10,7 @@ import {
 } from '@codemirror/view';
 import { highlightTree } from '@lezer/highlight';
 import type { Span } from '../diff/words.ts';
-import { blockAt, blockIndexAt, digitsFor, type Shown, shownField, wordsAt } from './changes.ts';
+import { blockIndexAt, digitsFor, isMarked, type Shown, shownField, wordsAt } from './changes.ts';
 import { highlightStyle } from './theme.ts';
 
 /**
@@ -202,9 +202,10 @@ const inlineNumbers = ViewPlugin.fromClass(
         for (let at = from; at <= to; ) {
           const line = state.doc.lineAt(at);
           const index = line.number - 1;
-          const added = blockAt(shown, index, 'b') !== undefined;
+          const added = isMarked(view, line);
           let old = '';
-          if (shown && !added) {
+          // With lines added since the comparison, its numbers are off for a moment.
+          if (shown?.b.lines === state.doc.lines && !added) {
             const { blocks } = shown.comparison;
             const previous = blocks[blockIndexAt(blocks, index, 'b') - 1];
             old = String(index + (previous ? previous.a1 - previous.b1 : 0) + 1);

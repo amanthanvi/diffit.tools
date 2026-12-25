@@ -36,6 +36,11 @@ describe('toHtml', () => {
     expect(numbers(out)).toHaveLength(8);
   });
 
+  it('numbers lines right between an ignored block and the next change', () => {
+    const out = html('a\n\nb\nc\nold', 'a\nb\nc\nnew', { ignoreWhitespace: true });
+    expect(numbers(out)).toEqual(['1/1', '3/2', '4/3', '5/', '/4']);
+  });
+
   it('keeps numbering right after a block that was ignored', () => {
     const out = html('f(a, b)\nmid\nx', 'f(\na,\nb)\nmid\ny', { ignoreWhitespace: true });
     expect(numbers(out).slice(-2)).toEqual(['3/', '/5']);

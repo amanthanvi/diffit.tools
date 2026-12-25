@@ -23,7 +23,8 @@ requests, and the browser enforces that.
 
 A shared link holds both texts after the `#`, which browsers do not send to the
 server. Recent comparisons are stored in the browser's own database, and the
-Recent menu can delete them or turn them off.
+Recent menu can delete them or turn them off. Apart from that list, a tab remembers
+what it shows until it is closed, so that a reload does not lose it.
 
 ## Development
 

@@ -28,7 +28,8 @@ server shows the last `pnpm build`. Rebuild first, or stop it.
 ## Things that break quietly
 
 After changing anything in `src/editor`, `e2e/random.spec.ts` is the test to
-trust. It edits at random and checks the page after every step. Try other seeds.
+trust. It edits at random and checks the page after every step. Try other seeds:
+`SEEDS=5,6,7 pnpm e2e random`.
 
 - **Alignment.** Both editors sit in one scrolling element, and spacers
   (`align.ts`) make up for lines the other side lacks. Anything that changes the
@@ -53,8 +54,12 @@ trust. It edits at random and checks the page after every step. Try other seeds.
 - **Line endings.** Editors hold `\n` only. What a file used is kept with its name
   in the editor's state (`source.ts`), so that undo restores it, and is put back
   when a patch is written.
-- **Two tabs.** A duplicated tab starts with the same session. `setId` in
-  `main.ts` makes sure that no two tabs save to the same place.
+- **What a tab remembers.** `tab.ts` keeps the text through reloads, Back and
+  Forward, apart from the list of recent comparisons, which the user can empty or
+  turn off. A duplicated tab starts with the same session, so nothing may be saved
+  before `claimed` says that no other tab is working on the same comparison.
+- **Undo.** Each editor has its own. Anything that changes both texts at once goes
+  through one call of `DiffView.replace`, which ties the two halves together.
 
 ## Deployment
 

@@ -41,14 +41,16 @@ describe('git apply', () => {
 
   const next = random(11);
   const words = ['', 'a', 'b', 'c', '  d', '\te', 'é ☕', 'long line of text'];
-  const make = () => {
+  const make = (isWindows: boolean) => {
     const body = Array.from({ length: 1 + next(14) }, () => words[next(words.length)]).join('\n');
-    return next(2) ? `${body}\n` : body;
+    const text = next(2) ? `${body}\n` : body;
+    return isWindows ? `\uFEFF${text.replaceAll('\n', '\r\n')}` : text;
   };
   const cases = Array.from({ length: 400 }, (_, i) => ({
-    name: `f${i}.txt`,
-    a: make(),
-    b: make(),
+    // Git takes a date at the end of a name for something else if it can.
+    name: i % 3 === 0 ? `notes ${i} 2024-01-02` : `f${i}.txt`,
+    a: make(i % 4 === 0),
+    b: make(i % 4 === 0),
   })).filter(({ a, b }) => a !== b && a !== '' && b !== '');
 
   // Each file is one case, and git applies them all in one process.

@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, isolateHistory, redo } from '@codemirror/commands';
 import { closeSearchPanel, openSearchPanel, search, searchKeymap } from '@codemirror/search';
 import {
   Compartment,
@@ -17,6 +17,7 @@ import {
   panels,
   type ViewUpdate,
 } from '@codemirror/view';
+import type { Source } from '../app/files.ts';
 import type { Block, Comparison } from '../diff/compare.ts';
 import { Comparer } from '../diff/comparer.ts';
 import type { CompareOptions } from '../diff/words.ts';
@@ -42,9 +43,10 @@ import {
   setFolds,
   stillUnchanged,
 } from './folds.ts';
+import { followPair, inPair, pairs } from './pairs.ts';
 import { inlineView } from './removed.ts';
 import { replaceLines } from './replace-lines.ts';
-import { replacesAll, type Source, setSource, source, sourceField } from './source.ts';
+import { replacesAll, setSource, source, sourceField } from './source.ts';
 import { Spacer } from './spacer.ts';
 import { theme } from './theme.ts';
 
@@ -116,6 +118,8 @@ export class DiffView {
   private lastUsed: Side = 'a';
   private frame = 0;
   private alignQueued = false;
+  private pairCount = 0;
+  private isFollowing = false;
   private alignedFor: Shown | null = null;
 
   constructor(options: DiffViewOptions) {
@@ -160,16 +164,22 @@ export class DiffView {
     this.compare();
   }
 
-  /** Replace one text in a way that undo can take back. */
-  replace(side: Side, text: string, newSource: Source = {}): void {
-    const view = this[side];
-    this.arriving = true;
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: text },
-      selection: { anchor: 0 },
-      effects: setSource.of(newSource),
-      userEvent: 'input.replace',
-    });
+  /** Replace one text or both in a way that a single undo can take back. */
+  replace(texts: Partial<Record<Side, { text: string; source?: Source }>>): void {
+    const pair = texts.a && texts.b ? [inPair.of(++this.pairCount)] : [];
+    for (const side of ['a', 'b'] as const) {
+      const next = texts[side];
+      if (!next) continue;
+      const view = this[side];
+      this.arriving = true;
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: next.text },
+        selection: { anchor: 0 },
+        effects: [setSource.of(next.source ?? {}), ...pair],
+        annotations: isolateHistory.of('full'),
+        userEvent: 'input.replace',
+      });
+    }
   }
 
   /* Settings */
@@ -442,7 +452,13 @@ export class DiffView {
     return new EditorView({
       parent,
       state: this.createState(side, '', {}),
-      dispatchTransactions: (transactions, view) => this.dispatch(side, transactions, view),
+      dispatchTransactions: (transactions, view) => {
+        this.dispatch(side, transactions, view);
+        if (this.isFollowing) return;
+        this.isFollowing = true;
+        followPair(transactions, this[side === 'a' ? 'b' : 'a']);
+        this.isFollowing = false;
+      },
     });
   }
 
@@ -451,12 +467,14 @@ export class DiffView {
       doc,
       extensions: [
         sideOf.of(side),
-        this.mode.of(this.modeExtension(side)),
+        // Before the line numbers, which look at the marks it draws.
         changes,
+        this.mode.of(this.modeExtension(side)),
         spacerField,
         foldField,
         history(),
         source,
+        pairs,
         sourceField.init(() => from),
         search({ top: true }),
         EditorState.phrases.of(PHRASES[side]),
@@ -474,6 +492,8 @@ export class DiffView {
           // Alt+Up and Alt+Down move between changes here, not lines.
           ...defaultKeymap.filter(({ key }) => !/^(Shift-)?Alt-Arrow(Up|Down)$/.test(key ?? '')),
           ...historyKeymap,
+          // CodeMirror leaves this one out on Windows, where many programs have it.
+          { key: 'Mod-Shift-z', run: redo, preventDefault: true },
           ...searchKeymap,
         ]),
       ],

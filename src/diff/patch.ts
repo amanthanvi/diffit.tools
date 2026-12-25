@@ -29,7 +29,10 @@ export function toPatch(
   const hunks = group(changedRanges(keys(linesA, openA), keys(linesB, openB)), context);
   if (hunks.length === 0) return '';
 
-  const out = [`--- a/${nameA}`, `+++ b/${nameB}`];
+  // Git takes something like a date at the end of a name for a timestamp, unless
+  // a tab marks where the name ends.
+  const header = (name: string) => (/\s/.test(name) ? `${name}\t` : name);
+  const out = [`--- a/${header(nameA)}`, `+++ b/${header(nameB)}`];
   const write = (sign: string, line: string, last: boolean) => {
     out.push(sign + line);
     if (last) out.push(NO_NEWLINE);

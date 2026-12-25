@@ -1,4 +1,4 @@
-import { LINE_ENDINGS, type LineEnding } from './files.ts';
+import { ENCODINGS, LINE_ENDINGS, type Source } from './files.ts';
 
 /**
  * Links that contain the whole comparison.
@@ -9,10 +9,7 @@ import { LINE_ENDINGS, type LineEnding } from './files.ts';
 export interface SharedComparison {
   a: string;
   b: string;
-  nameA?: string;
-  nameB?: string;
-  lineEndingA?: LineEnding;
-  lineEndingB?: LineEnding;
+  sources?: { a: Source; b: Source };
   language?: string;
 }
 
@@ -24,6 +21,9 @@ export const LONGEST_LINK = 200_000;
 const LARGEST_TEXT = 50 * 1024 * 1024;
 /** Version 2 made no compressed links longer than this. */
 const LONGEST_OLD_LINK = 8000;
+
+/** The code for reading a link could not be loaded. The link itself may be fine. */
+export class Unavailable extends Error {}
 
 export async function encodeShare(shared: SharedComparison): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(shared));
@@ -56,7 +56,9 @@ export async function decodeOldShare(query: string): Promise<SharedComparison | 
 
 async function unpackOld(data: string): Promise<unknown> {
   if (data.length <= LONGEST_OLD_LINK) {
-    const { default: lz } = await import('lz-string');
+    const { default: lz } = await import('lz-string').catch(() => {
+      throw new Unavailable();
+    });
     const text = lz.decompressFromEncodedURIComponent(data.replaceAll('.', '+'));
     try {
       // Text that lz-string did not write comes out as garbage or nothing.
@@ -74,18 +76,22 @@ async function unpackOld(data: string): Promise<unknown> {
 }
 
 function check(value: unknown): SharedComparison {
-  const { a, b, ...rest } = (value ?? {}) as Record<string, unknown>;
+  const { a, b, sources, language } = (value ?? {}) as Record<string, unknown>;
   if (typeof a !== 'string' || typeof b !== 'string') throw new Error('Not a comparison');
   const text = (x: unknown) => (typeof x === 'string' && x ? x : undefined);
-  const lineEnding = (x: unknown) => LINE_ENDINGS.find((known) => known === x);
+  const source = (side: string): Source => {
+    const from = (sources as Record<string, Record<string, unknown>> | undefined)?.[side];
+    return {
+      name: text(from?.name),
+      lineEnding: LINE_ENDINGS.find((x) => x === from?.lineEnding),
+      encoding: ENCODINGS.find((x) => x === from?.encoding),
+    };
+  };
   return {
     a,
     b,
-    nameA: text(rest.nameA),
-    nameB: text(rest.nameB),
-    lineEndingA: lineEnding(rest.lineEndingA),
-    lineEndingB: lineEnding(rest.lineEndingB),
-    language: text(rest.language),
+    sources: sources ? { a: source('a'), b: source('b') } : undefined,
+    language: text(language),
   };
 }
 
