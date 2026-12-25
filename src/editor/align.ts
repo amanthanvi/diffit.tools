@@ -1,7 +1,6 @@
-import { RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import { type Range, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
-import type { Block } from '../diff/compare.ts';
-import { blockIndexAt, type Shown } from './changes.ts';
+import type { Shown } from './changes.ts';
 import { EPSILON, type Kind, Spacer } from './spacer.ts';
 
 /**
@@ -11,6 +10,12 @@ import { EPSILON, type Kind, Spacer } from './spacer.ts';
  * scrolling. What differs is the height of their lines: one side has lines the
  * other lacks, and a long line can wrap on one side only. The shorter side gets
  * an empty spacer wherever that happens.
+ *
+ * CodeMirror only measures the lines that are in the page: the visible ones and
+ * some around them. All other heights are estimates, which differ between the
+ * sides and change when a spacer is added. So the lines outside the page go
+ * first, and need only be about right. The lines in the page then make up for
+ * whatever is left, once, from measured heights.
  */
 
 export const setSpacers = StateEffect.define<DecorationSet>();
@@ -24,18 +29,87 @@ export const spacerField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-/** Walks one editor from top to bottom, comparing old spacers with new ones. */
+/** Two lines whose tops belong at the same height. */
+interface Point {
+  a: number;
+  b: number;
+  /** What a spacer above one of them would stand for. */
+  kind: Kind;
+  /** Whether it belongs to a change or a stretch that is at least partly in the page. */
+  isNear: boolean;
+}
+
+/** A first and a last line. */
+type Lines = [first: number, last: number];
+
+const contains = ([first, last]: Lines, line: number) => first <= line && line <= last;
+const isSameLines = (x: Lines, y: Lines) => x[0] === y[0] && x[1] === y[1];
+
+/** Replaces some of the spacers in one editor, from top to bottom. */
 class Walk {
   private readonly view: EditorView;
-  private readonly old;
-  private readonly builder = new RangeSetBuilder<Decoration>();
-  private oldTotal = 0;
-  private newTotal = 0;
-  private count = 0;
+  /** Whether the spacers above this line are the ones to replace. */
+  private readonly replaces: (line: number) => boolean;
+  private readonly old: { line: number; range: Range<Decoration> }[] = [];
+  private readonly added: Range<Decoration>[] = [];
+  private readonly addedTo = new Set<number>();
+  private passed = 0;
+  /** How far the replacements made so far move everything below them. */
+  private shift = 0;
 
-  constructor(view: EditorView) {
+  constructor(view: EditorView, replaces: (line: number) => boolean) {
     this.view = view;
-    this.old = view.state.field(spacerField).iter();
+    this.replaces = replaces;
+    const { doc } = view.state;
+    for (const at = view.state.field(spacerField).iter(); at.value; at.next()) {
+      const line = at.value.spec.side > 0 ? doc.lines : doc.lineAt(at.from).number - 1;
+      this.old.push({ line, range: at.value.range(at.from) });
+    }
+  }
+
+  /** Where the top of `line` will be. Has to be asked in the order of the lines. */
+  top(line: number): number {
+    const { doc } = this.view.state;
+    const atEnd = line >= doc.lines;
+    const position = this.position(line);
+    for (; this.passed < this.old.length; this.passed++) {
+      const { line: own, range } = this.old[this.passed];
+      if (!atEnd && range.from >= position) break;
+      if (this.replaces(own)) this.shift -= widgetOf(range).height;
+    }
+    const block = this.view.lineBlockAt(position);
+    return (atEnd ? block.bottom : block.top) + this.shift;
+  }
+
+  add(line: number, height: number, kind: Kind): void {
+    if (!this.replaces(line)) return;
+    this.added.push(this.spacer(line, height, kind));
+    this.addedTo.add(line);
+    this.shift += height;
+  }
+
+  /**
+   * Put the new spacers in the page and tell whether that changed anything.
+   *
+   * With `keepPlaces`, one that is no longer needed stays without a height. If it
+   * went, the estimate for the lines around it would change, and that can be the
+   * very thing that made it necessary: it would come and go forever.
+   */
+  finish(keepPlaces: boolean): boolean {
+    const replaced = this.old.filter(({ line }) => this.replaces(line));
+    if (keepPlaces) {
+      for (const { line, range } of replaced) {
+        if (this.addedTo.has(line)) continue;
+        this.added.push(this.spacer(line, 0, widgetOf(range).kind));
+        this.addedTo.add(line);
+      }
+    }
+    const before = replaced.map(({ range }) => range);
+    if (isSame(Decoration.set(this.added, true), Decoration.set(before, true))) return false;
+    const kept = this.old.filter(({ line }) => !this.replaces(line)).map(({ range }) => range);
+    const spacers = Decoration.set([...kept, ...this.added], true);
+    this.view.dispatch({ effects: setSpacers.of(spacers) });
+    return true;
   }
 
   private position(line: number): number {
@@ -43,138 +117,172 @@ class Walk {
     return line < doc.lines ? doc.line(line + 1).from : doc.length;
   }
 
-  /** Where the top of `line` will be, given the spacers added so far. */
-  top(line: number): number {
-    const { doc } = this.view.state;
-    const atEnd = line >= doc.lines;
-    const position = this.position(line);
-    while (this.old.value && (atEnd || this.old.from < position)) {
-      this.oldTotal += (this.old.value.spec.widget as Spacer).height;
-      this.old.next();
-    }
-    const block = this.view.lineBlockAt(position);
-    return (atEnd ? block.bottom : block.top) - this.oldTotal + this.newTotal;
-  }
-
-  add(line: number, height: number, kind: Kind): void {
-    const position = this.position(line);
+  private spacer(line: number, height: number, kind: Kind): Range<Decoration> {
     const side = line < this.view.state.doc.lines ? -1 : 1;
     const widget = new Spacer(height, kind);
-    this.builder.add(position, position, Decoration.widget({ widget, block: true, side }));
-    this.newTotal += height;
-    this.count++;
-  }
-
-  /** Apply the new spacers, unless they are the ones already there. */
-  finish(): boolean {
-    const spacers = this.builder.finish();
-    const before = this.view.state.field(spacerField);
-    if (this.count === before.size) {
-      const x = before.iter();
-      const y = spacers.iter();
-      while (x.value && y.value && x.from === y.from && x.value.eq(y.value)) {
-        x.next();
-        y.next();
-      }
-      if (!x.value && !y.value) return false;
-    }
-    this.view.dispatch({ effects: setSpacers.of(spacers) });
-    return true;
+    return Decoration.widget({ widget, block: true, side }).range(this.position(line));
   }
 }
 
-/** Lines to look at beyond the visible ones. */
-const MARGIN = 20;
+const widgetOf = ({ value }: Range<Decoration>) => value.spec.widget as Spacer;
+
+function isSame(x: DecorationSet, y: DecorationSet): boolean {
+  if (x.size !== y.size) return false;
+  const [i, j] = [x.iter(), y.iter()];
+  for (; i.value && j.value; i.next(), j.next())
+    if (i.from !== j.from || !i.value.eq(j.value)) return false;
+  return true;
+}
+
+/** Far more than it takes for the estimates to settle. */
+const MOST_PASSES = 10;
+
+/** With `isNew`, the spacers that are there were made for another comparison. */
+export function alignEditors(
+  a: EditorView,
+  b: EditorView,
+  shown: Shown | null,
+  isNew: boolean,
+): void {
+  for (let pass = 1; pass <= MOST_PASSES; pass++) {
+    const pageA = linesInPage(a);
+    const pageB = linesInPage(b);
+    const points = shown ? pointsOf(shown, pageA, pageB, startsInPage(a)) : [];
+    const measured = sectionOf(points, (x) => contains(pageA, x.a) && contains(pageB, x.b));
+    // What is far away can stay as it is for as long as the comparison does. The
+    // exception is when the sides are so far apart that they share no line here.
+    const rough = isNew || !measured ? EVERYTHING : sectionOf(points, (x) => x.isNear);
+
+    const keepPlaces = pass > 1 || !isNew;
+    const hasMoved = level(a, b, points, rough, measured, keepPlaces);
+    // The estimates have changed along with it, so see whether it is still right.
+    if (hasMoved && pass < MOST_PASSES) continue;
+    if (measured) level(a, b, points, measured, null, false);
+
+    // Spacers can push lines out of the page, and others into it.
+    if (isSameLines(pageA, linesInPage(a)) && isSameLines(pageB, linesInPage(b))) return;
+  }
+}
+
+/** The points from one index to another, and with them the lines in between. */
+type Section = [first: number, last: number];
+
+const EVERYTHING: Section = [0, Number.POSITIVE_INFINITY];
+
+function sectionOf(points: Point[], includes: (point: Point) => boolean): Section | null {
+  const first = points.findIndex(includes);
+  return first < 0 ? null : [first, points.findLastIndex(includes)];
+}
+
+/** Level the points of one section, except for those of another. Tells whether anything moved. */
+function level(
+  a: EditorView,
+  b: EditorView,
+  points: Point[],
+  section: Section | null,
+  except: Section | null,
+  keepPlaces: boolean,
+): boolean {
+  if (!section) return false;
+  const linesOf = (side: 'a' | 'b', [first, last]: Section): Lines => [
+    first === 0 ? 0 : points[first][side],
+    points[last]?.[side] ?? last,
+  ];
+  const covers = (side: 'a' | 'b') => {
+    const own = linesOf(side, section);
+    const others = except && linesOf(side, except);
+    return (line: number) => contains(own, line) && !(others && contains(others, line));
+  };
+  const walkA = new Walk(a, covers('a'));
+  const walkB = new Walk(b, covers('b'));
+  for (let i = section[0]; i <= section[1] && i < points.length; i++) {
+    if (except && contains(except, i)) continue;
+    const point = points[i];
+    const gap = walkA.top(point.a) - walkB.top(point.b);
+    if (gap < -EPSILON) walkA.add(point.a, -gap, point.kind);
+    else if (gap > EPSILON) walkB.add(point.b, gap, point.kind);
+  }
+  return [walkA.finish(keepPlaces), walkB.finish(keepPlaces)].some(Boolean);
+}
+
+function linesInPage({ state: { doc }, viewport }: EditorView): Lines {
+  return [doc.lineAt(viewport.from).number - 1, doc.lineAt(viewport.to).number];
+}
+
+/** The same without what is folded away: of a fold, only its first line. */
+const startsInPage = ({ state: { doc }, viewportLineBlocks }: EditorView): number[] =>
+  viewportLineBlocks.map((block) => doc.lineAt(block.from).number - 1);
 
 /**
- * Off-screen changes to line up in one pass. With more of them than this, some
- * are skipped until they come near. The next one that isn't makes up for the
- * difference, so what is on screen is always level.
+ * Changes outside the page to line up. With more of them than this, some are
+ * left out. The next one that isn't makes up for the difference.
  */
 const FAR_LIMIT = 400;
 
-/** Returns whether anything moved. */
-export function alignEditors(a: EditorView, b: EditorView, shown: Shown | null): boolean {
-  const walkA = new Walk(a);
-  const walkB = new Walk(b);
-  if (!shown) return [walkA.finish(), walkB.finish()].some(Boolean);
-
-  const sync = (lineA: number, lineB: number, kind: Kind) => {
-    const gap = walkA.top(lineA) - walkB.top(lineB);
-    if (gap < -EPSILON) walkA.add(lineA, -gap, kind);
-    else if (gap > EPSILON) walkB.add(lineB, gap, kind);
-  };
-
-  const { blocks, linesA, linesB } = shown.comparison;
-  const near = visibleLines(a, b);
+/** Everything that has to be level, from top to bottom. */
+function pointsOf(
+  { comparison, options }: Shown,
+  inA: Lines,
+  inB: Lines,
+  startsInA: number[],
+): Point[] {
+  const { blocks, linesA, linesB } = comparison;
+  const points: Point[] = [];
   // Lines that count as equal can still wrap differently once their spacing is
-  // allowed to differ, so then every visible line is checked.
-  const inexact = Boolean(shown.options.ignoreCase || shown.options.ignoreWhitespace);
+  // allowed to differ, so then every one of them in the page is checked.
+  const inexact = Boolean(options.ignoreCase || options.ignoreWhitespace);
 
   let endA = 0;
   let endB = 0;
-  /** Whether the two sides are known to be level after the last change. */
-  let level = true;
-  const syncUnchanged = (untilA: number) => {
-    // Heights above the visible part are partly estimates, so start level.
-    const start = Math.max(near.a0, near.b0 - endB + endA);
-    const first = Math.max(endA, start);
-    const last = Math.min(untilA - 1, inexact ? near.a1 : start);
-    for (let line = first; line <= last; line++) sync(line, line - endA + endB, 'pad');
-    if (first <= last) level = true;
+  /** Whether the last change was left out. */
+  let isOwed = false;
+  /** Index in `startsInA`. */
+  let next = 0;
+  const addUnchanged = (untilA: number) => {
+    // The first line in the page on both sides. All before it are estimates.
+    const start = Math.max(inA[0], inB[0] - endB + endA);
+    if (start >= untilA) return;
+    const add = (a: number) => points.push({ a, b: a - endA + endB, kind: 'pad', isNear });
+    const isNear = true;
+    if (start >= endA) {
+      add(start);
+      isOwed = false;
+    }
+    if (!inexact) return;
+    while (startsInA[next] <= Math.max(start, endA)) next++;
+    while (startsInA[next] < untilA) add(startsInA[next++]);
   };
 
   const stride = Math.ceil(blocks.length / FAR_LIMIT);
-  for (const [index, block] of blocks.entries()) {
-    syncUnchanged(block.a0);
-    if (isNear(block, near)) {
-      if (!level) sync(block.a0, block.b0, 'absent');
-      let nextA = block.a0;
-      let nextB = block.b0;
-      for (const row of block.rows) {
-        if (row.a !== nextA || row.b !== nextB) sync(row.a, row.b, 'absent');
-        nextA = row.a + 1;
-        nextB = row.b + 1;
-        // A line that wraps on one side is evened out right below itself.
-        sync(nextA, nextB, 'pad');
+  for (const [index, { a0, a1, b0, b1, rows }] of blocks.entries()) {
+    addUnchanged(a0);
+    const isNear = (a1 >= inA[0] && a0 <= inA[1]) || (b1 >= inB[0] && b0 <= inB[1]);
+    if (isNear) {
+      let a = a0;
+      let b = b0;
+      for (const row of rows) {
+        const isInPage = contains(inA, row.a) || contains(inB, row.b);
+        if (isInPage) {
+          if (isOwed || row.a !== a || row.b !== b)
+            points.push({ a: row.a, b: row.b, kind: 'absent', isNear });
+          // A line that wraps on one side is evened out right below itself.
+          points.push({ a: row.a + 1, b: row.b + 1, kind: 'pad', isNear });
+        }
+        isOwed = !isInPage;
+        a = row.a + 1;
+        b = row.b + 1;
       }
-      if (block.a1 !== nextA || block.b1 !== nextB) sync(block.a1, block.b1, 'absent');
-      level = true;
+      if (isOwed || a !== a1 || b !== b1) points.push({ a: a1, b: b1, kind: 'absent', isNear });
+      isOwed = false;
     } else {
-      level = index % stride === 0;
-      if (level) sync(block.a1, block.b1, 'absent');
+      isOwed = index % stride !== 0;
+      if (!isOwed) points.push({ a: a1, b: b1, kind: 'absent', isNear });
     }
-    endA = block.a1;
-    endB = block.b1;
+    endA = a1;
+    endB = b1;
   }
-  syncUnchanged(linesA);
-  sync(linesA, linesB, 'pad');
-  return [walkA.finish(), walkB.finish()].some(Boolean);
-}
-
-interface Near {
-  a0: number;
-  a1: number;
-  b0: number;
-  b1: number;
-}
-
-function visibleLines(a: EditorView, b: EditorView): Near {
-  const range = ({ state: { doc }, viewport }: EditorView) => [
-    doc.lineAt(viewport.from).number - 1 - MARGIN,
-    doc.lineAt(viewport.to).number + MARGIN,
-  ];
-  const [a0, a1] = range(a);
-  const [b0, b1] = range(b);
-  return { a0, a1, b0, b1 };
-}
-
-const isNear = (block: Block, near: Near) =>
-  (block.a1 >= near.a0 && block.a0 <= near.a1) || (block.b1 >= near.b0 && block.b0 <= near.b1);
-
-/** The line of one side that faces `line` of the other, for unchanged lines. */
-export function facing(blocks: Block[], line: number, from: 'a' | 'b'): number {
-  const previous = blocks[blockIndexAt(blocks, line, from) - 1];
-  if (!previous) return line;
-  return from === 'a' ? line - previous.a1 + previous.b1 : line - previous.b1 + previous.a1;
+  addUnchanged(linesA);
+  const isNear = linesA <= inA[1] || linesB <= inB[1];
+  points.push({ a: linesA, b: linesB, kind: 'pad', isNear });
+  return points;
 }

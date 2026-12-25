@@ -14,7 +14,8 @@ export class Spacer extends WidgetType {
   }
 
   override eq(other: Spacer) {
-    return this.kind === other.kind && Math.abs(this.height - other.height) < EPSILON;
+    // Stricter than what counts as level, because these differences add up.
+    return this.kind === other.kind && Math.abs(this.height - other.height) < EPSILON / 10;
   }
 
   override updateDOM(dom: HTMLElement) {

@@ -1,3 +1,5 @@
+import type { SharedComparison } from './share.ts';
+
 /**
  * Recent comparisons, in IndexedDB. Unlike localStorage it holds large texts
  * and does not block the page while it saves them.
@@ -5,13 +7,8 @@
  * Every function here resolves even when storage is blocked or full. Losing
  * the list is not a reason to interrupt a comparison.
  */
-export interface Saved {
+export interface Saved extends SharedComparison {
   id: string;
-  a: string;
-  b: string;
-  nameA?: string;
-  nameB?: string;
-  language?: string;
   /** Milliseconds since 1970, updated on every save. */
   at: number;
 }

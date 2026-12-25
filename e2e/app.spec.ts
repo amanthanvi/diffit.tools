@@ -199,6 +199,50 @@ test.describe('recent comparisons', () => {
     await expect(page.locator('#recent-list li')).toHaveCount(0);
   });
 
+  test('a duplicated tab gets its own, and does not overwrite the first', async ({
+    app,
+    page,
+    context,
+  }) => {
+    await app.open();
+    await app.compare('a', 'first tab');
+    await page.waitForFunction(() => sessionStorage.getItem('diffit:id'));
+    await page.getByRole('button', { name: 'Recent' }).click();
+    await expect(page.locator('#recent-list li')).toHaveCount(1);
+    // Like "Duplicate tab", this copies the session.
+    const [copy] = await Promise.all([
+      context.waitForEvent('page'),
+      page.evaluate(() => void window.open(location.href)),
+    ]);
+    const editor = copy.getByRole('textbox', { name: 'Changed text' });
+    await expect(editor).toHaveText('first tab');
+    await editor.fill('second tab');
+    await copy.getByRole('button', { name: 'Recent' }).click();
+    await expect(copy.locator('#recent-list .title')).toHaveText(['second tab', 'first tab']);
+    for (const [tab, text] of [
+      [page, 'first tab'],
+      [copy, 'second tab'],
+    ] as const) {
+      await tab.reload();
+      await expect(tab.getByRole('textbox', { name: 'Changed text' })).toHaveText(text);
+    }
+  });
+
+  test('coming back with the Back button does not bring old text back', async ({ app, page }) => {
+    await app.open();
+    await app.compare('a', 'older');
+    // Browsers in tests don't keep pages for the Back button, so pretend.
+    await page.evaluate(() => {
+      dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await app.b.fill('newer');
+    await page.getByRole('button', { name: 'Recent' }).click();
+    await expect(page.locator('#recent-list .title')).toHaveText(['newer']);
+    await page.reload();
+    await expect(app.b).toHaveText('newer');
+  });
+
   test('those of the previous version are moved over', async ({ app, page }) => {
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) return;
@@ -223,6 +267,15 @@ test.describe('recent comparisons', () => {
   });
 });
 
+test('the inline view takes a new original that is much longer', async ({ app, page }) => {
+  await app.open();
+  await app.compare('same\nshort', 'same');
+  await page.getByRole('radio', { name: 'Inline' }).check();
+  await expect(page.locator('.removed-lines .removed')).toHaveText(['short']);
+  await dropFiles(page, [file('long.txt', ['same', ...numbered(60)].join('\n'))]);
+  await expect(page.locator('.removed-lines .removed')).toHaveCount(60);
+});
+
 test.describe('exports', () => {
   test('a patch keeps what the view ignores, and uses the file name', async ({ app, page }) => {
     await app.open();
@@ -241,6 +294,57 @@ test.describe('exports', () => {
     expect(await readFile(await saved.path(), 'utf8')).toBe(
       '--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n-if (x)\r\n+if  (x)\r\n end\r\n',
     );
+  });
+
+  test('a file keeps its name and line endings through undo and a reload', async ({
+    app,
+    page,
+  }) => {
+    const names = page.locator('.head h2');
+    await app.open();
+    await dropFiles(page, [file('a.txt', A.replaceAll('\n', '\r\n')), file('b.txt', B)]);
+    await expect(names).toHaveText(['a.txt', 'b.txt']);
+    await app.a.focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Delete');
+    await expect(names).toHaveText(['Original', 'b.txt']);
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(names).toHaveText(['a.txt', 'b.txt']);
+    await expect(page.locator('.note')).toHaveText(['CRLF line endings', 'LF line endings']);
+
+    await dropFiles(page, [file('wrong.md', 'wrong')]);
+    await expect(names).toHaveText(['wrong.md', 'b.txt']);
+    await app.a.focus();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(names).toHaveText(['a.txt', 'b.txt']);
+
+    await page.reload();
+    await expect(names).toHaveText(['a.txt', 'b.txt']);
+    await expect(page.locator('.note')).toHaveText(['CRLF line endings', 'LF line endings']);
+  });
+
+  test('during a long comparison is still of what is on screen', async ({ app, page }) => {
+    const lines = numbered(20_000);
+    await app.open();
+    await app.compare(lines.join('\n'), lines.with(9000, 'changed').join('\n'));
+    await expect(app.result).toContainText('1 change');
+    await page.keyboard.press('ControlOrMeta+a');
+    const [saved] = await Promise.all([
+      page.waitForEvent('download'),
+      // In one go, so that the comparison can't have finished in between.
+      page.evaluate(() => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', 'only this');
+        const paste = new ClipboardEvent('paste', {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        });
+        document.activeElement!.dispatchEvent(paste);
+        document.querySelector<HTMLElement>('[data-export="html"]')!.click();
+      }),
+    ]);
+    expect(await readFile(await saved.path(), 'utf8')).toContain('only this');
   });
 
   test('printing hands over the whole comparison, not the visible part', async ({ app, page }) => {

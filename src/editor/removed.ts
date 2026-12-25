@@ -1,11 +1,5 @@
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
-import {
-  type EditorState,
-  RangeSetBuilder,
-  StateEffect,
-  StateField,
-  type Text,
-} from '@codemirror/state';
+import { RangeSetBuilder, StateField } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -16,7 +10,7 @@ import {
 } from '@codemirror/view';
 import { highlightTree } from '@lezer/highlight';
 import type { Span } from '../diff/words.ts';
-import { blockAt, blockIndexAt, type Shown, shownField, wordsAt } from './changes.ts';
+import { blockAt, blockIndexAt, digitsFor, type Shown, shownField, wordsAt } from './changes.ts';
 import { highlightStyle } from './theme.ts';
 
 /**
@@ -28,14 +22,6 @@ import { highlightStyle } from './theme.ts';
 const MOST_LINES = 400;
 /** Hiding fewer than this would not be worth the button. */
 const FEWEST_HIDDEN = 50;
-
-export interface Original {
-  state: EditorState;
-  /** Width of one line number, in characters. */
-  digits: number;
-}
-
-export const setOriginal = StateEffect.define<Original | null>();
 
 interface Piece {
   text: string;
@@ -128,8 +114,10 @@ function piecesOf(text: string, words: Span[], styles: [number, number, string][
   return pieces;
 }
 
-function removedDecorations(doc: Text, shown: Shown, { state, digits }: Original): DecorationSet {
+function removedDecorations(shown: Shown): DecorationSet {
+  const { a: state, b: doc } = shown;
   const builder = new RangeSetBuilder<Decoration>();
+  const digits = digitsFor(state.doc, doc);
   for (const block of shown.comparison.blocks) {
     if (block.ignored || block.a0 === block.a1) continue;
     const from = state.doc.line(block.a0 + 1).from;
@@ -173,26 +161,15 @@ function removedDecorations(doc: Text, shown: Shown, { state, digits }: Original
   return builder.finish();
 }
 
-export const originalField = StateField.define<Original | null>({
-  create: () => null,
-  update(value, tr) {
-    for (const effect of tr.effects) if (effect.is(setOriginal)) return effect.value;
-    return value;
-  },
-});
-
 const removedField = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
+  create(state) {
+    const shown = state.field(shownField);
+    return shown?.b === state.doc ? removedDecorations(shown) : Decoration.none;
+  },
   update(value, tr) {
     const shown = tr.state.field(shownField);
-    const original = tr.state.field(originalField);
-    if (!shown || !original) return Decoration.none;
-    if (
-      shown !== tr.startState.field(shownField) ||
-      original !== tr.startState.field(originalField)
-    )
-      return removedDecorations(tr.newDoc, shown, original);
-    return value.map(tr.changes);
+    if (shown === tr.startState.field(shownField)) return value.map(tr.changes);
+    return shown ? removedDecorations(shown) : Decoration.none;
   },
   provide: (field) => EditorView.decorations.from(field),
 });
@@ -211,8 +188,7 @@ const inlineNumbers = ViewPlugin.fromClass(
       if (
         update.docChanged ||
         update.viewportChanged ||
-        startState.field(shownField) !== state.field(shownField) ||
-        startState.field(originalField) !== state.field(originalField)
+        startState.field(shownField) !== state.field(shownField)
       )
         this.decorations = this.number(update.view);
     }
@@ -221,9 +197,7 @@ const inlineNumbers = ViewPlugin.fromClass(
       const { state } = view;
       const builder = new RangeSetBuilder<Decoration>();
       const shown = state.field(shownField);
-      const original = state.field(originalField);
-      if (!original) return builder.finish();
-      const { digits } = original;
+      const digits = digitsFor(shown?.a.doc ?? state.doc, state.doc);
       for (const { from, to } of view.visibleRanges) {
         for (let at = from; at <= to; ) {
           const line = state.doc.lineAt(at);
@@ -255,4 +229,4 @@ const inlineNumbers = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
-export const inlineView = [originalField, removedField, inlineNumbers];
+export const inlineView = [removedField, inlineNumbers];

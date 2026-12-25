@@ -1,6 +1,7 @@
 /** Reading files the way a comparison needs them. Nothing here uses the network. */
 
-export type LineEnding = 'LF' | 'CRLF' | 'mixed';
+export const LINE_ENDINGS = ['LF', 'CRLF', 'mixed'] as const;
+export type LineEnding = (typeof LINE_ENDINGS)[number];
 
 export interface TextFile {
   name: string;

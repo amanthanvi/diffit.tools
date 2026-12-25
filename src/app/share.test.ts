@@ -36,6 +36,26 @@ describe('share links', () => {
   });
 });
 
+describe('links from someone else', () => {
+  it('can bring line endings along, but nothing made up', async () => {
+    const shared = { a: 'x', b: 'y', lineEndingA: 'CRLF', lineEndingB: 'LF' } as const;
+    expect(await decodeShare(await encodeShare(shared))).toMatchObject(shared);
+    const odd = { a: 'x', b: 'y', lineEndingA: '<b>', nameA: 7 } as never;
+    expect(await decodeShare(await encodeShare(odd))).toEqual({ a: 'x', b: 'y' });
+  });
+
+  it('are refused when they unpack to far more than anyone would share', async () => {
+    const text = 'a'.repeat(30_000_000);
+    await expect(decodeShare(await encodeShare({ a: text, b: text }))).rejects.toThrow('Too large');
+    // The packing of version 2 can't be stopped halfway, so its length counts.
+    const old = lz.compressToEncodedURIComponent(
+      JSON.stringify({ left: Array.from({ length: 4000 }, (_, i) => i * i).join(), right: '' }),
+    );
+    expect(old.length).toBeGreaterThan(8000);
+    await expect(decodeOldShare(`?data=${old}`)).rejects.toThrow();
+  });
+});
+
 describe('links from before version 3', () => {
   const old = { left: 'café ñ', right: 'naïve ~~ résumé', syntax: 'text', mode: 'split' };
   const expected = { a: old.left, b: old.right, language: 'text' };

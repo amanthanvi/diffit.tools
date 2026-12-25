@@ -1,3 +1,5 @@
+import { LINE_ENDINGS, type LineEnding } from './files.ts';
+
 /**
  * Links that contain the whole comparison.
  *
@@ -9,6 +11,8 @@ export interface SharedComparison {
   b: string;
   nameA?: string;
   nameB?: string;
+  lineEndingA?: LineEnding;
+  lineEndingB?: LineEnding;
   language?: string;
 }
 
@@ -18,6 +22,8 @@ export const LONGEST_LINK = 200_000;
 
 /** A small link can unpack to something that would freeze the page. */
 const LARGEST_TEXT = 50 * 1024 * 1024;
+/** Version 2 made no compressed links longer than this. */
+const LONGEST_OLD_LINK = 8000;
 
 export async function encodeShare(shared: SharedComparison): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(shared));
@@ -49,12 +55,14 @@ export async function decodeOldShare(query: string): Promise<SharedComparison | 
 }
 
 async function unpackOld(data: string): Promise<unknown> {
-  const { default: lz } = await import('lz-string');
-  const text = lz.decompressFromEncodedURIComponent(data.replaceAll('.', '+'));
-  try {
-    // Text that lz-string did not write comes out as garbage or nothing.
-    if (text) return JSON.parse(text);
-  } catch {}
+  if (data.length <= LONGEST_OLD_LINK) {
+    const { default: lz } = await import('lz-string');
+    const text = lz.decompressFromEncodedURIComponent(data.replaceAll('.', '+'));
+    try {
+      // Text that lz-string did not write comes out as garbage or nothing.
+      if (text) return JSON.parse(text);
+    } catch {}
+  }
   // The query string turned every "+" of the oldest links into a space.
   const binary = atob(data.replace(/[ -]/g, '+').replaceAll('_', '/'));
   try {
@@ -66,10 +74,19 @@ async function unpackOld(data: string): Promise<unknown> {
 }
 
 function check(value: unknown): SharedComparison {
-  const { a, b, nameA, nameB, language } = (value ?? {}) as Record<string, unknown>;
+  const { a, b, ...rest } = (value ?? {}) as Record<string, unknown>;
   if (typeof a !== 'string' || typeof b !== 'string') throw new Error('Not a comparison');
   const text = (x: unknown) => (typeof x === 'string' && x ? x : undefined);
-  return { a, b, nameA: text(nameA), nameB: text(nameB), language: text(language) };
+  const lineEnding = (x: unknown) => LINE_ENDINGS.find((known) => known === x);
+  return {
+    a,
+    b,
+    nameA: text(rest.nameA),
+    nameB: text(rest.nameB),
+    lineEndingA: lineEnding(rest.lineEndingA),
+    lineEndingB: lineEnding(rest.lineEndingB),
+    language: text(rest.language),
+  };
 }
 
 const stream = (bytes: Uint8Array<ArrayBuffer>) => new Blob([bytes]).stream();

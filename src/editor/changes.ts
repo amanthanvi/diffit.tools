@@ -1,4 +1,11 @@
-import { Facet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import {
+  type EditorState,
+  Facet,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type Text,
+} from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -16,12 +23,16 @@ import { Spacer } from './spacer.ts';
 
 export type Side = 'a' | 'b';
 
-/** The comparison both editors draw, with the texts it describes. */
+/**
+ * The comparison both editors draw, with the very texts it was made from. An
+ * editor can be ahead of it while a long comparison is running.
+ */
 export interface Shown {
   comparison: Comparison;
   options: CompareOptions;
-  linesA: (line: number) => string;
-  linesB: (line: number) => string;
+  /** A state and not just a text, for the syntax colours of removed lines. */
+  a: EditorState;
+  b: Text;
   /** Word marks, worked out when a line first scrolls into view. */
   words: Map<number, LineSpans>;
 }
@@ -47,6 +58,9 @@ export const currentField = StateField.define<Block | null>({
     return value;
   },
 });
+
+/** How many characters wide the line numbers of both texts are. */
+export const digitsFor = (a: Text, b: Text) => String(Math.max(a.lines, b.lines, 10)).length;
 
 const startOf = (block: Block, side: Side) => (side === 'a' ? block.a0 : block.b0);
 const endOf = (block: Block, side: Side) => (side === 'a' ? block.a1 : block.b1);
@@ -76,7 +90,11 @@ export function wordsAt(shown: Shown, block: Block, line: number, side: Side): S
   if (!row?.similar) return [];
   let spans = shown.words.get(row.a);
   if (!spans) {
-    spans = compareWords(shown.linesA(row.a), shown.linesB(row.b), shown.options);
+    spans = compareWords(
+      shown.a.doc.line(row.a + 1).text,
+      shown.b.line(row.b + 1).text,
+      shown.options,
+    );
     shown.words.set(row.a, spans);
   }
   return spans[side];

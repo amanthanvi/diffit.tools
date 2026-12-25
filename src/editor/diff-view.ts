@@ -11,7 +11,6 @@ import {
 import {
   BlockType,
   Decoration,
-  type DecorationSet,
   EditorView,
   highlightSpecialChars,
   keymap,
@@ -24,6 +23,7 @@ import type { CompareOptions } from '../diff/words.ts';
 import { alignEditors, setSpacers, spacerField } from './align.ts';
 import {
   changes,
+  digitsFor,
   lineNumbers,
   type Shown,
   type Side,
@@ -33,15 +33,18 @@ import {
   sideOf,
 } from './changes.ts';
 import {
+  type FoldedLines,
   foldDecorations,
+  foldedIn,
   foldField,
   foldsFor,
   hiddenSelection,
   setFolds,
   stillUnchanged,
 } from './folds.ts';
-import { inlineView, setOriginal } from './removed.ts';
+import { inlineView } from './removed.ts';
 import { replaceLines } from './replace-lines.ts';
+import { replacesAll, type Source, setSource, source, sourceField } from './source.ts';
 import { Spacer } from './spacer.ts';
 import { theme } from './theme.ts';
 
@@ -63,7 +66,7 @@ export interface DiffViewOptions {
   elements: DiffViewElements;
   placeholder: Record<Side, Extension>;
   /** The text of a side changed, by typing or otherwise. */
-  onEdit: (side: Side) => void;
+  onEdit: () => void;
   /** A paste filled a whole side. */
   onPaste: (side: Side) => void;
   /** Where the search bar goes. Inside an editor it would push the text down. */
@@ -113,6 +116,7 @@ export class DiffView {
   private lastUsed: Side = 'a';
   private frame = 0;
   private alignQueued = false;
+  private alignedFor: Shown | null = null;
 
   constructor(options: DiffViewOptions) {
     this.options = options;
@@ -141,24 +145,29 @@ export class DiffView {
     return this[side].state.doc.length === 0;
   }
 
+  source(side: Side): Source {
+    return this[side].state.field(sourceField);
+  }
+
   /** Replace what is on screen with other texts, which also clears undo. */
-  load(texts: Partial<Record<Side, string>>): void {
-    for (const side of ['a', 'b'] as const) {
-      const text = texts[side];
-      if (text !== undefined) this[side].setState(this.createState(side, text));
-    }
+  load(texts: Record<Side, string>, sources: Record<Side, Source>): void {
+    for (const side of ['a', 'b'] as const)
+      this[side].setState(this.createState(side, texts[side], sources[side]));
+    this.comparison = null;
+    this.current = null;
     this.options.elements.scroller.scrollTop = 0;
     this.arriving = true;
     this.compare();
   }
 
   /** Replace one text in a way that undo can take back. */
-  replace(side: Side, text: string, arriving = true): void {
+  replace(side: Side, text: string, newSource: Source = {}): void {
     const view = this[side];
-    this.arriving ||= arriving;
+    this.arriving = true;
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: text },
       selection: { anchor: 0 },
+      effects: setSource.of(newSource),
       userEvent: 'input.replace',
     });
   }
@@ -179,37 +188,32 @@ export class DiffView {
 
   setHideUnchanged(hide: boolean): void {
     this.hideUnchanged = hide;
-    this.fold();
+    // Until a running comparison is in, there is nothing to say what to hide.
+    if (hide && this.isComparing) this.arriving = true;
+    else this.fold();
   }
 
   setLanguage(extension: Extension): void {
     this.languageExtension = extension;
     this.both({ effects: this.language.reconfigure(extension) });
-    if (this.layout === 'inline') this.passOriginal();
+    // Removed lines in the inline view are coloured like the original.
+    const shown = this.b.state.field(shownField);
+    if (shown?.a.doc === this.a.state.doc)
+      this.b.dispatch({ effects: setShown.of({ ...shown, a: this.a.state }) });
   }
 
   setLayout(layout: Layout): void {
     this.layout = layout;
     const { elements } = this.options;
     elements.scroller.dataset.layout = layout;
-    this.both({ effects: this.mode.reconfigure(this.modeExtension()) });
-    this.passOriginal();
+    for (const side of ['a', 'b'] as const)
+      this[side].dispatch({ effects: this.mode.reconfigure(this.modeExtension(side)) });
     this.alignSoon();
     this.options.onUpdate();
   }
 
-  private modeExtension(): Extension {
-    return this.layout === 'inline' ? inlineView : lineNumbers;
-  }
-
-  private passOriginal(): void {
-    const original =
-      this.layout === 'inline' ? { state: this.a.state, digits: this.digits() } : null;
-    this.b.dispatch({ effects: setOriginal.of(original) });
-  }
-
-  private digits(): number {
-    return String(Math.max(this.a.state.doc.lines, this.b.state.doc.lines, 10)).length;
+  private modeExtension(side: Side): Extension {
+    return this.layout === 'inline' && side === 'b' ? inlineView : lineNumbers;
   }
 
   /**
@@ -219,7 +223,7 @@ export class DiffView {
    */
   private sizeLineNumbers(): void {
     const { style } = this.options.elements.scroller;
-    const digits = String(this.digits());
+    const digits = String(digitsFor(this.a.state.doc, this.b.state.doc));
     if (style.getPropertyValue('--digits') === digits) return;
     style.setProperty('--digits', digits);
     this.a.requestMeasure();
@@ -332,36 +336,30 @@ export class DiffView {
     }
     const result = this.comparer.compare(this.text('a'), this.text('b'), this.compareOptions);
     if (result) this.show(result);
+    else this.options.onUpdate();
   }
 
   private show(comparison: Comparison | null): void {
-    for (const { view, effects } of this.showing(comparison)) view.dispatch({ effects });
+    this.both({ effects: this.showing(comparison, this.a.state, this.b.state.doc) });
     this.afterShow();
   }
 
-  /** The effects that put a comparison on screen. The documents must be current. */
-  private showing(comparison: Comparison | null, docs?: Record<Side, Text>) {
+  /** The effects that put a comparison on screen. It has to be of these very texts. */
+  private showing(comparison: Comparison | null, a: EditorState, b: Text) {
     this.comparison = comparison;
     this.current = null;
-    const a = docs?.a ?? this.a.state.doc;
-    const b = docs?.b ?? this.b.state.doc;
     const shown: Shown | null = comparison && {
       comparison,
       options: this.compareOptions,
-      linesA: (line) => a.line(line + 1).text,
-      linesB: (line) => b.line(line + 1).text,
+      a,
+      b,
       words: new Map(),
     };
-    const effects = [setShown.of(shown), setCurrent.of(null)];
-    return [
-      { view: this.a, effects },
-      { view: this.b, effects },
-    ];
+    return [setShown.of(shown), setCurrent.of(null)];
   }
 
   private afterShow(): void {
     this.sizeLineNumbers();
-    if (this.layout === 'inline') this.passOriginal();
     if (this.arriving) {
       this.fold();
       if (this.comparison) {
@@ -410,17 +408,15 @@ export class DiffView {
     if (found >= 0) this.keepFolds((_, i) => i !== found);
   }
 
-  private keepFolds(keep: (position: Record<Side, number>, index: number) => boolean): void {
-    const starts = { a: positions(this.a), b: positions(this.b) };
-    // An edit that reached into a fold removed it on one side only.
-    const paired = starts.a.length === starts.b.length;
-    const kept = starts.a.map((a, i) => paired && keep({ a, b: starts.b[i] }, i));
+  private keepFolds(keep: (fold: Record<Side, FoldedLines>, index: number) => boolean): void {
+    const folded = { a: foldedIn(this.a.state), b: foldedIn(this.b.state) };
+    // Deleting all of a fold's lines removes it on one side only.
+    const paired = folded.a.length === folded.b.length;
+    const kept = folded.a.map((a, i) => paired && keep({ a, b: folded.b[i] }, i));
     if (paired && kept.every(Boolean)) return;
     for (const side of ['a', 'b'] as const) {
-      const all = this[side].state.field(foldField);
-      let index = 0;
-      const folds = all.update({ filter: () => kept[index++] ?? false });
-      this[side].dispatch({ effects: setFolds.of(paired ? folds : Decoration.none) });
+      const ranges = folded[side].filter((_, i) => kept[i]).map(({ range }) => range);
+      this[side].dispatch({ effects: setFolds.of(Decoration.set(ranges)) });
     }
     this.schedule();
   }
@@ -432,15 +428,11 @@ export class DiffView {
       this.keepFolds(() => false);
       return;
     }
-    const line = (side: Side, position: number) => this[side].state.doc.lineAt(position).number - 1;
-    const ends: number[] = [];
-    for (const c = this.a.state.field(foldField).iter(); c.value; c.next()) ends.push(c.to);
-    this.keepFolds(({ a, b }, i) =>
-      stillUnchanged(comparison, {
-        a0: line('a', a),
-        a1: line('a', ends[i]) + 1,
-        b0: line('b', b),
-      }),
+    this.keepFolds(
+      ({ a, b }) =>
+        a.isWhole &&
+        b.isWhole &&
+        stillUnchanged(comparison, { a0: a.start, a1: a.end, b0: b.start }),
     );
   }
 
@@ -449,21 +441,23 @@ export class DiffView {
   private createView(side: Side, parent: HTMLElement): EditorView {
     return new EditorView({
       parent,
-      state: this.createState(side, ''),
+      state: this.createState(side, '', {}),
       dispatchTransactions: (transactions, view) => this.dispatch(side, transactions, view),
     });
   }
 
-  private createState(side: Side, doc: string): EditorState {
+  private createState(side: Side, doc: string, from: Source): EditorState {
     return EditorState.create({
       doc,
       extensions: [
         sideOf.of(side),
-        this.mode.of(this.modeExtension()),
+        this.mode.of(this.modeExtension(side)),
         changes,
         spacerField,
         foldField,
         history(),
+        source,
+        sourceField.init(() => from),
         search({ top: true }),
         EditorState.phrases.of(PHRASES[side]),
         panels({ topContainer: this.options.searchBar }),
@@ -498,11 +492,12 @@ export class DiffView {
     const fillsSide = isPaste && (wasEmpty || replacesAll(transactions[0]));
     if (fillsSide) this.arriving = true;
 
-    const docs = { a: this.a.state.doc, b: this.b.state.doc, [side]: last.newDoc };
-    const empty = docs.a.length === 0 || docs.b.length === 0;
+    const stateA = side === 'a' ? last.state : this.a.state;
+    const docB = side === 'b' ? last.newDoc : this.b.state.doc;
+    const empty = stateA.doc.length === 0 || docB.length === 0;
     const comparison = empty
       ? null
-      : this.comparer.compare(docs.a.toString(), docs.b.toString(), this.compareOptions);
+      : this.comparer.compare(stateA.doc.toString(), docB.toString(), this.compareOptions);
     if (empty) this.comparer.cancel();
 
     if (fillsSide) {
@@ -516,17 +511,16 @@ export class DiffView {
     }
     if (comparison || empty) {
       // The edit and its new highlights go to the screen as one update.
-      for (const { view: target, effects } of this.showing(comparison, docs)) {
-        const { state } = transactions[transactions.length - 1];
-        if (target === view) view.update([...transactions, state.update({ effects })]);
-        else target.update([target.state.update({ effects })]);
-      }
+      const effects = this.showing(comparison, stateA, docB);
+      const { state } = transactions[transactions.length - 1];
+      view.update([...transactions, state.update({ effects })]);
+      this[side === 'a' ? 'b' : 'a'].dispatch({ effects });
       this.afterShow();
     } else {
       view.update(transactions);
       this.options.onUpdate();
     }
-    this.options.onEdit(side);
+    this.options.onEdit();
     if (fillsSide) this.options.onPaste(side);
   }
 
@@ -546,7 +540,7 @@ export class DiffView {
       this.alignSoon();
   }
 
-  private both(spec: { effects: StateEffect<unknown> }): void {
+  private both(spec: { effects: StateEffect<unknown> | StateEffect<unknown>[] }): void {
     // During construction the second editor does not exist yet.
     this.a.dispatch(spec);
     this.b.dispatch(spec);
@@ -587,7 +581,8 @@ export class DiffView {
     const shown = this.layout === 'split' ? this.a.state.field(shownField) : null;
     // While a long text is being compared, the last comparison no longer fits.
     if (shown && (this.isComparing || !this.fits(shown.comparison))) return;
-    alignEditors(this.a, this.b, shown);
+    alignEditors(this.a, this.b, shown, shown !== this.alignedFor);
+    this.alignedFor = shown;
     this.schedule();
   }
 
@@ -803,19 +798,4 @@ export class DiffView {
       size.observe(view.scrollDOM);
     }
   }
-}
-
-const positions = (view: EditorView): number[] => {
-  const out: number[] = [];
-  const folds: DecorationSet = view.state.field(foldField);
-  for (const cursor = folds.iter(); cursor.value; cursor.next()) out.push(cursor.from);
-  return out;
-};
-
-function replacesAll(tr: Transaction): boolean {
-  let all = false;
-  tr.changes.iterChangedRanges((from, to) => {
-    if (from === 0 && to === tr.startState.doc.length) all = true;
-  });
-  return all;
 }

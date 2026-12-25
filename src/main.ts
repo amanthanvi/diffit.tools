@@ -1,13 +1,6 @@
 import { placeholder } from '@codemirror/view';
 import { EXAMPLE } from './app/example.ts';
-import {
-  download,
-  type LineEnding,
-  print,
-  readTextFile,
-  type TextFile,
-  UnreadableFile,
-} from './app/files.ts';
+import { download, print, readTextFile, type TextFile, UnreadableFile } from './app/files.ts';
 import * as recent from './app/recent.ts';
 import { loadSettings, saveSettings } from './app/settings.ts';
 import {
@@ -18,6 +11,7 @@ import {
   LONGEST_LINK,
   type SharedComparison,
 } from './app/share.ts';
+import { compareTexts } from './diff/compare.ts';
 import { toHtml } from './diff/html.ts';
 import { formatJson } from './diff/json.ts';
 import { toPatch } from './diff/patch.ts';
@@ -32,13 +26,6 @@ const input = (name: string) => $<HTMLInputElement>(`input[name="${name}"]`);
 
 const settings = loadSettings();
 const compareOptions: CompareOptions = {};
-
-/** What is known about each side besides its text. */
-interface Source {
-  name?: string;
-  lineEnding?: LineEnding;
-}
-let sources: Record<Side, Source> = { a: {}, b: {} };
 
 /** `undefined` picks a language automatically. */
 let chosenLanguage: string | undefined;
@@ -69,17 +56,41 @@ const view = new DiffView({
 
 /** Each tab has its own, so a new tab starts empty and a reload keeps its text. */
 let id = '';
+let release = () => {};
 let saveTimer = 0;
 
-function setId(next: string = crypto.randomUUID()): void {
-  id = next;
+/**
+ * Work on the comparison with this id, unless another tab does: a duplicated tab
+ * starts with a copy of the original's session. Two tabs that save to one place
+ * would overwrite each other, so the second one gets a new id.
+ */
+async function setId(wanted: string = crypto.randomUUID()): Promise<void> {
+  id = (await claim(wanted)) ? wanted : crypto.randomUUID();
+  if (id !== wanted) claim(id);
   try {
     sessionStorage.setItem('diffit:id', id);
   } catch {}
 }
 
-function onEdit(side: Side): void {
-  if (view.isEmpty(side)) sources[side] = {};
+/** Hold on to an id until `release` is called. False if another tab has it. */
+function claim(wanted: string): Promise<boolean> {
+  release();
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const released = new Promise<void>((done) => {
+      release = done;
+    });
+    // After a reload, the page before this one can still be letting go of it.
+    const signal = AbortSignal.timeout(500);
+    const hold = () => {
+      resolve(true);
+      return released;
+    };
+    navigator.locks.request(`diffit:${wanted}`, { signal }, hold).catch(() => resolve(false));
+  });
+}
+
+function onEdit(): void {
   // The address no longer describes what is on screen.
   if (location.hash) history.replaceState(null, '', location.pathname);
   clearTimeout(saveTimer);
@@ -87,15 +98,17 @@ function onEdit(side: Side): void {
   updateLanguage();
 }
 
-const snapshot = (): recent.Saved => ({
-  id,
+const onScreen = (): SharedComparison => ({
   a: view.text('a'),
   b: view.text('b'),
-  nameA: sources.a.name,
-  nameB: sources.b.name,
+  nameA: view.source('a').name,
+  nameB: view.source('b').name,
+  lineEndingA: view.source('a').lineEnding,
+  lineEndingB: view.source('b').lineEnding,
   language: chosenLanguage,
-  at: Date.now(),
 });
+
+const snapshot = (): recent.Saved => ({ ...onScreen(), id, at: Date.now() });
 
 async function saveNow(): Promise<void> {
   clearTimeout(saveTimer);
@@ -114,9 +127,18 @@ async function saveNow(): Promise<void> {
  * where this tab, and only this tab, finds them after a reload.
  */
 addEventListener('pagehide', () => {
+  release();
   if (!saveTimer || !settings.keep) return;
   try {
     sessionStorage.setItem('diffit:unsaved', JSON.stringify(snapshot()));
+  } catch {}
+});
+/** The Back button can bring this very page back, with everything still in it. */
+addEventListener('pageshow', ({ persisted }) => {
+  if (!persisted) return;
+  claim(id);
+  try {
+    sessionStorage.removeItem('diffit:unsaved');
   } catch {}
 });
 
@@ -129,21 +151,30 @@ async function restoreUnsaved(): Promise<void> {
 }
 
 function show(comparison: SharedComparison): void {
-  sources = { a: { name: comparison.nameA }, b: { name: comparison.nameB } };
   // Links and saved comparisons from version 2 call plain text a language.
   const { language } = comparison;
   chosenLanguage = language === 'text' ? language : language && languageOfId(language);
   pastedLanguage = undefined;
   $<HTMLSelectElement>('#language').value = chosenLanguage ?? '';
-  view.load(comparison);
+  view.load(comparison, {
+    a: { name: comparison.nameA, lineEnding: comparison.lineEndingA },
+    b: { name: comparison.nameB, lineEnding: comparison.lineEndingB },
+  });
   updateLanguage();
   if (narrow.matches) setTab(view.isEmpty('a') ? 'a' : view.isEmpty('b') ? 'b' : 'inline');
+}
+
+/** Carry on with a saved comparison, or with a copy if another tab has it open. */
+async function reopen(saved: recent.Saved): Promise<void> {
+  await setId(saved.id);
+  show(saved);
+  if (id !== saved.id) saveNow();
 }
 
 async function startNew(): Promise<void> {
   if (saveTimer) await saveNow();
   if (location.hash) history.replaceState(null, '', location.pathname);
-  setId();
+  await setId();
   chosenLanguage = undefined;
   pastedLanguage = undefined;
   $<HTMLSelectElement>('#language').value = '';
@@ -155,7 +186,6 @@ async function startNew(): Promise<void> {
 }
 
 function onPaste(side: Side): void {
-  sources[side] = {};
   const other = side === 'a' ? 'b' : 'a';
   // Pasting twice is the whole job most of the time, so go where the second
   // paste belongs, and then to the answer.
@@ -171,7 +201,7 @@ let loadedLanguage = '';
 
 function detectLanguage(): string | undefined {
   for (const side of ['b', 'a'] as const) {
-    const found = languageOfFile(sources[side].name ?? '');
+    const found = languageOfFile(view.source(side).name ?? '');
     if (found) return found;
   }
   if (pastedLanguage) return pastedLanguage;
@@ -228,7 +258,7 @@ function render(): void {
 
   for (const side of ['a', 'b'] as const) {
     const head = $(`.head[data-side="${side}"]`);
-    const { name } = sources[side];
+    const { name } = view.source(side);
     const title = head.querySelector('h2')!;
     title.textContent = name ?? (side === 'a' ? 'Original' : 'Changed');
     title.title = name ? `${side === 'a' ? 'Original' : 'Changed'}: ${name}` : '';
@@ -273,10 +303,10 @@ function messageFor(empty: Record<Side, boolean>): string {
   return lineEndingsDiffer() ? 'Only the line endings differ.' : 'No differences.';
 }
 
-const lineEndingsDiffer = () =>
-  sources.a.lineEnding !== undefined &&
-  sources.b.lineEnding !== undefined &&
-  sources.a.lineEnding !== sources.b.lineEnding;
+function lineEndingsDiffer(): boolean {
+  const [a, b] = [view.source('a').lineEnding, view.source('b').lineEnding];
+  return a !== undefined && b !== undefined && a !== b;
+}
 
 let notesTimer = 0;
 
@@ -286,7 +316,7 @@ function updateNotes(): void {
   notesTimer = window.setTimeout(() => {
     for (const side of ['a', 'b'] as const) {
       const head = $(`.head[data-side="${side}"]`);
-      const ending = lineEndingsDiffer() ? sources[side].lineEnding : undefined;
+      const ending = lineEndingsDiffer() ? view.source(side).lineEnding : undefined;
       head.querySelector('.note')!.textContent = ending
         ? ending === 'mixed'
           ? 'Mixed line endings'
@@ -349,11 +379,8 @@ async function openFiles(files: Iterable<File>, first: Side): Promise<void> {
       continue;
     }
     const [side, { name, text, lineEnding }] = result.value;
-    view.replace(side, text);
-    sources[side] = { name, lineEnding };
+    view.replace(side, text, { name, lineEnding });
   }
-  updateLanguage();
-  render();
   if (narrow.matches) updateLayout();
 }
 
@@ -455,13 +482,7 @@ async function copy(text: Promise<string>): Promise<void> {
 /* Sharing and exporting */
 
 async function share(): Promise<void> {
-  const hash = await encodeShare({
-    a: view.text('a'),
-    b: view.text('b'),
-    nameA: sources.a.name,
-    nameB: sources.b.name,
-    language: chosenLanguage,
-  });
+  const hash = await encodeShare(onScreen());
   if (hash.length > LONGEST_LINK) {
     toast('This comparison is too long for a link. Export it instead.');
     return;
@@ -483,16 +504,17 @@ async function share(): Promise<void> {
 }
 
 function makePatch(): string {
+  const [a, b] = [view.source('a'), view.source('b')];
   const ending = (side: Side) =>
-    sources[side].lineEnding ?? sources[side === 'a' ? 'b' : 'a'].lineEnding ?? 'LF';
+    (side === 'a' ? (a.lineEnding ?? b.lineEnding) : (b.lineEnding ?? a.lineEnding)) ?? 'LF';
   const raw = (side: Side) =>
     ending(side) === 'CRLF' ? view.text(side).replaceAll('\n', '\r\n') : view.text(side);
-  const name = sources.b.name ?? sources.a.name ?? 'file.txt';
-  return toPatch(raw('a'), raw('b'), { nameA: name });
+  return toPatch(raw('a'), raw('b'), { nameA: b.name ?? a.name ?? 'file.txt' });
 }
 
 async function exportAs(kind: string): Promise<void> {
-  const base = (sources.b.name ?? sources.a.name ?? 'comparison').replace(/[\\/:*?"<>|]/g, '-');
+  const [nameA, nameB] = [view.source('a').name, view.source('b').name];
+  const base = (nameB ?? nameA ?? 'comparison').replace(/[\\/:*?"<>|]/g, '-');
   if (kind === 'copy' || kind === 'patch') {
     const patch = makePatch();
     if (!patch) toast('The texts are identical, so there is nothing to put in a patch.');
@@ -507,15 +529,15 @@ async function exportAs(kind: string): Promise<void> {
     }
     return;
   }
-  if (!view.comparison) {
+  if (view.isEmpty('a') || view.isEmpty('b')) {
     toast('Add text to both sides first.');
     return;
   }
-  const html = toHtml(view.text('a'), view.text('b'), view.comparison, {
-    ...compareOptions,
-    nameA: sources.a.name,
-    nameB: sources.b.name,
-  });
+  const [a, b] = [view.text('a'), view.text('b')];
+  // While a long comparison is running, the last one is of another text.
+  const comparison =
+    view.isComparing || !view.comparison ? compareTexts(a, b, compareOptions) : view.comparison;
+  const html = toHtml(a, b, comparison, { ...compareOptions, nameA, nameB });
   if (kind === 'print') print(html);
   else download(`${base}.html`, 'text/html', html);
 }
@@ -554,12 +576,11 @@ async function renderRecent(): Promise<void> {
       const time = openButton.appendChild(document.createElement('span'));
       time.className = 'time';
       time.textContent = saved.id === id ? 'open' : age(saved.at);
-      openButton.addEventListener('click', () => {
+      openButton.addEventListener('click', async () => {
         $('#recent-menu').hidePopover();
         if (saved.id === id) return;
-        setId(saved.id);
         if (location.hash) history.replaceState(null, '', location.pathname);
-        show(saved);
+        await reopen(saved);
       });
       const deleteButton = item.appendChild(document.createElement('button'));
       deleteButton.type = 'button';
@@ -589,8 +610,8 @@ const press = (selector: string, action: () => void) =>
   $(selector).addEventListener('click', action);
 
 press('#new', startNew);
-press('#example', () => {
-  setId();
+press('#example', async () => {
+  await setId();
   show(EXAMPLE);
 });
 press('#previous', () => view.step(-1));
@@ -598,13 +619,9 @@ press('#next', () => view.step(1));
 press('#share', share);
 press('#swap', () => {
   const [a, b] = [view.text('a'), view.text('b')];
-  sources = { a: sources.b, b: sources.a };
-  const names = sources;
-  view.replace('a', b);
-  view.replace('b', a);
-  // Replacing a text with nothing clears its name, and here it moved instead.
-  sources = names;
-  render();
+  const [sourceA, sourceB] = [view.source('a'), view.source('b')];
+  view.replace('a', b, sourceB);
+  view.replace('b', a, sourceA);
 });
 press('#clear-recent', async () => {
   await recent.removeAll();
@@ -639,7 +656,8 @@ for (const head of document.querySelectorAll<HTMLElement>('.head[data-side]')) {
       case 'format':
         for (const each of ['a', 'b'] as const) {
           const formatted = formatJson(view.text(each));
-          if (formatted !== null && formatted !== view.text(each)) view.replace(each, formatted);
+          if (formatted !== null && formatted !== view.text(each))
+            view.replace(each, formatted, view.source(each));
         }
         break;
     }
@@ -745,7 +763,7 @@ async function openAddress(): Promise<boolean> {
     const shared = (await decodeShare(location.hash)) ?? (await decodeOldShare(location.search));
     if (!shared) return false;
     if (saveTimer) await saveNow();
-    setId();
+    await setId();
     show(shared);
     if (location.search) {
       // An old link. Keep its text out of any further request to the server.
@@ -771,10 +789,13 @@ async function start(): Promise<void> {
     previous = sessionStorage.getItem('diffit:id');
   } catch {}
   const saved = previous ? await recent.find(previous) : undefined;
-  setId(saved?.id);
   // Something may have been pasted while storage was being read.
-  if (saved && view.isEmpty('a') && view.isEmpty('b')) show(saved);
-  else if (!narrow.matches && document.activeElement === document.body) view.a.focus();
+  if (saved && view.isEmpty('a') && view.isEmpty('b')) {
+    await reopen(saved);
+    return;
+  }
+  await setId();
+  if (!narrow.matches && document.activeElement === document.body) view.a.focus();
 }
 
 addEventListener('hashchange', openAddress);

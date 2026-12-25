@@ -27,10 +27,18 @@ server shows the last `pnpm build`. Rebuild first, or stop it.
 
 ## Things that break quietly
 
+After changing anything in `src/editor`, `e2e/random.spec.ts` is the test to
+trust. It edits at random and checks the page after every step. Try other seeds.
+
 - **Alignment.** Both editors sit in one scrolling element, and spacers
   (`align.ts`) make up for lines the other side lacks. Anything that changes the
   width of the text after it was measured puts wrapped lines out of step. That is
-  why the change map and the line numbers reserve their space.
+  why the change map and the line numbers reserve their space. CodeMirror only
+  measures lines that are in the page and estimates the rest, so `align.ts`
+  settles the rest first and never trusts an estimate for a line on screen.
+- **Old comparisons.** While a long text is being compared, the last comparison is
+  still on screen and its line numbers fit the old text. `Shown` carries the texts
+  it was made from. Look lines up there, never in the editor.
 - **Layout cost.** `.scroller` has `contain: strict` and the change map is out of
   flow. Without either, every scroll frame lays out both editors several times.
 - **Large pastes.** Both panes must stretch to the height of the taller one. If
@@ -42,8 +50,11 @@ server shows the last `pnpm build`. Rebuild first, or stop it.
   connections. A feature that needs `fetch` breaks the promise the product makes.
 - **Links.** Shared text goes after the `#`, never in the query. Old `?data=`
   links must keep opening.
-- **Line endings.** Editors hold `\n` only. What a file used is kept in
-  `sources` in `main.ts` and put back when a patch is written.
+- **Line endings.** Editors hold `\n` only. What a file used is kept with its name
+  in the editor's state (`source.ts`), so that undo restores it, and is put back
+  when a patch is written.
+- **Two tabs.** A duplicated tab starts with the same session. `setId` in
+  `main.ts` makes sure that no two tabs save to the same place.
 
 ## Deployment
 

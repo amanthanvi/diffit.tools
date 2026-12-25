@@ -1,5 +1,7 @@
 import {
   type EditorSelection,
+  type EditorState,
+  type Range,
   RangeSetBuilder,
   StateEffect,
   StateField,
@@ -56,7 +58,7 @@ export function stillUnchanged({ blocks }: Comparison, { a0, a1, b0 }: Fold): bo
 export const setFolds = StateEffect.define<DecorationSet>();
 
 export class FoldWidget extends WidgetType {
-  private readonly lines: number;
+  readonly lines: number;
   private readonly open: (view: EditorView, dom: HTMLElement) => void;
 
   constructor(lines: number, open: (view: EditorView, dom: HTMLElement) => void) {
@@ -116,6 +118,35 @@ export const foldField = StateField.define<DecorationSet>({
     EditorView.atomicRanges.of((view) => view.state.field(field)),
   ],
 });
+
+export interface FoldedLines {
+  range: Range<Decoration>;
+  start: number;
+  end: number;
+  /** Whether it still hides complete lines, and as many as it says. */
+  isWhole: boolean;
+}
+
+/** Where the folds are now. Edits move them, and can cut one short. */
+export function foldedIn(state: EditorState): FoldedLines[] {
+  const { doc } = state;
+  const found: FoldedLines[] = [];
+  for (const cursor = state.field(foldField).iter(); cursor.value; cursor.next()) {
+    const first = doc.lineAt(cursor.from);
+    const last = doc.lineAt(cursor.to);
+    const { lines } = cursor.value.spec.widget as FoldWidget;
+    found.push({
+      range: cursor.value.range(cursor.from, cursor.to),
+      start: first.number - 1,
+      end: last.number,
+      isWhole:
+        cursor.from === first.from &&
+        cursor.to === last.to &&
+        last.number - first.number + 1 === lines,
+    });
+  }
+  return found;
+}
 
 /** The fold that hides the end of the selection, as after a search. */
 export function hiddenSelection(folds: DecorationSet, { main }: EditorSelection): number | null {
