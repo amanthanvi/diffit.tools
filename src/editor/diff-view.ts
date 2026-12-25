@@ -283,16 +283,26 @@ export class DiffView {
 
   /** Make one side equal to the other for a single change. */
   take(block: Block, from: Side): void {
+    // The button may be left over from before the last edit. Its line numbers
+    // would then point at other text.
+    if (this.isComparing || !this.comparison?.blocks.includes(block)) return;
     const to = from === 'a' ? 'b' : 'a';
     const source = this[from].state.doc;
     const range = { a: [block.a0, block.a1], b: [block.b0, block.b1] };
     const [start, end] = range[from];
     const lines = Array.from({ length: end - start }, (_, i) => source.line(start + i + 1).text);
     const { doc } = this[to].state;
+    const [first] = range[to];
     this[to].dispatch({
-      changes: replaceLines(doc, range[to][0], range[to][1], lines),
+      changes: replaceLines(doc, first, range[to][1], lines),
       userEvent: 'input.take',
     });
+    // The button is gone with the change. Carry on where it was.
+    const { doc: result } = this[to].state;
+    this[to].dispatch({
+      selection: { anchor: result.line(Math.min(first + 1, result.lines)).from },
+    });
+    this[to].focus();
   }
 
   /** The editor that a page-wide command, such as search, should act on. */
@@ -449,8 +459,7 @@ export class DiffView {
       doc,
       extensions: [
         sideOf.of(side),
-        // The numbers have to come before the text in the inline layout too.
-        this.mode.of(side === 'b' || this.layout !== 'inline' ? this.modeExtension() : lineNumbers),
+        this.mode.of(this.modeExtension()),
         changes,
         spacerField,
         foldField,
@@ -513,7 +522,10 @@ export class DiffView {
         else target.update([target.state.update({ effects })]);
       }
       this.afterShow();
-    } else view.update(transactions);
+    } else {
+      view.update(transactions);
+      this.options.onUpdate();
+    }
     this.options.onEdit(side);
     if (fillsSide) this.options.onPaste(side);
   }
@@ -574,7 +586,7 @@ export class DiffView {
   private align(): void {
     const shown = this.layout === 'split' ? this.a.state.field(shownField) : null;
     // While a long text is being compared, the last comparison no longer fits.
-    if (shown && !this.fits(shown.comparison)) return;
+    if (shown && (this.isComparing || !this.fits(shown.comparison))) return;
     alignEditors(this.a, this.b, shown);
     this.schedule();
   }
@@ -588,7 +600,7 @@ export class DiffView {
     const { channel } = this.options.elements;
     const { comparison } = this;
     const links: HTMLElement[] = [];
-    if (this.layout === 'split' && comparison && this.fits(comparison)) {
+    if (this.layout === 'split' && comparison && !this.isComparing && this.fits(comparison)) {
       const existing = new Map<Block, HTMLElement>();
       for (const link of channel.children) {
         const block = this.links.get(link as HTMLElement);

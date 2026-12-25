@@ -125,6 +125,34 @@ test('takes a change from one side to the other, and can undo it', async ({ app,
   await expect(app.result).toContainText('1 change');
 });
 
+test('a second click on the same button does not touch other lines', async ({ app, page }) => {
+  await app.open();
+  await app.compare('a\nb\nc\nd', 'a\nnew\nmore\nc\nD');
+  await page
+    .getByRole('button', { name: 'Use the original on both sides, line 2' })
+    .evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(app.result).toContainText('1 change');
+  await expect(page.locator('#pane-b .cm-line')).toHaveText(['a', 'b', 'c', 'D']);
+  await expect(app.b).toBeFocused();
+});
+
+test('typing during a long comparison ends with the right answer', async ({ app, page }) => {
+  const lines = numbered(30_000);
+  await app.open();
+  await app.option('Hide unchanged lines', false);
+  await app.compare(lines.join('\n'), lines.with(5, 'x').join('\n'));
+  await expect(app.result).toContainText('1 change');
+  await app.b.focus();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.type('a\nb\nc\n');
+  await page.locator('#scroller').evaluate((element) => element.scrollTo(0, 5000));
+  await expect(app.result).toContainText('2 changes');
+  await app.expectAligned();
+});
+
 test('the inline view shows removed lines between the others', async ({ app, page }) => {
   await app.open();
   await app.compare('a\nport 80\nc\ngone', 'a\nport 443\nc');

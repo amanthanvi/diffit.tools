@@ -84,6 +84,34 @@ test.describe('links', () => {
   });
 });
 
+test('New clears both sides, and undo brings them back', async ({ app, page }) => {
+  await app.open();
+  await app.compare(A, B);
+  await page.getByRole('button', { name: 'New' }).click();
+  await expect(app.result).toContainText('Paste two versions');
+  await expect(app.a).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(app.a).toContainText('two');
+});
+
+test('opening another link keeps the edits made before it', async ({ app, page, context }) => {
+  await app.open();
+  await app.compare('shared', 'link');
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page).toHaveURL(/#d=/);
+  const link = page.url();
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.locator('#pane-a .cm-content').click();
+  await other.keyboard.type('unsaved');
+  await other.evaluate((url) => {
+    location.href = url;
+  }, link);
+  await expect(other.locator('#pane-a .cm-content')).toContainText('shared');
+  await other.getByRole('button', { name: 'Recent' }).click();
+  await expect(other.locator('#recent-list')).toContainText('unsaved');
+});
+
 test.describe('files', () => {
   test('two dropped files fill both sides and choose the language', async ({ app, page }) => {
     await app.open();

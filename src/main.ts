@@ -144,8 +144,14 @@ async function startNew(): Promise<void> {
   if (saveTimer) await saveNow();
   if (location.hash) history.replaceState(null, '', location.pathname);
   setId();
-  show({ a: '', b: '' });
-  if (!narrow.matches) view.a.focus();
+  chosenLanguage = undefined;
+  pastedLanguage = undefined;
+  $<HTMLSelectElement>('#language').value = '';
+  // As an edit, so that undo brings the text back even with the list turned off.
+  view.replace('a', '');
+  view.replace('b', '');
+  if (narrow.matches) setTab('a');
+  else view.a.focus();
 }
 
 function onPaste(side: Side): void {
@@ -284,7 +290,7 @@ function updateNotes(): void {
           : `${ending} line endings`
         : '';
       const { doc } = view[side].state;
-      const text = doc.length < 5_000_000 ? doc.toString() : '';
+      const text = doc.length < 2_000_000 ? doc.toString() : '';
       const formatted = formatJson(text);
       head.querySelector<HTMLElement>('[data-action=format]')!.hidden =
         formatted === null || formatted === text;
@@ -715,6 +721,9 @@ addEventListener('keydown', (event) => {
   if (primary && key.toLowerCase() === 'f' && !altKey && !shiftKey) {
     // The browser's own search only sees the lines that are on screen.
     if (!event.defaultPrevented) action = () => view.openSearch();
+  } else if (primary && key.toLowerCase() === 'p' && !altKey && !shiftKey) {
+    // The same goes for printing.
+    if (view.comparison) action = () => exportAs('print');
   } else if (key === 'F7') action = () => view.step(shiftKey ? -1 : 1);
   else if (altKey && !shiftKey && !ctrlKey && !metaKey) {
     if (key === 'ArrowDown') action = () => view.step(1);
@@ -733,6 +742,7 @@ async function openAddress(): Promise<boolean> {
   try {
     const shared = (await decodeShare(location.hash)) ?? (await decodeOldShare(location.search));
     if (!shared) return false;
+    if (saveTimer) await saveNow();
     setId();
     show(shared);
     if (location.search) {

@@ -50,10 +50,8 @@ real use.
 ## Brand Commitments
 
 The site is diffit.tools and the page calls itself diffit. The mark is a plus
-above a minus. The licence is MIT.
-
-Undecided: the repository is private, so the site does not call itself open
-source or link to the code.
+above a minus. The code is open source under the MIT licence, and the Options
+menu links to it.
 
 ## Evidence on Hand
 

@@ -1,10 +1,13 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { toPatch } from './patch.ts';
 import { random } from './testing.ts';
+
+const run = promisify(execFile);
 
 describe('toPatch', () => {
   it('writes nothing when nothing changed', () => {
@@ -30,34 +33,43 @@ describe('toPatch', () => {
 });
 
 describe('git apply', () => {
-  let dir: string;
-  beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'diffit-patch-'));
-    execFileSync('git', ['init', '-q'], { cwd: dir });
-    // Git for Windows can rewrite line endings, which is not what this tests.
-    execFileSync('git', ['config', 'core.autocrlf', 'false'], { cwd: dir });
+  let root: string;
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), 'diffit-patch-'));
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rm(root, { recursive: true, force: true }));
+
+  const next = random(11);
+  const words = ['', 'a', 'b', 'c', '  d', '\te', 'é ☕', 'long line of text'];
+  const make = () => {
+    const body = Array.from({ length: 1 + next(14) }, () => words[next(words.length)]).join('\n');
+    return next(2) ? `${body}\n` : body;
+  };
+  const cases = Array.from({ length: 400 }, (_, i) => ({
+    name: `f${i}.txt`,
+    a: make(),
+    b: make(),
+  })).filter(({ a, b }) => a !== b && a !== '' && b !== '');
 
   // Each file is one case, and git applies them all in one process.
-  it('turns the original into the changed text, byte for byte', () => {
-    const next = random(11);
-    const words = ['', 'a', 'b', 'c', '  d', '\te', 'é ☕', 'long line of text'];
-    const make = () => {
-      const body = Array.from({ length: 1 + next(14) }, () => words[next(words.length)]).join('\n');
-      return next(2) ? `${body}\n` : body;
-    };
-    const cases = Array.from({ length: 400 }, (_, i) => ({
-      name: `f${i}.txt`,
-      a: make(),
-      b: make(),
-    })).filter(({ a, b }) => a !== b && a !== '' && b !== '');
-
-    for (const context of [1, 3]) {
-      for (const { name, a } of cases) writeFileSync(join(dir, name), a);
+  it.concurrent.each([1, 3])(
+    'turns the original into the changed text, byte for byte, with %i lines of context',
+    async (context) => {
+      const cwd = join(root, String(context));
+      await mkdir(cwd);
+      await run('git', ['init', '-q'], { cwd });
       const all = cases.map(({ name, a, b }) => toPatch(a, b, { nameA: name, context })).join('');
-      execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: dir, input: all });
-      for (const { name, b } of cases) expect(readFileSync(join(dir, name), 'utf8')).toBe(b);
-    }
-  });
+      await Promise.all([
+        writeFile(join(cwd, 'all.patch'), all),
+        ...cases.map(({ name, a }) => writeFile(join(cwd, name), a)),
+      ]);
+      // Git for Windows can rewrite line endings, which is not what this tests.
+      const exact = ['-c', 'core.autocrlf=false'];
+      await run('git', [...exact, 'apply', '--whitespace=nowarn', 'all.patch'], { cwd });
+      const results = await Promise.all(cases.map(({ name }) => readFile(join(cwd, name), 'utf8')));
+      expect(results).toEqual(cases.map(({ b }) => b));
+    },
+    // Writing this many files can be slow on a busy machine.
+    30_000,
+  );
 });

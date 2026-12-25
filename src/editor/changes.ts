@@ -144,6 +144,8 @@ function decorate(view: EditorView): DecorationSet {
 const highlights = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
+    /** The text changed and its new comparison is still being made. */
+    private stale = false;
 
     constructor(view: EditorView) {
       this.decorations = decorate(view);
@@ -152,12 +154,13 @@ const highlights = ViewPlugin.fromClass(
     update(update: ViewUpdate) {
       const { startState, state } = update;
       const fresh = startState.field(shownField) !== state.field(shownField);
-      if (fresh || (update.viewportChanged && !update.docChanged)) {
-        this.decorations = decorate(update.view);
-      } else if (update.docChanged) {
-        // A long text is still being compared. Move the old marks along.
-        this.decorations = this.decorations.map(update.changes);
-      }
+      if (fresh) this.stale = false;
+      else if (update.docChanged) this.stale = true;
+
+      // The old line numbers don't fit a changed text. Until the new ones come,
+      // the marks that are there move along with it.
+      if (this.stale) this.decorations = this.decorations.map(update.changes);
+      else if (fresh || update.viewportChanged) this.decorations = decorate(update.view);
     }
   },
   { decorations: (plugin) => plugin.decorations },

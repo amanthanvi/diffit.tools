@@ -14,6 +14,7 @@ export class Comparer {
   private busy = false;
   private awaited = false;
   private queued: WorkerRequest | undefined;
+  private running: WorkerRequest | undefined;
   private readonly onResult: (comparison: Comparison) => void;
 
   constructor(onResult: (comparison: Comparison) => void) {
@@ -57,9 +58,26 @@ export class Comparer {
         }
         this.next();
       });
+      this.worker.addEventListener('error', () => this.onWorkerFailed());
     }
     this.busy = true;
+    this.running = this.queued;
     this.worker.postMessage(this.queued);
     this.queued = undefined;
+  }
+
+  /**
+   * The worker's file can be missing, for example in a tab that stayed open
+   * while a new version replaced it. A slow answer is better than none.
+   */
+  private onWorkerFailed(): void {
+    const request = this.queued ?? this.running;
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.busy = false;
+    this.queued = undefined;
+    if (!this.awaited || !request) return;
+    this.awaited = false;
+    this.onResult(compareTexts(request.a, request.b, request.options));
   }
 }
