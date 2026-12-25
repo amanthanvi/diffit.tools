@@ -175,6 +175,9 @@ test('says so when only ignored differences are left', async ({ app }) => {
   await expect(app.page.locator('#pane-b .tab')).toHaveCount(1);
   await app.option('Ignore whitespace');
   await expect(app.result).toContainText('No differences other than whitespace.');
+  await app.b.click();
+  await app.page.keyboard.type('x');
+  await expect(app.result).toContainText('1 change, ignoring whitespace');
 });
 
 test('finds text that is not on screen', async ({ app, page }) => {

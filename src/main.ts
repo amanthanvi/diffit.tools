@@ -212,9 +212,10 @@ function render(): void {
   $('#example').hidden = !nothing;
   $('#result').hidden = changes.length === 0;
   const total = `${changes.length.toLocaleString()} ${changes.length === 1 ? 'change' : 'changes'}`;
-  $('#position').textContent = current
+  const position = current
     ? `${(changes.indexOf(current) + 1).toLocaleString()} of ${total}`
     : total;
+  $('#position').textContent = position + (ignored() ? `, ignoring ${ignored()}` : '');
   const removed = `−${(comparison?.removed ?? 0).toLocaleString()}`;
   const added = `+${(comparison?.added ?? 0).toLocaleString()}`;
   $('#removed-count').textContent = removed;
@@ -253,6 +254,12 @@ function render(): void {
   );
 }
 
+/** What the options leave out, in words. */
+const ignored = () =>
+  [compareOptions.ignoreWhitespace && 'whitespace', compareOptions.ignoreCase && 'case']
+    .filter(Boolean)
+    .join(' and ');
+
 function messageFor(empty: Record<Side, boolean>): string {
   if (empty.a && empty.b)
     return 'Paste two versions of a text to compare them. They stay in your browser.';
@@ -261,12 +268,8 @@ function messageFor(empty: Record<Side, boolean>): string {
   if (view.changes.length > 0) return '';
   if (!view.comparison) return view.isComparing ? 'Comparing…' : '';
 
-  const ignoring = [
-    compareOptions.ignoreWhitespace && 'whitespace',
-    compareOptions.ignoreCase && 'case',
-  ].filter(Boolean);
-  if (ignoring.length > 0 && view.text('a') !== view.text('b'))
-    return `No differences other than ${ignoring.join(' and ')}.`;
+  if (ignored() && view.text('a') !== view.text('b'))
+    return `No differences other than ${ignored()}.`;
   return lineEndingsDiffer() ? 'Only the line endings differ.' : 'No differences.';
 }
 
@@ -661,7 +664,6 @@ for (const name of ['ignoreWhitespace', 'ignoreCase'] as const) {
   input(name).addEventListener('change', () => {
     compareOptions[name] = input(name).checked;
     view.setCompareOptions({ ...compareOptions });
-    $('#options').classList.toggle('active', Object.values(compareOptions).some(Boolean));
   });
 }
 

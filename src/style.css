@@ -167,17 +167,6 @@ select {
 .button.small.icon-only {
   width: 26px;
 }
-/* An option is hiding differences. */
-#options.active span::after {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--ink);
-  vertical-align: 1px;
-}
 .link-button {
   flex: none;
   padding: 0;
@@ -839,7 +828,13 @@ input[type="checkbox"] {
     padding: 0 8px;
   }
   .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
+  }
+  #message {
+    line-height: 16px;
+    text-align: center;
+    text-wrap: balance;
   }
   .brand {
     margin-right: 6px;
@@ -857,6 +852,9 @@ input[type="checkbox"] {
   .bar {
     grid-template-columns: 1fr auto;
     padding: 8px;
+  }
+  #message {
+    text-align: start;
   }
   .summary {
     grid-row: 2;
