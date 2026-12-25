@@ -81,7 +81,11 @@ export class FoldWidget extends WidgetType {
     dom.className = 'fold';
     dom.textContent = `${this.lines.toLocaleString()} unchanged lines`;
     dom.title = 'Show these lines';
-    dom.addEventListener('click', () => this.open(view, dom));
+    dom.addEventListener('click', (event) => {
+      // With focus here, it moves on to the editor, which opens a phone's keyboard.
+      if (['touch', 'pen'].includes((event as PointerEvent).pointerType)) dom.blur();
+      this.open(view, dom);
+    });
     return dom;
   }
 

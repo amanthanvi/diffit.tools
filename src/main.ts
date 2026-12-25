@@ -178,6 +178,7 @@ async function openAddress(): Promise<void> {
 }
 
 function startNew(): void {
+  requests++;
   opened++;
   tab.leave();
   clearAddress();
@@ -275,10 +276,11 @@ function render(): void {
   }
   updateNotes();
 
+  const removedLines = comparison?.removed === 1 ? 'line' : 'lines';
   const announcement = current
     ? `Change ${changes.indexOf(current) + 1} of ${changes.length}, line ${current.b0 + 1}`
     : changes.length > 0
-      ? `${total}, ${comparison!.removed} lines removed, ${comparison!.added} added`
+      ? `${total}, ${comparison!.removed} ${removedLines} removed, ${comparison!.added} added`
       : message;
   clearTimeout(announceTimer);
   // Typing changes the count many times a second. Say it once it settles.
@@ -371,8 +373,11 @@ function updateLayout(): void {
 
 /* Files */
 
+/** The file last chosen for each side. Reading an earlier one can take longer. */
+const chosenFile: Partial<Record<Side, File>> = {};
+
 async function openFiles(files: Iterable<File>, first: Side): Promise<void> {
-  const [one, two] = files;
+  const [one, two, ...others] = files;
   if (!one) return;
   // Two files at once are the two sides, whichever side they landed on.
   const wanted: [Side, File][] = two
@@ -381,19 +386,39 @@ async function openFiles(files: Iterable<File>, first: Side): Promise<void> {
         ['b', two],
       ]
     : [[first, one]];
+  for (const [side, file] of wanted) chosenFile[side] = file;
+  const before = { a: view.a.state.doc, b: view.b.state.doc };
   const texts: Partial<Record<Side, TextFile>> = {};
   const target = opened;
+  const problems: string[] = [];
   for (const [side, file] of wanted) {
+    if (chosenFile[side] !== file) continue;
     try {
       texts[side] = await readTextFile(file);
     } catch (error) {
-      toast(error instanceof UnreadableFile ? error.message : 'That file could not be read.');
+      if (chosenFile[side] !== file) continue;
+      problems.push(
+        error instanceof UnreadableFile ? error.message : 'That file could not be read.',
+      );
     }
   }
   if (target !== opened) {
     toast('Another comparison is open now, so the file was not added to it.');
     return;
   }
+  for (const [side, file] of wanted) {
+    if (!texts[side]) continue;
+    const isWanted = chosenFile[side] === file;
+    if (isWanted && view[side].state.doc === before[side]) continue;
+    delete texts[side];
+    if (isWanted)
+      problems.push(
+        `${file.name} was not opened, because the text changed while it was being read.`,
+      );
+  }
+  if (others.length > 0) problems.push('Only the first two files are compared.');
+  if (problems.length > 0) toast(problems.join(' '));
+  if (!texts.a && !texts.b) return;
   view.replace(texts);
   if (narrow.matches) updateLayout();
 }
@@ -659,7 +684,9 @@ press('#swap', () => {
 });
 press('#clear-recent', async () => {
   await emptyRecent();
-  renderRecent();
+  await renderRecent();
+  // The button is gone now, and would take the focus with it.
+  input('keep').focus();
 });
 
 for (const head of document.querySelectorAll<HTMLElement>('.head[data-side]')) {
@@ -789,6 +816,8 @@ addEventListener('keydown', (event) => {
     if (!view.isEmpty('a') && !view.isEmpty('b')) action = () => exportAs('print');
   } else if (key === 'F7') action = () => view.step(shiftKey ? -1 : 1);
   else if (altKey && !shiftKey && !ctrlKey && !metaKey) {
+    // On a select, these keys open its list.
+    if (event.target instanceof HTMLSelectElement) return;
     if (key === 'ArrowDown') action = () => view.step(1);
     if (key === 'ArrowUp') action = () => view.step(-1);
   }

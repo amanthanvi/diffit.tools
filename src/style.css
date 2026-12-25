@@ -219,6 +219,7 @@ input[type="checkbox"] {
   border-radius: 6px;
   color: var(--ink-2);
   text-align: center;
+  white-space: nowrap;
 }
 .segments label:hover span,
 .segments input:checked + span {
@@ -278,6 +279,15 @@ input[type="checkbox"] {
   gap: 8px;
   min-width: 0;
   color: var(--ink-2);
+}
+/* Two lines of either fit in the height of the bar. */
+#message,
+#position {
+  line-height: 16px;
+}
+#message {
+  text-align: center;
+  text-wrap: balance;
 }
 .summary .link-button {
   color: var(--ink);
@@ -575,6 +585,10 @@ input[type="checkbox"] {
 .pane .inline-line {
   padding: 0 12px 0 calc(var(--digits) * 2ch + 5ch + 14px);
 }
+.fold:focus-visible,
+.inline-line:focus-visible {
+  outline-offset: -2px;
+}
 .inline-line::before,
 .inline-line::after {
   position: absolute;
@@ -831,11 +845,6 @@ input[type="checkbox"] {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
   }
-  #message {
-    line-height: 16px;
-    text-align: center;
-    text-wrap: balance;
-  }
   .brand {
     margin-right: 6px;
   }
@@ -898,5 +907,12 @@ input[type="checkbox"] {
 @media (forced-colors: active) {
   .word {
     text-decoration: underline;
+  }
+  .segments input:checked + span {
+    outline-color: CanvasText;
+    background: SelectedItem;
+    color: SelectedItemText;
+    box-shadow: none;
+    forced-color-adjust: none;
   }
 }

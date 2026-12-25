@@ -67,7 +67,7 @@ export interface DiffViewElements {
 export interface DiffViewOptions {
   elements: DiffViewElements;
   placeholder: Record<Side, Extension>;
-  /** The text of a side changed, by typing or otherwise. */
+  /** The text or the name of a side changed, by typing or otherwise. */
   onEdit: () => void;
   /** A paste filled a whole side. */
   onPaste: (side: Side) => void;
@@ -179,6 +179,9 @@ export class DiffView {
       before: { a: before('a'), b: before('b') },
       after: { a: after('a'), b: after('b') },
     };
+    // Such as New on an empty page. It would only add an undo step without effect.
+    const isNothing = ({ doc, source }: Version) => doc.length === 0 && !source.name;
+    if ([pair.before, pair.after].every(({ a, b }) => isNothing(a) && isNothing(b))) return;
     for (const side of ['a', 'b'] as const) {
       if (!texts[side]) continue;
       const view = this[side];
@@ -516,6 +519,10 @@ export class DiffView {
   private dispatch(side: Side, transactions: readonly Transaction[], view: EditorView): void {
     if (!transactions.some((tr) => tr.docChanged)) {
       view.update(transactions);
+      // An empty file opened on an empty side changes only the name.
+      if (!transactions.some((tr) => tr.effects.some((effect) => effect.is(setSource)))) return;
+      this.options.onUpdate();
+      this.options.onEdit();
       return;
     }
 

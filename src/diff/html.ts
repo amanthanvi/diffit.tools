@@ -111,7 +111,7 @@ function mark(line: string, spans: Span[] = []): string {
 
 const STYLE = `
 :root{color-scheme:light dark;--del:#fdeceb;--del-word:#f8c3bf;--ins:#e2f5ec;--ins-word:#a5e0c3;--dim:#6b6b6b;--line:#ddd}
-@media(prefers-color-scheme:dark){:root{--del:#3a2221;--del-word:#75332f;--ins:#17312650;--ins-word:#1f6a48;--dim:#999;--line:#3a3a3a}}
+@media screen and (prefers-color-scheme:dark){:root{--del:#3a2221;--del-word:#75332f;--ins:#173126;--ins-word:#1f6a48;--dim:#999;--line:#3a3a3a}}
 body{font:14px/1.5 system-ui,sans-serif;margin:2rem}
 h1{font-size:1.125rem;margin:0}
 p{color:var(--dim);margin:.25rem 0 1.5rem}
@@ -122,5 +122,5 @@ td:nth-child(-n+3){width:1px;white-space:nowrap;text-align:right;color:var(--dim
 .ins{background:var(--ins)}.ins mark{background:var(--ins-word)}
 mark{color:inherit;border-radius:2px}
 .gap td{width:auto;text-align:center;color:var(--dim);padding:.25rem;border-block:1px solid var(--line)}
-@media print{body{margin:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}tr{break-inside:avoid}}
+@media print{:root{color-scheme:light}body{margin:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}tr{break-inside:avoid}}
 `;
