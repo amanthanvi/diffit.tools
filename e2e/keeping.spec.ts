@@ -655,6 +655,273 @@ test.describe('while another tab or the browser deletes things', () => {
   });
 });
 
+test.describe('a copied link and later versions of the same text', () => {
+  test.beforeEach(({ context }) =>
+    context.addInitScript(() => {
+      navigator.clipboard.write = async () => {};
+    }),
+  );
+  const copyLink = async (page: Page) => {
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect.poll(() => new URL(page.url()).hash).toContain('#d=');
+  };
+
+  for (const isKept of [true, false])
+    test(`Forward leads to the newer one, with the list ${isKept ? 'on' : 'off'}`, async ({
+      app,
+      page,
+    }) => {
+      await app.open();
+      await keepRecent(page, isKept);
+      await app.compare('a', 'version 1');
+      await copyLink(page);
+      await page.goto('/diff');
+      await expect(app.b).toHaveText('version 1');
+      await app.b.fill('version 2');
+      await page.goBack();
+      await expect(app.b).toHaveText('version 1');
+      await page.goForward();
+      await expect(app.b).toHaveText('version 2');
+      if (!isKept) return;
+      await page.goBack();
+      await expect(app.b).toHaveText('version 1');
+      await app.b.fill('version 1, edited');
+      await openRecent(page);
+      await expect(titles(page)).toHaveText(['version 1, edited', 'version 2']);
+    });
+
+  test('an address with an older one does not pass it off as the newer', async ({ app, page }) => {
+    await app.open();
+    await app.compare('a', 'version 1');
+    await copyLink(page);
+    await openInSameTab(page, await linkTo({ a: 'l', b: 'a link' }));
+    await expect(app.b).toHaveText('a link');
+    await openRecent(page);
+    await titles(page).getByText('version 1').click();
+    await expect(app.b).toHaveText('version 1');
+    await app.b.fill('version 2');
+    await page.goBack();
+    await expect(app.b).toHaveText('version 1');
+    await page.reload();
+    await expect(app.b).toHaveText('version 1');
+    await app.b.fill('version 1, edited');
+    await openRecent(page);
+    await expect(titles(page)).toHaveText(['version 1, edited', 'version 2']);
+  });
+
+  test('what another tab changed since is not overwritten', async ({ app, page, context }) => {
+    await app.open();
+    await app.compare('a', 'version 1');
+    await copyLink(page);
+    await openRecent(page);
+    await expect(titles(page)).toHaveText(['version 1']);
+    await page.goto('/robots.txt');
+    const other = new App(await context.newPage());
+    await other.open();
+    await openRecent(other.page);
+    await titles(other.page).first().click();
+    await expect(other.b).toHaveText('version 1');
+    await other.b.fill('version 2');
+    await openRecent(other.page);
+    await expect(titles(other.page)).toHaveText(['version 2']);
+    await other.page.close();
+    await page.goBack();
+    await expect(app.b).toHaveText('version 1');
+    await app.b.fill('version 1, edited');
+    await openRecent(page);
+    await expect(titles(page)).toHaveText(['version 1, edited', 'version 2']);
+  });
+});
+
+test('a page the browser kept for Back does not overwrite a newer version', async ({
+  app,
+  page,
+  context,
+}) => {
+  await app.open();
+  await app.compare('a', 'version 1');
+  await openRecent(page);
+  await expect(titles(page)).toHaveText(['version 1']);
+  await page.keyboard.press('Escape');
+  const event = (type: string) =>
+    page.evaluate((x) => {
+      dispatchEvent(new PageTransitionEvent(x, { persisted: true }));
+    }, type);
+  // Browsers in tests don't keep pages for the Back button, so pretend.
+  await event('pagehide');
+  const other = new App(await context.newPage());
+  await other.open();
+  await openRecent(other.page);
+  await titles(other.page).first().click();
+  await expect(other.b).toHaveText('version 1');
+  await other.b.fill('version 2');
+  await openRecent(other.page);
+  await expect(titles(other.page)).toHaveText(['version 2']);
+  await other.page.close();
+  await event('pageshow');
+  await app.b.fill('version 1, edited');
+  await openRecent(page);
+  await expect(titles(page)).toHaveText(['version 1, edited', 'version 2']);
+});
+
+test.describe('duplicating a tab', () => {
+  test('works after the list was emptied', async ({ app, page, context }) => {
+    await app.open();
+    await app.compare('a', 'still on screen');
+    await openRecent(page);
+    await page.getByRole('button', { name: 'Delete all' }).click();
+    await expect(titles(page)).toHaveCount(0);
+    const copy = await duplicate(page, context);
+    await expect(copy.b).toHaveText('still on screen');
+  });
+
+  test('does not list what was deleted', async ({ app, page, context }) => {
+    await app.open();
+    await app.compare('a', 'deleted');
+    await openRecent(page);
+    await page.getByRole('button', { name: 'Delete deleted' }).click();
+    await expect(titles(page)).toHaveCount(0);
+    await page.reload();
+    const copy = await duplicate(page, context);
+    await expect(copy.b).toHaveText('deleted');
+    await copy.page.waitForTimeout(1500);
+    await openRecent(copy.page);
+    await expect(copy.page.locator('#recent-empty')).toBeVisible();
+    await expect(titles(copy.page)).toHaveCount(0);
+  });
+
+  test('does not list what was typed while the list was off', async ({ app, page, context }) => {
+    await app.open();
+    await keepRecent(page, false);
+    await app.compare('a', 'not for the list');
+    await page.waitForTimeout(800);
+    const other = new App(await context.newPage());
+    await other.open();
+    await keepRecent(other.page, true);
+    const copy = await duplicate(page, context);
+    await expect(copy.b).toHaveText('not for the list');
+    await copy.page.waitForTimeout(1500);
+    await openRecent(copy.page);
+    await expect(copy.page.locator('#recent-empty')).toBeVisible();
+    await expect(titles(copy.page)).toHaveCount(0);
+  });
+
+  test('and reloading it at once leaves the original alone', async ({ app, page, context }) => {
+    await app.open();
+    await app.compare('a', 'original');
+    await openRecent(page);
+    await expect(titles(page)).toHaveText(['original']);
+    const copy = await duplicate(page, context);
+    await expect(copy.b).toHaveText('original');
+    await copy.b.fill('copy');
+    await copy.page.reload();
+    await expect(copy.b).toHaveText('copy');
+    await copy.page.waitForTimeout(1500);
+    await openRecent(copy.page);
+    await expect(titles(copy.page)).toHaveText(['copy', 'original']);
+  });
+});
+
+test('a file that takes long to read does not end up in another comparison', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await app.compare('a', 'my own work');
+  await openInSameTab(page, await linkTo({ a: 'l', b: 'a link' }));
+  await expect(app.b).toHaveText('a link');
+  await page.evaluate(() => {
+    const { arrayBuffer } = File.prototype;
+    File.prototype.arrayBuffer = async function () {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return arrayBuffer.call(this);
+    };
+  });
+  await dropFiles(page, [file('a.txt', 'slow'), file('b.txt', 'slow')]);
+  await page.goBack();
+  await expect(page.locator('#toast')).toContainText('Another comparison is open now');
+  await expect(app.b).toHaveText('my own work');
+});
+
+test('asks before leaving when all storage is blocked', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    for (const name of ['sessionStorage', 'localStorage', 'indexedDB'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+  });
+  await app.open();
+  await app.compare('a', 'short');
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    dialog.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
+  // A link holds its own text.
+  await openInSameTab(page, await linkTo({ a: 'l', b: 'a link' }));
+  await expect(app.b).toHaveText('a link');
+  await page.reload();
+  expect(asked).toHaveLength(1);
+});
+
+test('asks when there is no room for both this text and an earlier one', async ({ app, page }) => {
+  await app.open();
+  await keepRecent(page, false);
+  await app.compare('a', 'first line\n'.repeat(240_000));
+  await openInSameTab(page, await linkTo({ a: 'l', b: 'a link' }));
+  await expect(app.b).toHaveText('a link');
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    dialog.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual([]);
+  await app.b.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await app.paste('second line\n'.repeat(240_000));
+  await expect(app.b).toContainText('second line');
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
+});
+
+test('what was saved and then deleted elsewhere stays deleted', async ({ app, page, context }) => {
+  await app.open();
+  await app.compare('a', 'deleted elsewhere');
+  await openRecent(page);
+  await expect(titles(page)).toHaveCount(1);
+  await page.goto('/robots.txt');
+  // As if the page was left right when it was saved, before it could note that.
+  await page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find((x) => x.startsWith('diffit:work:'))!;
+    const work = JSON.parse(sessionStorage.getItem(key)!);
+    sessionStorage.setItem(key, JSON.stringify({ ...work, isSaved: false, isWaiting: true }));
+  });
+  const other = new App(await context.newPage());
+  await other.open();
+  await openRecent(other.page);
+  await other.page.getByRole('button', { name: 'Delete deleted elsewhere' }).click();
+  await expect(titles(other.page)).toHaveCount(0);
+  await page.goBack();
+  await expect(app.b).toHaveText('deleted elsewhere');
+  await page.waitForTimeout(900);
+  await openRecent(page);
+  await expect(page.locator('#recent-empty')).toBeVisible();
+  await expect(titles(page)).toHaveCount(0);
+});
+
+test('a clock that was ahead does not keep new text out of the list', async ({ app, page }) => {
+  await app.open();
+  await page.evaluate(() => localStorage.setItem('diffit:emptied', String(Date.now() + 1e7)));
+  await app.compare('a', 'typed later');
+  await openRecent(page);
+  await expect(titles(page)).toHaveText(['typed later']);
+});
+
 test('an old link opens without a connection', async ({ app, page, context }) => {
   const { default: lz } = await import('lz-string');
   const old = { left: 'l', right: 'opened offline', syntax: 'text' };

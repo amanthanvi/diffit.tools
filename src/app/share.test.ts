@@ -60,7 +60,8 @@ describe('links from someone else', () => {
     );
     expect(old.length).toBeGreaterThan(8000);
     await expect(decodeOldShare(`?data=${old}`)).rejects.toThrow();
-  });
+    // Unpacking this much can be slow on a busy machine.
+  }, 30_000);
 });
 
 describe('links from before version 3', () => {

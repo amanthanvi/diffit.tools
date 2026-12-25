@@ -76,10 +76,13 @@ const tab = new Tab({
   read: onScreen,
   size: () => view.a.state.doc.length + view.b.state.doc.length,
   keeps: () => loadSettings(settings).keep,
+  isInAddress: () => location.hash.startsWith('#d='),
 });
 
 /** Counts what was asked for, so that a slow answer can't replace a newer one. */
 let requests = 0;
+/** Counts the comparisons this page showed, for what is meant for one of them. */
+let opened = 0;
 
 function onEdit(): void {
   // Something still being opened must not replace what the user just typed.
@@ -109,6 +112,7 @@ function show(comparison: SharedComparison): void {
 /** Show something else in this tab. */
 function open(work: SharedComparison & Partial<Work>): void {
   requests++;
+  if (tab.id) opened++;
   if (work.id !== tab.id) tab.leave();
   tab.begin(work);
   show(work);
@@ -123,13 +127,17 @@ async function openAddress(): Promise<void> {
   let request = ++requests;
   const isStart = !tab.id;
   const id: string | undefined = history.state?.id;
-  if (id && id === tab.id) return;
 
   try {
     const link = (await decodeShare(location.hash)) ?? (await decodeOldShare(location.search));
     if (request !== requests) return;
     if (link) {
-      open({ ...link, id });
+      // The entry says which comparison it showed. That one can have changed since,
+      // here or in another tab, and then the link is a comparison of its own.
+      const known = id && (id === tab.id ? onScreen() : tab.recall(id));
+      const isSame = known && known.a === link.a && known.b === link.b;
+      if (!isSame) open(link);
+      else if (id !== tab.id) open(known);
       // An old link. Keep its text out of any further request to the server.
       if (location.search) {
         const address = `/${await encodeShare(link)}`;
@@ -149,6 +157,7 @@ async function openAddress(): Promise<void> {
     toast('That link is damaged or incomplete, so it could not be opened.');
   }
 
+  if (id && id === tab.id) return;
   const wanted = id ?? (isStart ? tab.lastId : undefined);
   // What the tab remembers is there at once. The list can take a moment, and is
   // only newer if another tab worked on the same comparison since.
@@ -169,6 +178,7 @@ async function openAddress(): Promise<void> {
 }
 
 function startNew(): void {
+  opened++;
   tab.leave();
   clearAddress();
   tab.begin();
@@ -372,12 +382,17 @@ async function openFiles(files: Iterable<File>, first: Side): Promise<void> {
       ]
     : [[first, one]];
   const texts: Partial<Record<Side, TextFile>> = {};
+  const target = opened;
   for (const [side, file] of wanted) {
     try {
       texts[side] = await readTextFile(file);
     } catch (error) {
       toast(error instanceof UnreadableFile ? error.message : 'That file could not be read.');
     }
+  }
+  if (target !== opened) {
+    toast('Another comparison is open now, so the file was not added to it.');
+    return;
   }
   view.replace(texts);
   if (narrow.matches) updateLayout();
@@ -658,7 +673,9 @@ for (const head of document.querySelectorAll<HTMLElement>('.head[data-side]')) {
         break;
       case 'paste':
         try {
-          fill(side, await navigator.clipboard.readText());
+          const target = opened;
+          const text = await navigator.clipboard.readText();
+          if (target === opened) fill(side, text);
         } catch {
           view[side].focus();
           toast('This browser did not allow reading the clipboard. Use its own paste command.');

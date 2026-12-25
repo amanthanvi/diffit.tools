@@ -20,11 +20,15 @@ export interface Summary {
   title: string;
   /** In characters, both sides together. */
   size: number;
+  /** Only a note that there was one, and that `at` is when it was deleted. */
+  isDeleted?: boolean;
 }
 
 const MOST = 50;
 /** Characters in all of them together. */
 const LARGEST = 100_000_000;
+/** How long a tab can stay away and still learn that something was deleted. */
+const LONGEST_ABSENCE = 30 * 24 * 60 * 60 * 1000;
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -71,34 +75,51 @@ async function run<T>(
   }
 }
 
-/** Tells whether the list has it now. A newer version there is never replaced. */
-export async function save(comparison: Saved): Promise<boolean> {
+/**
+ * - `deleted`: the user deleted this comparison, or all, after this version.
+ * - `conflict`: the list has a version that this one does not come from.
+ */
+export type Result = 'saved' | 'deleted' | 'conflict' | 'failed';
+
+/**
+ * Put a comparison in the list, in place of one of the versions it came from. It
+ * never replaces any other, because that would be text that this tab has not seen.
+ */
+export async function save(comparison: Saved, cameFrom: number[] = []): Promise<Result> {
   const { id, at, a, b } = comparison;
-  const summary: Summary = { id, at, title: titleOf(comparison), size: a.length + b.length };
-  let isNewest = true;
+  if (at <= emptiedAt()) return 'deleted';
+  const isEmpty = a === '' && b === '';
+  let result: Result = 'saved';
   try {
     await run('readwrite', (comparisons, summaries) => {
       const existing: IDBRequest<Summary | undefined> = summaries.get(id);
       existing.onsuccess = () => {
-        isNewest = !existing.result || existing.result.at <= at;
-        if (!isNewest) return;
-        comparisons.put(comparison);
-        summaries.put(summary);
+        const other = existing.result;
+        result = 'saved';
+        if (other?.isDeleted && other.at >= at) result = 'deleted';
+        else if (other && !other.isDeleted && other.at > emptiedAt())
+          if (other.at !== at && !cameFrom.includes(other.at)) result = 'conflict';
+        if (result !== 'saved') return;
+        // Emptying both sides by hand means not wanting this text around.
+        if (isEmpty) comparisons.delete(id);
+        else comparisons.put(comparison);
+        const title = isEmpty ? '' : titleOf(comparison);
+        summaries.put({ id, at, title, size: a.length + b.length, isDeleted: isEmpty });
       };
       return existing;
     });
   } catch {
-    return false;
+    return 'failed';
   }
-  await trim();
-  return isNewest;
+  if (result === 'saved') await trim();
+  return result;
 }
 
 /** Whether the list has this version of a comparison. */
 export async function has(id: string, at: number): Promise<boolean> {
   try {
     const summary = await run<Summary | undefined>('readonly', (_, all) => all.get(id));
-    return summary?.at === at && at > emptiedAt();
+    return summary?.at === at && !summary.isDeleted && at > emptiedAt();
   } catch {
     return false;
   }
@@ -106,14 +127,21 @@ export async function has(id: string, at: number): Promise<boolean> {
 
 /** Drop the oldest ones, but never one that a tab is working on. */
 async function trim(): Promise<void> {
-  const all = await list(({ id }) => remove(id));
   const { held = [] } = (await navigator.locks?.query()) ?? {};
   const isOpen = new Set(held.map(({ name }) => name));
+  const since = emptiedAt();
+  let count = 0;
   let size = 0;
-  for (const [index, summary] of all.entries()) {
-    size += summary.size;
-    if ((index >= MOST || size > LARGEST) && !isOpen.has(lockName(summary.id)))
-      await remove(summary.id);
+  for (const summary of await summaries()) {
+    let isOld: boolean;
+    if (summary.at <= since) isOld = true;
+    else if (summary.isDeleted) isOld = summary.at < Date.now() - LONGEST_ABSENCE;
+    else {
+      count++;
+      size += summary.size;
+      isOld = (count > MOST || size > LARGEST) && !isOpen.has(lockName(summary.id));
+    }
+    if (isOld) await drop(summary.id);
   }
 }
 
@@ -129,7 +157,18 @@ export async function find(id: string): Promise<Saved | undefined> {
   }
 }
 
+/** The user does not want this one anymore. Leaves a note for tabs that still have it. */
 export async function remove(id: string): Promise<void> {
+  const note: Summary = { id, at: Date.now(), title: '', size: 0, isDeleted: true };
+  try {
+    await run('readwrite', (comparisons, summaries) => {
+      comparisons.delete(id);
+      return summaries.put(note);
+    });
+  } catch {}
+}
+
+async function drop(id: string): Promise<void> {
   try {
     await run('readwrite', (comparisons, summaries) => {
       comparisons.delete(id);
@@ -166,12 +205,16 @@ export async function removeAll(): Promise<void> {
 }
 
 /** Newest first. */
-export async function list(onOutdated?: (summary: Summary) => void): Promise<Summary[]> {
+export async function list(): Promise<Summary[]> {
+  const since = emptiedAt();
+  return (await summaries()).filter(({ at, isDeleted }) => at > since && !isDeleted);
+}
+
+/** Everything that is stored, deleted or not. */
+async function summaries(): Promise<Summary[]> {
   try {
     const all = await run<Summary[]>('readonly', (_, summaries) => summaries.getAll());
-    const since = emptiedAt();
-    if (onOutdated) for (const summary of all) if (summary.at <= since) onOutdated(summary);
-    return all.filter(({ at }) => at > since).sort((x, y) => y.at - x.at);
+    return all.sort((x, y) => y.at - x.at);
   } catch {
     return [];
   }
@@ -217,7 +260,7 @@ export async function importOld(isWanted: boolean): Promise<void> {
       const at = old.createdAt ? Date.parse(old.createdAt) || 0 : now;
       if (since && at <= since) continue;
       const id = old.id ?? 'version-2';
-      const isSaved = await save({
+      const result = await save({
         // Never replace what was edited here in the meantime.
         id: (await find(id)) ? `${id}-${at}` : id,
         a: String(old.leftContent),
@@ -225,7 +268,7 @@ export async function importOld(isWanted: boolean): Promise<void> {
         language: old.syntax === 'text' ? undefined : old.syntax,
         at,
       });
-      if (!isSaved) return;
+      if (result === 'failed') return;
     }
     if (all.length > 0) localStorage.setItem(IMPORTED_KEY, String(now));
   } catch {

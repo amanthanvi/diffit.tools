@@ -20,6 +20,8 @@ export interface Work extends recent.Saved {
   isWaiting?: boolean;
   /** What the browser's history calls it, if that id turned out to be another tab's. */
   alias?: string;
+  /** The versions it came from. Only those may be replaced by it in the list. */
+  cameFrom?: number[];
 }
 
 /** What is on screen. */
@@ -29,6 +31,8 @@ export interface Screen {
   size: () => number;
   /** Whether the user wants a list of recent comparisons. */
   keeps: () => boolean;
+  /** Whether the address holds all of it, so that it can't get lost. */
+  isInAddress: () => boolean;
 }
 
 /** Browsers allow a tab about 5 million characters. */
@@ -41,6 +45,24 @@ const PREFIX = 'diffit:work:';
 const newId = () => crypto.randomUUID();
 const sizeOf = ({ a, b }: Work) => a.length + b.length;
 
+/** The browser can block storage altogether. */
+function canUseSession(): boolean {
+  try {
+    sessionStorage.setItem('diffit:test', '');
+    sessionStorage.removeItem('diffit:test');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Go on as a comparison of its own, because the one with this id is another tab's. */
+function separate(work: Work): void {
+  work.alias ??= work.id;
+  work.id = newId();
+  work.cameFrom = [];
+}
+
 export class Tab {
   /** Empty until the page knows what it is about to show. */
   id = '';
@@ -50,6 +72,7 @@ export class Tab {
   /** Whether the last edit still has to get to the list. True until it is there. */
   isWaiting = false;
   private isSaved = false;
+  private cameFrom: number[] = [];
   /** The version that was last written to the session. */
   private sessionAt = 0;
   private release = () => {};
@@ -59,7 +82,7 @@ export class Tab {
   private readonly earlier = new Map<string, Work>();
   private readonly screen: Screen;
   /** Saving that goes on in the background. */
-  private saving: Promise<unknown> = Promise.resolve();
+  private saving: Promise<unknown> | undefined;
 
   constructor(screen: Screen) {
     this.screen = screen;
@@ -83,7 +106,6 @@ export class Tab {
       this.claim();
       this.checkList();
     });
-    this.saving = this.saveLeftovers();
   }
 
   /** Work on a comparison from here on: a new one, or one that this class returned. */
@@ -91,6 +113,7 @@ export class Tab {
     this.stopWaiting();
     this.id = work.id ?? newId();
     this.at = work.at ?? Date.now();
+    this.cameFrom = [...(work.cameFrom ?? []), ...(work.at ? [work.at] : [])];
     this.isSaved = false;
     this.sessionAt = 0;
     // From here on, only what is on screen counts.
@@ -99,11 +122,13 @@ export class Tab {
     this.remember();
     this.claim();
     this.checkList();
+    this.saving ??= this.saveLeftovers();
   }
 
   /** The text on screen changed. */
   edited(): void {
-    this.at = Math.max(Date.now(), this.at + 1);
+    // Later than all that was there before, even if the clock was changed.
+    this.at = Math.max(Date.now(), this.at + 1, recent.emptiedAt() + 1);
     this.isSaved = false;
     this.removeFromSession(this.id);
     // After a click on Back, an edit can come before what Back leads to is there.
@@ -127,26 +152,36 @@ export class Tab {
   }
 
   private async saveEarlier(work: Work): Promise<void> {
-    if (!(await this.claimed)) {
-      work.alias = work.id;
-      work.id = newId();
+    if (!(await this.claimed)) separate(work);
+    await this.storeEarlier(work);
+  }
+
+  private async storeEarlier(work: Work): Promise<void> {
+    let result = await this.store(work);
+    if (result === 'conflict') {
+      separate(work);
+      result = await this.store(work);
     }
-    if (!(await this.store(work))) return;
-    work.isSaved = true;
-    work.isWaiting = false;
+    work.isSaved = result === 'saved';
+    // What failed can be tried again. The rest does not belong in the list.
+    work.isWaiting = result === 'failed';
   }
 
   /** What the last page in this tab had no time to put in the list. */
   private async saveLeftovers(): Promise<void> {
     try {
-      for (const key of Object.keys(sessionStorage)) {
-        if (!key.startsWith(PREFIX)) continue;
-        const id = key.slice(PREFIX.length);
+      for (const id of this.idsInSession()) {
         const work = this.recall(id);
-        // The one that is on screen by now takes care of itself.
-        if (!work?.isWaiting || !(await this.store(work)) || id === this.id) continue;
-        if (this.fromSession(id)?.at === work.at)
-          this.toSession(id, { ...work, isSaved: true, isWaiting: false });
+        // The one that is on screen takes care of itself.
+        if (!work?.isWaiting || id === this.id) continue;
+        const name = recent.lockName(work.id);
+        const save = async (lock: unknown) => {
+          if (!lock) separate(work);
+          await this.storeEarlier(work);
+        };
+        if (navigator.locks) await navigator.locks.request(name, { ifAvailable: true }, save);
+        else await save(true);
+        if (id !== this.id && this.fromSession(id)?.at === work.at) this.toSession(id, work);
       }
     } catch {}
   }
@@ -194,22 +229,40 @@ export class Tab {
     clearTimeout(this.timer);
     this.isWaiting = true;
     const work = this.work();
-    const isSaved = await this.store(work);
-    if (this.id !== work.id || this.at !== work.at) return;
+    // What is typed from here on comes from this version.
+    this.cameFrom = [...this.cameFrom, work.at].slice(-20);
+    // The list can be slow. Until it is done, this is what a crash leaves.
+    if (this.screen.size() < SAFE_SESSION) this.keepInSession(true);
+    const result = await this.store(work);
+    if (this.id !== work.id) return;
+    if (result === 'conflict') {
+      this.separate();
+      await this.save();
+      return;
+    }
+    if (this.at !== work.at) return;
+    const isSaved = result === 'saved';
     this.isSaved = isSaved;
-    this.isWaiting = !isSaved && this.screen.keeps();
+    this.isWaiting = result === 'failed';
     // Without the list, the session is all there is if the browser crashes. And
     // a copy that is there already may still say that it has to be saved.
     if (!isSaved || this.isInSession) this.keepInSession(true);
     this.guard();
   }
 
-  private async store({ isSaved, isWaiting, alias, ...work }: Work): Promise<boolean> {
-    if (!this.screen.keeps() || work.at <= recent.emptiedAt()) return false;
-    if (work.a !== '' || work.b !== '') return recent.save(work);
-    // Emptying both sides by hand means not wanting this text around.
-    await recent.remove(work.id);
-    return true;
+  private async store(from: Work): Promise<recent.Result | 'unwanted'> {
+    const { isSaved, isWaiting, alias, cameFrom, ...work } = from;
+    return this.screen.keeps() ? recent.save(work, cameFrom) : 'unwanted';
+  }
+
+  /** Another tab changed the comparison with this id. Go on as one of its own. */
+  private separate(): void {
+    this.removeFromSession(this.id);
+    this.id = newId();
+    this.cameFrom = [];
+    this.isSaved = false;
+    this.remember();
+    this.claim();
   }
 
   saveSoon(): void {
@@ -238,7 +291,7 @@ export class Tab {
       this.stopWaiting();
       this.isSaved = false;
     }
-    this.guard();
+    this.checkList();
   }
 
   /** The user can delete what this tab had saved, here or in another tab, and so can the browser. */
@@ -248,6 +301,9 @@ export class Tab {
     const isSaved = await recent.has(id, at);
     if (this.id !== id || this.at !== at) return;
     this.isSaved = isSaved;
+    // Then the session is all there is if the browser crashes.
+    if (!isSaved && !this.screen.isInAddress() && this.screen.size() < SAFE_SESSION)
+      this.keepInSession();
     this.guard();
   }
 
@@ -259,6 +315,7 @@ export class Tab {
       isSaved: this.isSaved,
       // What is typed while there is no list does not belong in a later one.
       isWaiting: this.isWaiting && this.screen.keeps(),
+      cameFrom: this.cameFrom,
     };
   }
 
@@ -279,7 +336,12 @@ export class Tab {
     const work = this.work();
     let isKept = this.toSession(this.id, work);
     if (!isKept) {
-      // What the tab showed earlier matters less than what it shows now.
+      // What the tab showed earlier matters less than what it shows now. But it
+      // still counts when the browser has to ask before leaving.
+      for (const id of this.idsInSession()) {
+        const other = this.fromSession(id);
+        if (other && !other.isSaved && !this.earlier.has(id)) this.earlier.set(id, other);
+      }
       this.clearSession();
       isKept = this.toSession(this.id, work);
     }
@@ -289,7 +351,7 @@ export class Tab {
 
   /** Tells whether everything will still be there after the page is gone. */
   private keepAll(): boolean {
-    let isKept = this.keepInSession() || this.isSaved;
+    let isKept = this.keepInSession() || this.isSaved || this.screen.isInAddress();
     // The latest first, in case there is no room for all.
     for (const [id, work] of [...this.earlier].reverse())
       if (!work.isSaved && !this.toSession(id, work)) isKept = false;
@@ -314,11 +376,18 @@ export class Tab {
     }
   }
 
-  private clearSession(): void {
+  private idsInSession(): string[] {
     try {
-      for (const key of Object.keys(sessionStorage))
-        if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
-    } catch {}
+      return Object.keys(sessionStorage)
+        .filter((key) => key.startsWith(PREFIX))
+        .map((key) => key.slice(PREFIX.length));
+    } catch {
+      return [];
+    }
+  }
+
+  private clearSession(): void {
+    for (const id of this.idsInSession()) this.removeFromSession(id);
   }
 
   private removeFromSession(id: string): void {
@@ -329,9 +398,10 @@ export class Tab {
 
   /** Let the browser ask before it discards a text that fits nowhere. */
   private guard(): void {
-    let unsaved = this.isSaved ? 0 : this.screen.size();
+    let unsaved = this.isSaved || this.screen.isInAddress() ? 0 : this.screen.size();
     for (const work of this.earlier.values()) if (!work.isSaved) unsaved += sizeOf(work);
-    if (unsaved > SAFE_SESSION) addEventListener('beforeunload', this.onLeaving);
+    if (unsaved > (canUseSession() ? SAFE_SESSION : 0))
+      addEventListener('beforeunload', this.onLeaving);
     else removeEventListener('beforeunload', this.onLeaving);
   }
 
@@ -357,15 +427,13 @@ export class Tab {
   private claim(): void {
     const { id } = this;
     this.claimed = this.hold(id);
-    this.claimed.then((isOurs) => {
+    this.claimed.then(async (isOurs) => {
       if (isOurs || this.id !== id) return;
-      this.removeFromSession(id);
-      this.id = newId();
-      this.isSaved = false;
-      this.remember();
-      this.claim();
-      // A link that nobody edited is not in the list either.
-      if (!location.hash) this.saveSoon();
+      const { at } = this;
+      this.separate();
+      const own = this.id;
+      // The copy belongs in the list if it was edited, or if the original is there.
+      if ((this.isWaiting || (await recent.has(id, at))) && this.id === own) this.saveSoon();
     });
   }
 

@@ -61,7 +61,11 @@ does the same with links, Back, reloads and a second tab. Try other seeds:
   turn off. A duplicated tab starts with the same session, so nothing may be saved
   before `claimed` says that no other tab is working on the same comparison. Any
   write can be cut off by the page closing. That is why `isWaiting` stays on until
-  a save is done, and why what is older than `emptiedAt` never counts as saved.
+  a save is done, and why what is older than `emptiedAt` never counts as saved. A
+  save names the versions it came from (`cameFrom`). If the list has another one,
+  the text becomes a comparison of its own, so nothing unseen is ever replaced.
+- **Links and later versions.** An address with a link shows the text of the link,
+  even if that comparison has changed since. Then the two are separate.
 - **WebKit's history.** After an old `?data=` link, a second click on Back stays
   where it is in WebKit. A page without any of this code does the same.
 - **Undo.** Each editor has its own. Anything that changes both texts at once goes
