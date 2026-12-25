@@ -111,7 +111,7 @@ const SEEDS = process.env.SEEDS?.split(',').map(Number);
 for (const [size, seed, steps] of [
   ...(SEEDS ?? [1, 2, 4]).map((seed) => [90, seed, 120]),
   // Long enough to be compared in the worker.
-  ...(SEEDS ?? [3, 12]).map((seed) => [9000, seed, 60]),
+  ...(SEEDS ?? [3, 72]).map((seed) => [9000, seed, 60]),
 ]) {
   test(`stays right through random edits of ${size} lines, seed ${seed}`, async ({ app, page }) => {
     test.setTimeout(120_000);

@@ -27,6 +27,18 @@ export interface Block extends LineRange {
   ignored: boolean;
 }
 
+/**
+ * The line of the original beside an unmarked line of the changed text, if there
+ * is one. `next` is the index of the first block that ends after the line.
+ */
+export function lineInOriginal(blocks: Block[], next: number, line: number): number | undefined {
+  const block = blocks[next];
+  // An ignored block can have more lines on one side than on the other.
+  if (block && block.b0 <= line) return block.rows.find(({ b }) => b === line)?.a;
+  const previous = blocks[next - 1];
+  return line + (previous ? previous.a1 - previous.b1 : 0);
+}
+
 export interface Row {
   a: number;
   b: number;

@@ -71,26 +71,42 @@ async function run<T>(
   }
 }
 
-/** Tells whether it worked. If not, no older version is left that could pass for this one. */
+/** Tells whether the list has it now. A newer version there is never replaced. */
 export async function save(comparison: Saved): Promise<boolean> {
   const { id, at, a, b } = comparison;
   const summary: Summary = { id, at, title: titleOf(comparison), size: a.length + b.length };
+  let isNewest = true;
   try {
     await run('readwrite', (comparisons, summaries) => {
-      comparisons.put(comparison);
-      return summaries.put(summary);
+      const existing: IDBRequest<Summary | undefined> = summaries.get(id);
+      existing.onsuccess = () => {
+        isNewest = !existing.result || existing.result.at <= at;
+        if (!isNewest) return;
+        comparisons.put(comparison);
+        summaries.put(summary);
+      };
+      return existing;
     });
   } catch {
-    await remove(id);
     return false;
   }
   await trim();
-  return true;
+  return isNewest;
+}
+
+/** Whether the list has this version of a comparison. */
+export async function has(id: string, at: number): Promise<boolean> {
+  try {
+    const summary = await run<Summary | undefined>('readonly', (_, all) => all.get(id));
+    return summary?.at === at && at > emptiedAt();
+  } catch {
+    return false;
+  }
 }
 
 /** Drop the oldest ones, but never one that a tab is working on. */
 async function trim(): Promise<void> {
-  const all = await list();
+  const all = await list(({ id }) => remove(id));
   const { held = [] } = (await navigator.locks?.query()) ?? {};
   const isOpen = new Set(held.map(({ name }) => name));
   let size = 0;
@@ -106,7 +122,8 @@ export const lockName = (id: string) => `diffit:${id}`;
 
 export async function find(id: string): Promise<Saved | undefined> {
   try {
-    return await run<Saved | undefined>('readonly', (comparisons) => comparisons.get(id));
+    const saved = await run<Saved | undefined>('readonly', (comparisons) => comparisons.get(id));
+    return saved && saved.at > emptiedAt() ? saved : undefined;
   } catch {
     return undefined;
   }
@@ -121,7 +138,25 @@ export async function remove(id: string): Promise<void> {
   } catch {}
 }
 
+/** Changes when the list is emptied, which other tabs can listen for. */
+export const EMPTIED_KEY = 'diffit:emptied';
+
+/**
+ * When the user last emptied the list. What is older does not belong there
+ * anymore, even if it still is, because the page was closed too soon.
+ */
+export function emptiedAt(): number {
+  try {
+    return Number(localStorage.getItem(EMPTIED_KEY));
+  } catch {
+    return 0;
+  }
+}
+
 export async function removeAll(): Promise<void> {
+  try {
+    localStorage.setItem(EMPTIED_KEY, String(Date.now()));
+  } catch {}
   try {
     await run('readwrite', (comparisons, summaries) => {
       comparisons.clear();
@@ -131,10 +166,12 @@ export async function removeAll(): Promise<void> {
 }
 
 /** Newest first. */
-export async function list(): Promise<Summary[]> {
+export async function list(onOutdated?: (summary: Summary) => void): Promise<Summary[]> {
   try {
     const all = await run<Summary[]>('readonly', (_, summaries) => summaries.getAll());
-    return all.sort((x, y) => y.at - x.at);
+    const since = emptiedAt();
+    if (onOutdated) for (const summary of all) if (summary.at <= since) onOutdated(summary);
+    return all.filter(({ at }) => at > since).sort((x, y) => y.at - x.at);
   } catch {
     return [];
   }
@@ -156,9 +193,18 @@ interface OldComparison {
   createdAt?: string;
 }
 
-/** Move what version 2 kept in localStorage. Nothing is deleted there until it is safe here. */
-export async function importOld(): Promise<void> {
+const IMPORTED_KEY = 'diffit:imported';
+
+/**
+ * Move what version 2 kept in localStorage. Nothing is deleted there until it is
+ * safe here. A tab that still runs version 2 can write all of it again, so this
+ * can happen more than once, and then only what was edited since is new.
+ */
+export async function importOld(isWanted: boolean): Promise<void> {
+  const now = Date.now();
   try {
+    if (!isWanted) throw new Error('The list is turned off');
+    const since = Math.max(Number(localStorage.getItem(IMPORTED_KEY)), emptiedAt());
     const stored = (key: string) => JSON.parse(localStorage.getItem(key) ?? 'null')?.state;
     const all: OldComparison[] = [...(stored('recent-diffs-storage')?.recentDiffs ?? [])];
     // The text that was on screen is usually in the list, but does not have to be.
@@ -166,17 +212,22 @@ export async function importOld(): Promise<void> {
     const isListed = all.some(
       (x) => x.leftContent === last?.leftContent && x.rightContent === last.rightContent,
     );
-    if (last && !isListed && (last.leftContent || last.rightContent)) all.push(last);
+    if (last && !since && !isListed && (last.leftContent || last.rightContent)) all.push(last);
     for (const old of all) {
+      const at = old.createdAt ? Date.parse(old.createdAt) || 0 : now;
+      if (since && at <= since) continue;
+      const id = old.id ?? 'version-2';
       const isSaved = await save({
-        id: old.id ?? 'version-2',
+        // Never replace what was edited here in the meantime.
+        id: (await find(id)) ? `${id}-${at}` : id,
         a: String(old.leftContent),
         b: String(old.rightContent),
         language: old.syntax === 'text' ? undefined : old.syntax,
-        at: old.createdAt ? Date.parse(old.createdAt) || 0 : Date.now(),
+        at,
       });
       if (!isSaved) return;
     }
+    if (all.length > 0) localStorage.setItem(IMPORTED_KEY, String(now));
   } catch {
     // Unreadable data from an old version is not worth keeping.
   }

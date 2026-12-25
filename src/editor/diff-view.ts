@@ -43,7 +43,7 @@ import {
   setFolds,
   stillUnchanged,
 } from './folds.ts';
-import { followPair, inPair, pairs } from './pairs.ts';
+import { followPair, inPair, type Pair, pairs, type Version } from './pairs.ts';
 import { inlineView } from './removed.ts';
 import { replaceLines } from './replace-lines.ts';
 import { replacesAll, setSource, source, sourceField } from './source.ts';
@@ -118,7 +118,6 @@ export class DiffView {
   private lastUsed: Side = 'a';
   private frame = 0;
   private alignQueued = false;
-  private pairCount = 0;
   private isFollowing = false;
   private alignedFor: Shown | null = null;
 
@@ -166,16 +165,29 @@ export class DiffView {
 
   /** Replace one text or both in a way that a single undo can take back. */
   replace(texts: Partial<Record<Side, { text: string; source?: Source }>>): void {
-    const pair = texts.a && texts.b ? [inPair.of(++this.pairCount)] : [];
-    for (const side of ['a', 'b'] as const) {
+    const before = (side: Side): Version => ({
+      doc: this[side].state.doc,
+      source: this.source(side),
+    });
+    const after = (side: Side): Version => {
       const next = texts[side];
-      if (!next) continue;
+      return next
+        ? { doc: this[side].state.toText(next.text), source: next.source ?? {} }
+        : before(side);
+    };
+    const pair: Pair = {
+      before: { a: before('a'), b: before('b') },
+      after: { a: after('a'), b: after('b') },
+    };
+    for (const side of ['a', 'b'] as const) {
+      if (!texts[side]) continue;
       const view = this[side];
+      const { doc, source } = pair.after[side];
       this.arriving = true;
       view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: next.text },
+        changes: { from: 0, to: view.state.doc.length, insert: doc },
         selection: { anchor: 0 },
-        effects: [setSource.of(next.source ?? {}), ...pair],
+        effects: [setSource.of(source), ...(texts.a && texts.b ? [inPair.of(pair)] : [])],
         annotations: isolateHistory.of('full'),
         userEvent: 'input.replace',
       });
@@ -456,7 +468,8 @@ export class DiffView {
         this.dispatch(side, transactions, view);
         if (this.isFollowing) return;
         this.isFollowing = true;
-        followPair(transactions, this[side === 'a' ? 'b' : 'a']);
+        const other = side === 'a' ? 'b' : 'a';
+        followPair(transactions, this[other], other);
         this.isFollowing = false;
       },
     });

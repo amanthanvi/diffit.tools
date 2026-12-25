@@ -1,4 +1,4 @@
-import type { Block, Comparison } from './compare.ts';
+import { type Block, type Comparison, lineInOriginal } from './compare.ts';
 import { type CompareOptions, compareWords, type Span } from './words.ts';
 
 export interface HtmlOptions extends CompareOptions {
@@ -32,14 +32,8 @@ export function toHtml(
   /** The number in the original of an unchanged line, if it has one there. */
   const oldNumber = (j: number): number | '' => {
     while (next < blocks.length && blocks[next].b1 <= j) next++;
-    const block = blocks[next];
-    if (block && block.b0 <= j) {
-      // Ignored blocks can have more lines on one side than on the other.
-      const row = block.rows.find(({ b }) => b === j);
-      return row ? row.a + 1 : '';
-    }
-    const previous = blocks[next - 1];
-    return j + (previous ? previous.a1 - previous.b1 : 0) + 1;
+    const line = lineInOriginal(blocks, next, j);
+    return line === undefined ? '' : line + 1;
   };
   let j = 0;
   /** Write the unchanged lines up to line `end` of the changed text. */

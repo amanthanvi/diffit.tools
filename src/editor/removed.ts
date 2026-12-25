@@ -9,6 +9,7 @@ import {
   WidgetType,
 } from '@codemirror/view';
 import { highlightTree } from '@lezer/highlight';
+import { lineInOriginal } from '../diff/compare.ts';
 import type { Span } from '../diff/words.ts';
 import { blockIndexAt, digitsFor, isMarked, type Shown, shownField, wordsAt } from './changes.ts';
 import { highlightStyle } from './theme.ts';
@@ -207,8 +208,8 @@ const inlineNumbers = ViewPlugin.fromClass(
           // With lines added since the comparison, its numbers are off for a moment.
           if (shown?.b.lines === state.doc.lines && !added) {
             const { blocks } = shown.comparison;
-            const previous = blocks[blockIndexAt(blocks, index, 'b') - 1];
-            old = String(index + (previous ? previous.a1 - previous.b1 : 0) + 1);
+            const original = lineInOriginal(blocks, blockIndexAt(blocks, index, 'b'), index);
+            if (original !== undefined) old = String(original + 1);
           }
           builder.add(
             line.from,

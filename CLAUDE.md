@@ -28,7 +28,9 @@ server shows the last `pnpm build`. Rebuild first, or stop it.
 ## Things that break quietly
 
 After changing anything in `src/editor`, `e2e/random.spec.ts` is the test to
-trust. It edits at random and checks the page after every step. Try other seeds:
+trust. It edits at random and checks the page after every step. For anything that
+keeps, saves or deletes the user's text, it is `e2e/random-history.spec.ts`, which
+does the same with links, Back, reloads and a second tab. Try other seeds:
 `SEEDS=5,6,7 pnpm e2e random`.
 
 - **Alignment.** Both editors sit in one scrolling element, and spacers
@@ -57,7 +59,11 @@ trust. It edits at random and checks the page after every step. Try other seeds:
 - **What a tab remembers.** `tab.ts` keeps the text through reloads, Back and
   Forward, apart from the list of recent comparisons, which the user can empty or
   turn off. A duplicated tab starts with the same session, so nothing may be saved
-  before `claimed` says that no other tab is working on the same comparison.
+  before `claimed` says that no other tab is working on the same comparison. Any
+  write can be cut off by the page closing. That is why `isWaiting` stays on until
+  a save is done, and why what is older than `emptiedAt` never counts as saved.
+- **WebKit's history.** After an old `?data=` link, a second click on Back stays
+  where it is in WebKit. A page without any of this code does the same.
 - **Undo.** Each editor has its own. Anything that changes both texts at once goes
   through one call of `DiffView.replace`, which ties the two halves together.
 

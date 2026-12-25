@@ -109,7 +109,7 @@ function show(comparison: SharedComparison): void {
 /** Show something else in this tab. */
 function open(work: SharedComparison & Partial<Work>): void {
   requests++;
-  tab.leave();
+  if (work.id !== tab.id) tab.leave();
   tab.begin(work);
   show(work);
   if (work.isWaiting) tab.saveSoon();
@@ -120,7 +120,7 @@ function open(work: SharedComparison & Partial<Work>): void {
  * after a click on Back or Forward, and when a link is opened in this tab.
  */
 async function openAddress(): Promise<void> {
-  const request = ++requests;
+  let request = ++requests;
   const isStart = !tab.id;
   const id: string | undefined = history.state?.id;
   if (id && id === tab.id) return;
@@ -139,17 +139,26 @@ async function openAddress(): Promise<void> {
     }
   } catch (error) {
     if (request !== requests) return;
-    if (error instanceof Unavailable)
+    if (error instanceof Unavailable) {
       toast('Opening this link needs a connection. Reload the page once you have one.');
-    else {
-      clearAddress();
-      toast('That link is damaged or incomplete, so it could not be opened.');
+      // This address belongs to the link. Back leads to what was here before.
+      open({ id, a: '', b: '' });
+      return;
     }
+    clearAddress();
+    toast('That link is damaged or incomplete, so it could not be opened.');
   }
 
   const wanted = id ?? (isStart ? tab.lastId : undefined);
+  // What the tab remembers is there at once. The list can take a moment, and is
+  // only newer if another tab worked on the same comparison since.
+  const own = wanted ? tab.recall(wanted) : undefined;
+  if (own) {
+    open(own);
+    request = requests;
+  }
   const work = wanted ? await tab.find(wanted) : undefined;
-  if (request !== requests) return;
+  if (request !== requests || (own && (work?.at ?? 0) <= own.at)) return;
   if (work) open(work);
   else if (isStart) {
     tab.begin();
@@ -307,9 +316,11 @@ function updateNotes(): void {
       const head = $(`.head[data-side="${side}"]`);
       const { encoding, lineEnding } = view.source(side);
       const different = differencesBesidesText();
+      // Mixed ones can differ from line to line, so they are always worth a note.
+      const hasNote = different.includes('the line endings') || lineEnding === 'mixed';
       head.querySelector('.note')!.textContent = [
         different.includes('the encoding') && encoding,
-        different.includes('the line endings') && `${lineEnding} line endings`,
+        hasNote && `${lineEnding === 'mixed' ? 'Mixed' : lineEnding} line endings`,
       ]
         .filter(Boolean)
         .join(', ');
@@ -470,20 +481,30 @@ async function copy(text: Promise<string>): Promise<void> {
 /* Sharing and exporting */
 
 async function share(): Promise<void> {
+  const request = requests;
   const hash = await encodeShare(onScreen());
   if (hash.length > LONGEST_LINK) {
     toast('This comparison is too long for a link. Export it instead.');
     return;
   }
   const url = `${location.origin}/${hash}`;
+  let isCopied = true;
   try {
     await copy(Promise.resolve(url));
   } catch {
-    history.replaceState(history.state, '', url);
-    toast('The link is in the address bar. This browser did not allow copying it.');
+    isCopied = false;
+  }
+  // The text can have changed by now, and the address must not say otherwise.
+  const isCurrent = request === requests;
+  if (isCurrent) history.replaceState(history.state, '', url);
+  if (!isCopied) {
+    toast(
+      isCurrent
+        ? 'The link is in the address bar. This browser did not allow copying it.'
+        : 'This browser did not allow copying the link.',
+    );
     return;
   }
-  history.replaceState(history.state, '', url);
   toast(
     url.length > LONG_LINK
       ? `Link copied. It is ${url.length.toLocaleString()} characters long, which some apps cut off.`
@@ -549,11 +570,17 @@ function age(at: number): string {
   return relative.format(-Math.floor(minutes / 1440), 'day');
 }
 
-const imported = recent.importOld();
+const imported = recent.importOld(settings.keep);
+
+async function emptyRecent(): Promise<void> {
+  tab.forget();
+  await recent.removeAll();
+  tab.checkList();
+}
 
 async function renderRecent(): Promise<void> {
   await imported;
-  if (tab.isWaiting) await tab.save();
+  await tab.saveAll();
   const all = await recent.list();
   $('#recent-list').replaceChildren(
     ...all.map((saved) => {
@@ -585,8 +612,9 @@ async function renderRecent(): Promise<void> {
       deleteButton.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>';
       deleteButton.addEventListener('click', async () => {
         const index = [...$('#recent-list').children].indexOf(item);
-        await recent.remove(saved.id);
         tab.forget(saved.id);
+        await recent.remove(saved.id);
+        tab.checkList();
         await renderRecent();
         // Leave focus on the entry that moved up, so the next one can follow.
         const { children } = $('#recent-list');
@@ -615,8 +643,7 @@ press('#swap', () => {
   view.replace({ a: { text: b, source: sources!.b }, b: { text: a, source: sources!.a } });
 });
 press('#clear-recent', async () => {
-  await recent.removeAll();
-  tab.forget();
+  await emptyRecent();
   renderRecent();
 });
 
@@ -690,19 +717,16 @@ const checkbox = (name: 'wrap' | 'hideUnchanged' | 'keep', apply: (on: boolean) 
 checkbox('wrap', (on) => view.setWrap(on));
 checkbox('hideUnchanged', (on) => view.setHideUnchanged(on));
 checkbox('keep', async (on) => {
-  if (on) await tab.save();
-  else {
-    await recent.removeAll();
-    tab.forget();
-  }
+  if (on) await tab.startList();
+  else await emptyRecent();
   renderRecent();
 });
-// Turned off in one tab means off in all of them.
+// Turned off or emptied in one tab counts in all of them.
 addEventListener('storage', ({ key }) => {
+  if (key === recent.EMPTIED_KEY) tab.forget();
   if (key !== SETTINGS_KEY && key !== null) return;
   settings.keep = loadSettings(settings).keep;
   input('keep').checked = settings.keep;
-  if (!settings.keep) tab.forget();
 });
 
 for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="view"]')) {

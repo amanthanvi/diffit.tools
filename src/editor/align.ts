@@ -271,7 +271,12 @@ function pointsOf(
       add(start);
       isOwed = false;
     }
-    if (!inexact) return;
+    if (!inexact) {
+      // And the last one, or a spacer from before could stay in between.
+      const last = Math.min(untilA - 1, inA[1], inB[1] - endB + endA);
+      if (last > Math.max(start, endA)) add(last);
+      return;
+    }
     while (startsInA[next] <= Math.max(start, endA)) next++;
     while (startsInA[next] < untilA) add(startsInA[next++]);
   };

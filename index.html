@@ -86,8 +86,8 @@
       <div class="group end">
         <fieldset class="segments wide-only">
           <legend class="sr-only">View</legend>
-          <label><input type="radio" name="view" value="split" checked /><span>Side by side</span></label>
-          <label><input type="radio" name="view" value="inline" /><span>Inline</span></label>
+          <label><input type="radio" name="view" autocomplete="off" value="split" checked /><span>Side by side</span></label>
+          <label><input type="radio" name="view" autocomplete="off" value="inline" /><span>Inline</span></label>
         </fieldset>
         <button type="button" id="options" class="button" popovertarget="options-menu">
           <svg class="icon" aria-hidden="true"><use href="#i-options" /></svg>
@@ -105,17 +105,17 @@
 
       <fieldset class="segments tabs narrow-only">
         <legend class="sr-only">Show</legend>
-        <label><input type="radio" name="tab" value="a" checked /><span>Original</span></label>
-        <label><input type="radio" name="tab" value="b" /><span>Changed</span></label>
-        <label><input type="radio" name="tab" value="inline" /><span>Difference</span></label>
+        <label><input type="radio" name="tab" autocomplete="off" value="a" checked /><span>Original</span></label>
+        <label><input type="radio" name="tab" autocomplete="off" value="b" /><span>Changed</span></label>
+        <label><input type="radio" name="tab" autocomplete="off" value="inline" /><span>Difference</span></label>
       </fieldset>
 
       <div id="options-menu" class="menu" popover role="group" aria-label="Options">
-        <label class="check"><input type="checkbox" name="ignoreWhitespace" />Ignore whitespace</label>
-        <label class="check"><input type="checkbox" name="ignoreCase" />Ignore case</label>
+        <label class="check"><input type="checkbox" name="ignoreWhitespace" autocomplete="off" />Ignore whitespace</label>
+        <label class="check"><input type="checkbox" name="ignoreCase" autocomplete="off" />Ignore case</label>
         <hr />
-        <label class="check"><input type="checkbox" name="hideUnchanged" checked />Hide unchanged lines</label>
-        <label class="check"><input type="checkbox" name="wrap" checked />Wrap long lines</label>
+        <label class="check"><input type="checkbox" name="hideUnchanged" autocomplete="off" checked />Hide unchanged lines</label>
+        <label class="check"><input type="checkbox" name="wrap" autocomplete="off" checked />Wrap long lines</label>
         <hr />
         <label class="field">Syntax <select id="language" autocomplete="off"></select></label>
         <label class="field">
@@ -142,7 +142,7 @@
         <p id="recent-empty" class="empty">Comparisons you make show up here, on this device only.</p>
         <hr />
         <div class="recent-foot">
-          <label class="check"><input type="checkbox" name="keep" checked />Keep recent comparisons</label>
+          <label class="check"><input type="checkbox" name="keep" autocomplete="off" checked />Keep recent comparisons</label>
           <button type="button" id="clear-recent" class="button small">Delete all</button>
         </div>
       </div>
