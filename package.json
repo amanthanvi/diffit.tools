@@ -1,88 +1,56 @@
 {
   "name": "diffit",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Client-side text and code diff comparison tool",
+  "type": "module",
+  "description": "Compare two texts in the browser",
   "author": "Aman Thanvi",
   "license": "MIT",
   "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": "22.x"
-  },
-  "pnpm": {
-    "overrides": {
-      "postcss": "8.5.25",
-      "sharp": "0.35.3"
-    }
+    "node": ">=22.12"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "preview": "npx serve@latest out",
-    "lint": "eslint .",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
-    "clean": "rm -rf .next out node_modules",
-    "prepare": "husky install",
-    "lint:fix": "eslint . --fix",
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
-  },
-  "dependencies": {
-    "@radix-ui/react-dialog": "^1.1.23",
-    "@radix-ui/react-label": "^2.1.15",
-    "@radix-ui/react-radio-group": "^1.4.7",
-    "@radix-ui/react-slider": "^1.4.7",
-    "@radix-ui/react-slot": "^1.3.3",
-    "@radix-ui/react-switch": "^1.3.7",
-    "@radix-ui/react-toast": "^1.2.23",
-    "@radix-ui/react-toggle-group": "^1.1.19",
-    "@shikijs/langs": "^4.4.1",
-    "@shikijs/themes": "^4.4.1",
-    "@tanstack/react-virtual": "^3.14.9",
-    "class-variance-authority": "^0.7.0",
-    "clsx": "^2.1.0",
-    "cmdk": "^1.1.1",
-    "diff": "^8.0.3",
-    "lucide-react": "^1.28.0",
-    "lz-string": "^1.5.0",
-    "next": "^16.2.12",
-    "next-themes": "^0.2.1",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "shiki": "^4.4.1",
-    "tailwind-merge": "^2.2.0",
-    "zustand": "^5.0.14"
+    "e2e": "playwright test"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20.11.5",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^16.2.12",
-    "eslint-config-prettier": "^9",
-    "eslint-import-resolver-typescript": "^3",
-    "eslint-plugin-import": "^2",
-    "husky": "^8.0.3",
-    "lint-staged": "^15.2.0",
-    "postcss": "^8.5.6",
-    "prettier": "^3.2.4",
-    "tailwindcss": "^4.3.3",
-    "tw-animate-css": "^1.4.0",
-    "typescript": "5.9.2",
-    "typescript-eslint": "^8",
-    "vitest": "^4"
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "22",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
-  "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,css,scss}": [
-      "prettier --write"
-    ]
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-go": "^6.0.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-java": "^6.0.3",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-php": "^6.0.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-rust": "^6.0.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "lz-string": "^1.5.0"
   }
 }

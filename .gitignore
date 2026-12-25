@@ -1,34 +1,12 @@
-# Dependencies
 node_modules
-.pnp
-.pnp.js
+dist
+test-results
+playwright-report
 
-# Next.js
-.next
-out
-
-# Testing
-coverage
-
-# TypeScript
-*.tsbuildinfo
-
-# Local env files. None are in use, but a stray one must not be committed.
 .env*
-!.env.example
-
-# Vercel
 .vercel
-
-# Logs
 *.log
-
-# OS and editor
 .DS_Store
 Thumbs.db
 .idea
 .vscode
-*.swp
-*.swo
-*~
-*.pem

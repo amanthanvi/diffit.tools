@@ -1,9 +1,3 @@
-# The only workflow in this repository.
-#
-# Code scanning is GitHub's default setup, which is enabled and running. An
-# advanced `codeql.yml` used to sit beside this file; it was deleted because
-# GitHub rejects advanced CodeQL analyses while default setup is enabled, so it
-# could only ever have failed.
 name: CI
 
 on:
@@ -11,58 +5,43 @@ on:
     branches: [main]
   pull_request:
 
-# A second push to the same branch makes the first run's result irrelevant.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Git hooks are for working copies; there is nothing to hook in CI.
-  HUSKY: 0
+permissions:
+  contents: read
 
 jobs:
-  verify:
-    name: Verify
+  check:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v7
-
-      # Version comes from packageManager in package.json, so it cannot drift
-      # from the lockfile the way a hardcoded major did.
       - uses: pnpm/action-setup@v6
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-
       - run: pnpm install --frozen-lockfile
-
-      - run: pnpm typecheck
-
       - run: pnpm lint
-
-      - run: pnpm format:check
-
+      - run: pnpm typecheck
       - run: pnpm test
 
-      - run: pnpm build
-
-      # The site is a static export, and it has silently shipped pages
-      # containing nothing but a <title> before. Assert that the two real
-      # surfaces carry text a crawler can read.
-      - name: Check the export is not empty
-        run: |
-          for page in out/index.html out/diff.html; do
-            if [ ! -f "$page" ]; then
-              echo "missing $page"
-              exit 1
-            fi
-            bytes=$(wc -c < "$page")
-            if [ "$bytes" -lt 10000 ]; then
-              echo "$page is only $bytes bytes — server-rendered content is missing"
-              exit 1
-            fi
-            echo "$page: $bytes bytes"
-          done
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      # Builds the site first, and tests what was built.
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: test-results
