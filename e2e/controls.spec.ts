@@ -85,7 +85,8 @@ test.describe('a file that takes long to read', () => {
     await finish(page, 'first.txt');
     await expect(app.a).toHaveText('second');
     await expect(page.getByRole('heading', { name: 'second.txt' })).toBeVisible();
-    await expect(page.getByRole('status')).toBeHidden();
+    // Right now: a message goes away by itself, so waiting for that proves nothing.
+    expect(await page.locator('#toast').isVisible()).toBe(false);
   });
 
   test('does not end up in a new comparison', async ({ app, page }) => {
@@ -110,6 +111,31 @@ test.describe('a file that takes long to read', () => {
     await expect(page.getByRole('status')).toContainText('two.pdf is not a text file.');
     await expect(page.getByRole('status')).toContainText('one.txt was not opened');
   });
+});
+
+test('nothing is said about a slow file that was replaced', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      if (this.name === 'slow.txt') await new Promise((resolve) => setTimeout(resolve, 700));
+      const bytes = await read.call(this);
+      setTimeout(() => document.body.setAttribute(`data-read-${this.name[0]}`, ''));
+      return bytes;
+    };
+  });
+  await app.open();
+  const choose = async (name: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('.head-a [data-action=open]').click();
+    await (await chooser).setFiles(textFile(name, name));
+  };
+  await choose('slow.txt');
+  await page.getByRole('button', { name: 'New' }).click();
+  await choose('fast.txt');
+  await expect(app.a).toHaveText('fast.txt');
+  await expect(page.locator('body')).toHaveAttribute('data-read-s', '');
+  // Right now: a message goes away by itself, so waiting for that proves nothing.
+  expect(await page.locator('#toast').isVisible()).toBe(false);
 });
 
 test('an empty file shows its name', async ({ app, page }) => {
@@ -144,7 +170,7 @@ test.describe('the keyboard keeps its place', () => {
   test('after showing the rest of a long removed part', async ({ app, page }) => {
     await app.open();
     await app.compare(Array.from({ length: 600 }, (_, i) => `old ${i}`).join('\n'), 'new');
-    await page.getByRole('radio', { name: 'Inline' }).check({ force: true });
+    await page.getByRole('radio', { name: 'Inline' }).check();
     await page.getByRole('button', { name: '200 more removed lines' }).press('Enter');
     await expect(page.locator('.inline-line.removed')).toHaveCount(600);
     const next = page.locator('.inline-line.removed').nth(400);
@@ -247,6 +273,30 @@ test.describe('on a phone', () => {
     // It opens whenever an editor gets the focus.
     await expect(page.locator('.cm-content:focus')).toHaveCount(0);
   });
+});
+
+test('the buttons of the bar keep their names without their words', async ({ app, page }) => {
+  await app.open();
+  for (const width of [1000, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const name of ['New', 'Recent', 'Options', 'Export', 'Copy link'])
+      await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+});
+
+test('the longest result fits in the bar', async ({ app, page }) => {
+  await app.open();
+  const lines = (word: string) =>
+    Array.from({ length: 1200 }, (_, i) => `${i}\n${word}`).join('\n');
+  await app.compare(lines('old'), lines('new'));
+  await app.option('Ignore whitespace');
+  await app.option('Ignore case');
+  await page.getByRole('button', { name: 'Next change' }).click();
+  await expect(app.result).toContainText('of 1,200 changes, ignoring whitespace and case');
+  for (const width of [761, 768, 800, 821, 1000, 1181]) {
+    await page.setViewportSize({ width, height: 700 });
+    expect((await page.locator('.bar').boundingBox())!.height, `at ${width}px`).toBe(48);
+  }
 });
 
 test('the first message fits beside the controls and in the bar', async ({ app, page }) => {

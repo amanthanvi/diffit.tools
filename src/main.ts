@@ -178,6 +178,7 @@ async function openAddress(): Promise<void> {
 }
 
 function startNew(): void {
+  // An empty page has nothing to replace below, so there is no edit that would do this.
   requests++;
   opened++;
   tab.leave();
@@ -188,6 +189,7 @@ function startNew(): void {
   $<HTMLSelectElement>('#language').value = '';
   // As an edit, so that undo brings the text back even with the list turned off.
   view.replace({ a: { text: '' }, b: { text: '' } });
+  updateLanguage();
   if (narrow.matches) setTab('a');
   else view.a.focus();
 }
@@ -402,6 +404,8 @@ async function openFiles(files: Iterable<File>, first: Side): Promise<void> {
       );
     }
   }
+  // Nobody waits for a file they have replaced since.
+  if (wanted.every(([side, file]) => chosenFile[side] !== file)) return;
   if (target !== opened) {
     toast('Another comparison is open now, so the file was not added to it.');
     return;

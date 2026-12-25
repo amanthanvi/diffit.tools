@@ -833,8 +833,14 @@ input[type="checkbox"] {
 /* Less room */
 
 @media (max-width: 1180px) {
+  /* Out of sight, but still the name of the button. */
   .bar .button:not(.icon-only) > span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .bar .button {
     min-width: 32px;
@@ -847,6 +853,12 @@ input[type="checkbox"] {
   }
   .brand {
     margin-right: 6px;
+  }
+}
+/* With thousands of changes and both ignore options on, there is no room for both. */
+@media (min-width: 760.02px) and (max-width: 820px) {
+  .result .count {
+    display: none;
   }
 }
 @media (min-width: 760.02px) {

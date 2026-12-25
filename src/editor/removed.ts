@@ -92,7 +92,11 @@ class RemovedWidget extends WidgetType {
         // The button is gone. Carry on reading at the first line it held back.
         const next = dom.children[visible] as HTMLElement;
         next.tabIndex = -1;
-        next.addEventListener('blur', () => next.removeAttribute('tabindex'), { once: true });
+        next.addEventListener('blur', () => {
+          // Another window took the focus. This line gets it back.
+          if (next === next.ownerDocument.activeElement) return;
+          next.removeAttribute('tabindex');
+        });
         next.focus({ preventScroll: true });
       });
     }
